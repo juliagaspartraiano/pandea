@@ -101,3 +101,87 @@ def ler_dados(caminho, linhas_a_pular=0, aba=0):
     # Repare: a função NÃO calcula nada e NÃO decide papéis de colunas.
     # Ela só entrega os dados lidos. O resto é tarefa de outras funções.
     return tabela
+
+
+def salvar_resultados(resultado, caminho, dados=None):
+    """
+    Salva a tabela de resultados (β de cada unidade) em Excel ou CSV.
+
+    O que faz:
+        Grava os resultados num arquivo, criando a pasta de destino se ela
+        ainda não existir. Detecta sozinha, pela extensão, se deve salvar em
+        Excel (.xlsx) ou CSV (.csv). Acrescenta uma coluna com o β em
+        porcentagem (mais fácil de ler) e, se você passar os dados originais,
+        junta tudo num relatório só (dados + resultado lado a lado).
+
+    O que recebe:
+        resultado (tabela do pandas):
+            A saída de core.calcular_ddf, com as colunas "DMU", "beta" e
+            "situacao".
+        caminho (texto):
+            Onde salvar. A extensão decide o formato.
+            Ex.: "outputs/resultados_ddf.xlsx" ou "outputs/resultados.csv"
+        dados (pacote DadosDDF, opcional):
+            Se informado, os dados originais (insumos, outputs, emissões) são
+            juntados ao resultado, formando um relatório completo. Se for None,
+            salva apenas a tabela de β.
+
+    O que devolve:
+        O caminho do arquivo salvo (texto), e imprime uma confirmação.
+
+    Exemplo:
+        # Relatório completo (dados + resultado) em Excel:
+        salvar_resultados(resultado, "outputs/resultados_ddf.xlsx", dados=dados)
+
+        # Só a tabela de β, em CSV:
+        salvar_resultados(resultado, "outputs/betas.csv")
+    """
+
+    # --- Passo 1: montar a tabela a salvar ---------------------------------
+    # Trabalhamos numa cópia para não alterar a tabela original.
+    saida = resultado.copy()
+
+    # Acrescentamos o β em porcentagem (ex.: 0.70 -> "70.0%"), quando houver β.
+    saida["beta_percentual"] = saida["beta"].apply(
+        lambda b: f"{b * 100:.1f}%" if pd.notna(b) else ""
+    )
+
+    # Se os dados originais foram passados, juntamos tudo num relatório só.
+    if dados is not None:
+        # Montamos uma tabela com o nome da DMU + todas as variáveis originais.
+        originais = pd.concat(
+            [dados.insumos, dados.outputs_bons, dados.outputs_indesejaveis],
+            axis=1,
+        ).copy()
+        originais.insert(0, "DMU", list(dados.nomes_dmus))
+
+        # Juntamos pelos nomes das DMUs (cada unidade com seus dados e seu β).
+        saida = originais.merge(saida, on="DMU", how="left")
+
+    # --- Passo 2: garantir que a pasta de destino exista -------------------
+    # Se o caminho inclui uma pasta (ex.: "outputs/"), criamos se preciso.
+    pasta = os.path.dirname(caminho)
+    if pasta and not os.path.exists(pasta):
+        os.makedirs(pasta)
+
+    # --- Passo 3: gravar conforme o formato (pela extensão) ----------------
+    extensao = os.path.splitext(caminho)[1].lower()
+
+    if extensao == ".csv":
+        # utf-8-sig ajuda o Excel a abrir acentos corretamente.
+        saida.to_csv(caminho, index=False, encoding="utf-8-sig")
+
+    elif extensao in (".xlsx", ".xls"):
+        saida.to_excel(caminho, index=False)
+
+    else:
+        raise ValueError(
+            f"Não sei salvar em arquivos do tipo '{extensao}'.\n"
+            f"Use uma extensão .xlsx (Excel) ou .csv. "
+            f"Exemplo: 'outputs/resultados_ddf.xlsx'."
+        )
+
+    # --- Passo 4: confirmar onde salvou ------------------------------------
+    caminho_absoluto = os.path.abspath(caminho)
+    print(f"Resultados salvos em: {caminho_absoluto}")
+    return caminho

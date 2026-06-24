@@ -1,0 +1,274 @@
+"""
+viz.py — Visualização dos resultados do Sistema DDF
+===================================================
+
+Este arquivo faz parte da BIBLIOTECA (o núcleo do sistema).
+Lugar definitivo dele no projeto: src/ddf/viz.py
+
+Responsabilidade desta camada: transformar os RESULTADOS do cálculo em
+gráficos intuitivos. Ela NÃO calcula nada — recebe a tabela de β pronta
+(vinda de core.calcular_ddf) e devolve uma figura.
+
+Regra importante do projeto: as funções daqui RETORNAM a figura (em vez de
+só desenhar na tela). Assim o notebook exibe com fig.show() e o futuro app
+Streamlit usa a MESMA figura com st.plotly_chart(fig), sem reescrever nada.
+"""
+
+import plotly.graph_objects as go    # "Plotly": ferramenta de gráficos interativos
+import pandas as pd                  # "pandas": para juntar as variáveis na fronteira
+
+
+# Cores que CARREGAM significado (não são decoração):
+#   verde  = unidade eficiente (já está na fronteira)
+#   laranja = unidade ineficiente (tem espaço para melhorar)
+COR_EFICIENTE = "#2E7D32"     # verde
+COR_INEFICIENTE = "#EF6C00"   # laranja
+
+
+def plotar_betas(resultado, piores_n=None, titulo=None):
+    """
+    Cria um gráfico de barras do β de cada unidade (o "ranking de melhoria").
+
+    O que faz:
+        Recebe a tabela de resultados (DMU, beta, situacao) e desenha uma
+        barra por unidade, ordenadas da MAIS ineficiente para a MENOS. As
+        unidades eficientes (β=0) ficam rente ao chão e em cor diferente.
+        O β é mostrado como porcentagem no rótulo (ex.: 70%), o que é
+        intuitivo nesta orientação (onde o β é uma fração da própria unidade).
+
+    O que recebe:
+        resultado (tabela do pandas):
+            A saída de core.calcular_ddf, com as colunas "DMU", "beta" e
+            "situacao".
+        piores_n (número inteiro, opcional):
+            Quantas unidades mostrar, contando das mais ineficientes. Se for
+            None (padrão), mostra TODAS. Útil para bases grandes: por exemplo,
+            piores_n=10 mostra só as 10 que mais precisam de atenção.
+        titulo (texto, opcional):
+            Título do gráfico. Se não for informado, um título padrão é usado.
+
+    O que devolve:
+        Uma figura do Plotly (objeto go.Figure). Para ver no notebook:
+        fig.show(). No Streamlit: st.plotly_chart(fig).
+
+    Exemplo:
+        fig = plotar_betas(resultado)              # todas, ordenadas
+        fig.show()
+
+        fig = plotar_betas(resultado, piores_n=5)  # só as 5 piores
+        fig.show()
+    """
+
+    # --- Passo 1: conferir se a tabela tem o que precisamos ----------------
+    colunas_necessarias = {"DMU", "beta", "situacao"}
+    if not colunas_necessarias.issubset(resultado.columns):
+        raise ValueError(
+            f"A tabela de resultados precisa ter as colunas {colunas_necessarias}.\n"
+            f"Encontrei apenas: {list(resultado.columns)}.\n"
+            f"Use a saída da função calcular_ddf."
+        )
+
+    # --- Passo 2: tirar unidades sem β (não resolvidas) e ordenar ----------
+    # Removemos linhas onde beta ficou vazio (caso raro de não-resolução).
+    tabela = resultado.dropna(subset=["beta"]).copy()
+
+    # Ordenamos da MAIOR ineficiência para a menor.
+    tabela = tabela.sort_values("beta", ascending=False)
+
+    # --- Passo 3: se pedido, focar só nas "piores N" -----------------------
+    if piores_n is not None:
+        tabela = tabela.head(piores_n)
+
+    # --- Passo 4: preparar cores e rótulos --------------------------------
+    # Uma cor por barra, conforme a situação de cada uma.
+    cores = [
+        COR_EFICIENTE if sit == "eficiente" else COR_INEFICIENTE
+        for sit in tabela["situacao"]
+    ]
+
+    # Rótulo em porcentagem (ex.: 0.70 -> "70%"). Mostrado em cima da barra.
+    rotulos_percent = [f"{b * 100:.1f}%" for b in tabela["beta"]]
+
+    # Texto que aparece ao passar o mouse: nome, β cru e situação.
+    texto_hover = [
+        f"{dmu}<br>β = {b:.4f}<br>{sit}"
+        for dmu, b, sit in zip(tabela["DMU"], tabela["beta"], tabela["situacao"])
+    ]
+
+    # --- Passo 5: montar a figura -----------------------------------------
+    if titulo is None:
+        titulo = "Ranking de melhoria (β) — quanto cada unidade pode melhorar"
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=tabela["DMU"].astype(str),
+                y=tabela["beta"],
+                marker_color=cores,
+                text=rotulos_percent,
+                textposition="outside",
+                hovertext=texto_hover,
+                hoverinfo="text",
+            )
+        ]
+    )
+
+    fig.update_layout(
+        title=titulo,
+        xaxis_title="Unidade (DMU)",
+        yaxis_title="β  (0 = eficiente; maior = mais a melhorar)",
+        yaxis_tickformat=".0%",     # eixo Y também em porcentagem
+        showlegend=False,
+        plot_bgcolor="white",
+        bargap=0.3,
+    )
+
+    # Uma linha de base no zero ajuda a "ver" a fronteira (β=0).
+    fig.update_yaxes(zeroline=True, zerolinecolor="#BBBBBB",
+                     gridcolor="#EEEEEE")
+
+    return fig
+
+
+def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
+                     titulo=None):
+    """
+    Desenha o gráfico conceitual da fronteira em 2 dimensões (estilo slides).
+
+    O que faz:
+        Mostra cada unidade como um PONTO num plano de duas variáveis (uma no
+        eixo X, outra no eixo Y), colorindo os pontos pela situação REAL de
+        eficiência (verde = eficiente, laranja = ineficiente, segundo o β do
+        cálculo completo). Também traça a "fronteira visual" daquela fatia: a
+        borda que oferece MAIS output desejável com MENOS emissão.
+
+    ATENÇÃO — limitação importante (mostrada também no gráfico):
+        Este gráfico mostra apenas 2 variáveis por vez. Como o cálculo real
+        usa TODAS as variáveis, um ponto pode parecer "atrás" da fronteira
+        desta fatia e mesmo assim ser eficiente no cálculo (por se destacar em
+        outra variável que não está no gráfico). A "verdade" sobre quem é
+        eficiente é sempre a tabela de β; este gráfico é conceitual/ilustrativo.
+
+    O que recebe:
+        dados (pacote DadosDDF):
+            Os dados preparados, para pegar os valores das variáveis.
+        resultado (tabela do pandas):
+            A saída de calcular_ddf (para saber quem é eficiente).
+        eixo_x (texto, padrão "Emissões"):
+            Nome da variável no eixo horizontal. Sugestão: uma emissão/pressão.
+        eixo_y (texto, padrão "Produção"):
+            Nome da variável no eixo vertical. Sugestão: um output desejável.
+        titulo (texto, opcional):
+            Título do gráfico. Se None, um título padrão é usado.
+
+    O que devolve:
+        Uma figura do Plotly (go.Figure). Para ver: fig.show().
+
+    Exemplo:
+        fig = plotar_fronteira(dados, resultado,
+                               eixo_x="Emissões", eixo_y="Produção")
+        fig.show()
+    """
+
+    # --- Passo 1: localizar as duas variáveis pedidas ----------------------
+    # Juntamos todas as variáveis num só lugar para procurar os eixos.
+    todas = pd.concat(
+        [dados.insumos, dados.outputs_bons, dados.outputs_indesejaveis],
+        axis=1,
+    )
+    nomes_dmus = list(dados.nomes_dmus)
+
+    for eixo, nome in [("X", eixo_x), ("Y", eixo_y)]:
+        if nome not in todas.columns:
+            raise ValueError(
+                f"A variável do eixo {eixo} ('{nome}') não foi encontrada.\n"
+                f"Variáveis disponíveis: {list(todas.columns)}."
+            )
+
+    x = todas[eixo_x].to_numpy(dtype=float)
+    y = todas[eixo_y].to_numpy(dtype=float)
+
+    # --- Passo 2: descobrir quem é eficiente (pelo cálculo real) -----------
+    # Casamos cada DMU com sua situação na tabela de resultado.
+    situacao_por_dmu = dict(zip(resultado["DMU"], resultado["situacao"]))
+    situacoes = [situacao_por_dmu.get(d, "desconhecida") for d in nomes_dmus]
+
+    # --- Passo 3: montar a "fronteira visual" da fatia ---------------------
+    # A direção desejável é: MAIS y (output bom) com MENOS x (emissão).
+    # A borda que domina essa fatia é o "envelope superior-esquerdo": para
+    # cada nível de emissão, o maior output; mantendo só os pontos que não
+    # são superados por outro com emissão menor-ou-igual E output maior-ou-igual.
+    indices = list(range(len(x)))
+    # Ordenamos por emissão crescente (x), e em empate por output decrescente.
+    indices.sort(key=lambda i: (x[i], -y[i]))
+
+    fronteira = []
+    melhor_y = float("-inf")
+    for i in indices:
+        # Um ponto entra na fronteira da fatia se oferece output maior do que
+        # todos os de emissão menor-ou-igual vistos até agora.
+        if y[i] > melhor_y:
+            fronteira.append(i)
+            melhor_y = y[i]
+
+    # Pontos da linha da fronteira (já em ordem de emissão crescente).
+    fx = [x[i] for i in fronteira]
+    fy = [y[i] for i in fronteira]
+
+    # --- Passo 4: separar pontos por situação (para cores e legenda) -------
+    def pontos_de(situacao_alvo):
+        xs = [x[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
+        ys = [y[i] for i in range(len(y)) if situacoes[i] == situacao_alvo]
+        rotulos = [nomes_dmus[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
+        return xs, ys, rotulos
+
+    if titulo is None:
+        titulo = f"Fronteira (fatia 2D): {eixo_y} × {eixo_x}"
+
+    fig = go.Figure()
+
+    # Linha da fronteira visual da fatia (desenhada primeiro, fica atrás).
+    fig.add_trace(go.Scatter(
+        x=fx, y=fy, mode="lines",
+        line=dict(color="#1565C0", width=2, dash="dot"),
+        name="Fronteira (desta fatia 2D)",
+        hoverinfo="skip",
+    ))
+
+    # Pontos ineficientes (laranja).
+    xi, yi, ri = pontos_de("ineficiente")
+    fig.add_trace(go.Scatter(
+        x=xi, y=yi, mode="markers+text", text=ri, textposition="top center",
+        marker=dict(color=COR_INEFICIENTE, size=11, line=dict(color="white", width=1)),
+        name="Ineficiente (pelo β real)",
+        hovertemplate="%{text}<br>" + eixo_x + ": %{x}<br>" + eixo_y + ": %{y}<extra></extra>",
+    ))
+
+    # Pontos eficientes (verde) — desenhados por último, ficam em destaque.
+    xe, ye, re = pontos_de("eficiente")
+    fig.add_trace(go.Scatter(
+        x=xe, y=ye, mode="markers+text", text=re, textposition="top center",
+        marker=dict(color=COR_EFICIENTE, size=13, line=dict(color="white", width=1)),
+        name="Eficiente (pelo β real)",
+        hovertemplate="%{text}<br>" + eixo_x + ": %{x}<br>" + eixo_y + ": %{y}<extra></extra>",
+    ))
+
+    fig.update_layout(
+        title=titulo,
+        xaxis_title=f"{eixo_x}  (emissão/pressão — menos é melhor)",
+        yaxis_title=f"{eixo_y}  (output desejável — mais é melhor)",
+        plot_bgcolor="white",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    fig.update_xaxes(gridcolor="#EEEEEE", zeroline=False)
+    fig.update_yaxes(gridcolor="#EEEEEE", zeroline=False)
+
+    # Aviso visível sobre a limitação 2D, dentro do próprio gráfico.
+    fig.add_annotation(
+        text=("⚠️ Visão de apenas 2 variáveis. A eficiência (cores) vem do "
+              "cálculo completo, com todas as variáveis."),
+        xref="paper", yref="paper", x=0, y=-0.18, showarrow=False,
+        font=dict(size=10, color="#666666"), align="left",
+    )
+
+    return fig

@@ -207,7 +207,7 @@ Um entregável só está pronto quando:
 ---
 
 # ===========================================================================
-# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 25/06/2026)
+# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 26/06/2026)
 # ===========================================================================
 
 Esta seção registra o que já foi decidido e construído, para permitir retomar
@@ -232,6 +232,8 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | **Gráfico de barras (β)** | **Ordenado, com foco nas "piores N"** | Barras da mais ineficiente para a menos; parâmetro `piores_n` para focar em bases grandes. Cores: verde = eficiente, laranja = ineficiente. |
 | **β no rótulo do gráfico** | **Porcentagem** | Ex.: 0,70 → "70%". Válido nesta orientação (g proporcional à própria DMU). Quando entrarem outros modos de g, essa leitura precisará ser revista. |
 | **Organização dos notebooks** | **Independentes** | Cada notebook lê e prepara os dados sozinho (não dependem de rodar um antes do outro). A configuração de colunas se repete, o que também é didático. |
+| **Gráfico da fronteira** | **Eixos configuráveis; cor real + linha da fatia; pontos rotulados** | Padrão Produção × Emissões. Pontos coloridos pela eficiência real (β) + linha da fronteira da fatia 2D + aviso visível da limitação de 2 dimensões. |
+| **Gravação de resultados** | **Relatório completo (dados + β); Excel e CSV; β cru + %** | Função `salvar_resultados`. Excel é o formato sugerido. Cria a pasta `outputs/` sozinha. |
 
 ## 14. O que já foi construído e testado
 
@@ -244,6 +246,10 @@ output indesejável: Emissões).
   pela extensão), permite pular linhas de lixo no topo, escolher aba do Excel.
   Mensagens amigáveis para arquivo inexistente, extensão desconhecida e aba inexistente
   (esta lista as abas disponíveis).
+- `salvar_resultados(resultado, caminho, dados=None)` — grava a tabela de β em Excel ou CSV
+  (detecção pela extensão); cria a pasta de destino se não existir; acrescenta coluna
+  `beta_percentual`; se `dados` for informado, junta os dados originais ao resultado (relatório
+  completo). Confirma o caminho salvo. CSV usa utf-8-sig (acentos corretos no Excel).
 
 **`utils.py`**
 - `limpar_nomes_colunas(tabela)` — remove espaços sobrando dos nomes de coluna,
@@ -265,18 +271,25 @@ output indesejável: Emissões).
   de cada DMU, ordenado da mais ineficiente para a menos. Verde = eficiente, laranja =
   ineficiente; β no rótulo em %, valor cru no hover. `piores_n` foca nas N piores.
   RETORNA a figura (serve a notebook e a Streamlit). Valida se a tabela tem as colunas certas.
+- `plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção", titulo=None)` —
+  gráfico de dispersão (Plotly) estilo slides: cada DMU é um ponto em 2 variáveis (eixos
+  configuráveis), colorido pela situação REAL (β); traça a linha da "fronteira da fatia 2D" e
+  inclui aviso visível de que mostra só 2 das variáveis (a eficiência vem do cálculo completo).
+  RETORNA a figura. Mensagem amigável se o nome do eixo não existir.
 
 **Notebooks (pasta `notebooks/`), todos executados de ponta a ponta sem erro:**
 - `01_entrada_dados.ipynb` — versão didática, parte 1: ler → limpar → classificar/conferir.
-- `02_analise_resultados.ipynb` — versão didática, parte 2: calcular → tabela → gráfico →
-  interpretação. Independente (lê e prepara os dados sozinho).
+- `02_analise_resultados.ipynb` — versão didática, parte 2: calcular → tabela → gráfico de
+  barras → gráfico da fronteira → salvar resultados → interpretação. Independente.
 - `00_analise_completa.ipynb` — versão condensada "tudo em um", com uma única célula de
-  configuração no topo. Mesmo resultado das versões didáticas. Prefixo `00` para ficar no topo.
+  configuração no topo (inclui eixos da fronteira e nome do arquivo de saída). Mesmo
+  resultado das versões didáticas. Prefixo `00` para ficar no topo.
 
 **Fluxo completo já funcional:**
 ```
 ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf → plotar_betas
-  io.py          utils.py               utils.py              core.py         viz.py
+  io.py          utils.py               utils.py              core.py      + plotar_fronteira (viz.py)
+                                                                          → salvar_resultados (io.py)
 ```
 
 ## 15. Resultados de referência (planilha de teste)
@@ -293,24 +306,22 @@ Primeiro cálculo registrado (orientação C, com insumos), para comparação fu
 
 ## 16. Pendências e próximos passos
 
-**Próximo passo combinado (lembrete pedido pelo usuário):** o **gráfico da fronteira**
-ao estilo dos slides — um output desejável vs. uma pressão (output indesejável), com as
-unidades eficientes ligadas formando a curva da fronteira. Decisão a tomar na retomada:
-**quais duas variáveis** vão nos eixos (os dados têm 5; só cabem 2 por vez), e como deixar
-isso configurável. Incluir aviso de que o gráfico mostra só uma "fatia" de 2 dimensões.
+**A visualização está COMPLETA** (barras + fronteira) e a **gravação de resultados** também.
+O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula → 2 gráficos → salva).
 
 **Validação recomendada (importante para o trabalho):**
 - Conferir um ou dois β contra um resultado-gabarito da Profa. Lidia (software/exemplo de aula),
   para garantir que a formulação adotada bate com a esperada na disciplina.
 
-**Funcionalidades ainda não implementadas (caso geral previsto):**
-- Gráfico da fronteira (próximo passo, acima).
-- Gravação de resultados em planilha (saída) na pasta `outputs/`.
+**Frentes ainda abertas (todas opcionais):**
+- **README.md** em linguagem leiga (o "manual" do projeto) — bom candidato a próximo passo
+  para deixar o projeto apresentável para entrega.
+- `.gitignore` incluindo `outputs/` (resultados gerados não devem ir ao repositório público;
+  podem conter dados sensíveis).
 - Outras orientações além da C (a inputs, a outputs bons, a um indesejável específico, etc.).
 - Modos alternativos do vetor `g` (uns, média, customizado) — lembrar de revisar a leitura
-  do β em % no gráfico quando isso for feito.
+  do β em % nos gráficos quando isso for feito.
 - Disponibilidade fraca dos indesejáveis.
-- README.md em linguagem leiga.
 - Frontend Streamlit (fase futura).
 
 ## 17. O que foi concluído na sessão de 25/06/2026
@@ -324,3 +335,18 @@ isso configurável. Incluir aviso de que o gráfico mostra só uma "fatia" de 2 
   funciona: os notebooks importam a biblioteca e rodam o fluxo inteiro.
 - Decisões registradas na Seção 13: gráfico ordenado com `piores_n`, β em % no rótulo,
   notebooks independentes.
+
+## 18. O que foi concluído na sessão de 26/06/2026
+
+- **`plotar_fronteira`** adicionada ao `viz.py` — gráfico conceitual estilo slides (fatia 2D),
+  eixos configuráveis, pontos coloridos pela eficiência real + linha da fronteira da fatia +
+  aviso da limitação 2D. Testado na planilha real. (Bug corrigido no caminho: faltava
+  `import pandas` no topo do viz.py — resolvido.)
+- **`salvar_resultados`** adicionada ao `io.py` — grava relatório completo (dados + β) em
+  Excel/CSV, cria `outputs/` sozinha, inclui β em %. Testada nos dois formatos.
+- **Notebooks 02 e 00 atualizados** com as células de gráfico da fronteira e de gravação;
+  o 00 ganhou `EIXO_X`/`EIXO_Y`/`ARQUIVO_SAIDA` na configuração do topo. Os três notebooks
+  foram reexecutados de ponta a ponta sem erro (2 gráficos Plotly cada, arquivo salvo OK).
+- Observado, ao construir o gráfico da fronteira, um bom material para o relatório: algumas
+  DMUs eficientes (ex.: G) aparecem longe da fronteira da fatia Produção×Emissões porque são
+  eficientes por outras variáveis — ilustra por que a DDF multidimensional não se reduz a 2D.

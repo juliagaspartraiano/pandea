@@ -15,6 +15,7 @@ Streamlit usa a MESMA figura com st.plotly_chart(fig), sem reescrever nada.
 """
 
 import plotly.graph_objects as go    # "Plotly": ferramenta de gráficos interativos
+import pandas as pd                  # "pandas": para juntar as variáveis na fronteira
 
 
 # Cores que CARREGAM significado (não são decoração):
@@ -125,5 +126,149 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     # Uma linha de base no zero ajuda a "ver" a fronteira (β=0).
     fig.update_yaxes(zeroline=True, zerolinecolor="#BBBBBB",
                      gridcolor="#EEEEEE")
+
+    return fig
+
+
+def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
+                     titulo=None):
+    """
+    Desenha o gráfico conceitual da fronteira em 2 dimensões (estilo slides).
+
+    O que faz:
+        Mostra cada unidade como um PONTO num plano de duas variáveis (uma no
+        eixo X, outra no eixo Y), colorindo os pontos pela situação REAL de
+        eficiência (verde = eficiente, laranja = ineficiente, segundo o β do
+        cálculo completo). Também traça a "fronteira visual" daquela fatia: a
+        borda que oferece MAIS output desejável com MENOS emissão.
+
+    ATENÇÃO — limitação importante (mostrada também no gráfico):
+        Este gráfico mostra apenas 2 variáveis por vez. Como o cálculo real
+        usa TODAS as variáveis, um ponto pode parecer "atrás" da fronteira
+        desta fatia e mesmo assim ser eficiente no cálculo (por se destacar em
+        outra variável que não está no gráfico). A "verdade" sobre quem é
+        eficiente é sempre a tabela de β; este gráfico é conceitual/ilustrativo.
+
+    O que recebe:
+        dados (pacote DadosDDF):
+            Os dados preparados, para pegar os valores das variáveis.
+        resultado (tabela do pandas):
+            A saída de calcular_ddf (para saber quem é eficiente).
+        eixo_x (texto, padrão "Emissões"):
+            Nome da variável no eixo horizontal. Sugestão: uma emissão/pressão.
+        eixo_y (texto, padrão "Produção"):
+            Nome da variável no eixo vertical. Sugestão: um output desejável.
+        titulo (texto, opcional):
+            Título do gráfico. Se None, um título padrão é usado.
+
+    O que devolve:
+        Uma figura do Plotly (go.Figure). Para ver: fig.show().
+
+    Exemplo:
+        fig = plotar_fronteira(dados, resultado,
+                               eixo_x="Emissões", eixo_y="Produção")
+        fig.show()
+    """
+
+    # --- Passo 1: localizar as duas variáveis pedidas ----------------------
+    # Juntamos todas as variáveis num só lugar para procurar os eixos.
+    todas = pd.concat(
+        [dados.insumos, dados.outputs_bons, dados.outputs_indesejaveis],
+        axis=1,
+    )
+    nomes_dmus = list(dados.nomes_dmus)
+
+    for eixo, nome in [("X", eixo_x), ("Y", eixo_y)]:
+        if nome not in todas.columns:
+            raise ValueError(
+                f"A variável do eixo {eixo} ('{nome}') não foi encontrada.\n"
+                f"Variáveis disponíveis: {list(todas.columns)}."
+            )
+
+    x = todas[eixo_x].to_numpy(dtype=float)
+    y = todas[eixo_y].to_numpy(dtype=float)
+
+    # --- Passo 2: descobrir quem é eficiente (pelo cálculo real) -----------
+    # Casamos cada DMU com sua situação na tabela de resultado.
+    situacao_por_dmu = dict(zip(resultado["DMU"], resultado["situacao"]))
+    situacoes = [situacao_por_dmu.get(d, "desconhecida") for d in nomes_dmus]
+
+    # --- Passo 3: montar a "fronteira visual" da fatia ---------------------
+    # A direção desejável é: MAIS y (output bom) com MENOS x (emissão).
+    # A borda que domina essa fatia é o "envelope superior-esquerdo": para
+    # cada nível de emissão, o maior output; mantendo só os pontos que não
+    # são superados por outro com emissão menor-ou-igual E output maior-ou-igual.
+    indices = list(range(len(x)))
+    # Ordenamos por emissão crescente (x), e em empate por output decrescente.
+    indices.sort(key=lambda i: (x[i], -y[i]))
+
+    fronteira = []
+    melhor_y = float("-inf")
+    for i in indices:
+        # Um ponto entra na fronteira da fatia se oferece output maior do que
+        # todos os de emissão menor-ou-igual vistos até agora.
+        if y[i] > melhor_y:
+            fronteira.append(i)
+            melhor_y = y[i]
+
+    # Pontos da linha da fronteira (já em ordem de emissão crescente).
+    fx = [x[i] for i in fronteira]
+    fy = [y[i] for i in fronteira]
+
+    # --- Passo 4: separar pontos por situação (para cores e legenda) -------
+    def pontos_de(situacao_alvo):
+        xs = [x[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
+        ys = [y[i] for i in range(len(y)) if situacoes[i] == situacao_alvo]
+        rotulos = [nomes_dmus[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
+        return xs, ys, rotulos
+
+    if titulo is None:
+        titulo = f"Fronteira (fatia 2D): {eixo_y} × {eixo_x}"
+
+    fig = go.Figure()
+
+    # Linha da fronteira visual da fatia (desenhada primeiro, fica atrás).
+    fig.add_trace(go.Scatter(
+        x=fx, y=fy, mode="lines",
+        line=dict(color="#1565C0", width=2, dash="dot"),
+        name="Fronteira (desta fatia 2D)",
+        hoverinfo="skip",
+    ))
+
+    # Pontos ineficientes (laranja).
+    xi, yi, ri = pontos_de("ineficiente")
+    fig.add_trace(go.Scatter(
+        x=xi, y=yi, mode="markers+text", text=ri, textposition="top center",
+        marker=dict(color=COR_INEFICIENTE, size=11, line=dict(color="white", width=1)),
+        name="Ineficiente (pelo β real)",
+        hovertemplate="%{text}<br>" + eixo_x + ": %{x}<br>" + eixo_y + ": %{y}<extra></extra>",
+    ))
+
+    # Pontos eficientes (verde) — desenhados por último, ficam em destaque.
+    xe, ye, re = pontos_de("eficiente")
+    fig.add_trace(go.Scatter(
+        x=xe, y=ye, mode="markers+text", text=re, textposition="top center",
+        marker=dict(color=COR_EFICIENTE, size=13, line=dict(color="white", width=1)),
+        name="Eficiente (pelo β real)",
+        hovertemplate="%{text}<br>" + eixo_x + ": %{x}<br>" + eixo_y + ": %{y}<extra></extra>",
+    ))
+
+    fig.update_layout(
+        title=titulo,
+        xaxis_title=f"{eixo_x}  (emissão/pressão — menos é melhor)",
+        yaxis_title=f"{eixo_y}  (output desejável — mais é melhor)",
+        plot_bgcolor="white",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    fig.update_xaxes(gridcolor="#EEEEEE", zeroline=False)
+    fig.update_yaxes(gridcolor="#EEEEEE", zeroline=False)
+
+    # Aviso visível sobre a limitação 2D, dentro do próprio gráfico.
+    fig.add_annotation(
+        text=("⚠️ Visão de apenas 2 variáveis. A eficiência (cores) vem do "
+              "cálculo completo, com todas as variáveis."),
+        xref="paper", yref="paper", x=0, y=-0.18, showarrow=False,
+        font=dict(size=10, color="#666666"), align="left",
+    )
 
     return fig
