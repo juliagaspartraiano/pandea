@@ -207,7 +207,7 @@ Um entregável só está pronto quando:
 ---
 
 # ===========================================================================
-# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 26/06/2026)
+# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 27/06/2026)
 # ===========================================================================
 
 Esta seção registra o que já foi decidido e construído, para permitir retomar
@@ -234,6 +234,7 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | **Organização dos notebooks** | **Independentes** | Cada notebook lê e prepara os dados sozinho (não dependem de rodar um antes do outro). A configuração de colunas se repete, o que também é didático. |
 | **Gráfico da fronteira** | **Eixos configuráveis; cor real + linha da fatia; pontos rotulados** | Padrão Produção × Emissões. Pontos coloridos pela eficiência real (β) + linha da fronteira da fatia 2D + aviso visível da limitação de 2 dimensões. |
 | **Gravação de resultados** | **Relatório completo (dados + β); Excel e CSV; β cru + %** | Função `salvar_resultados`. Excel é o formato sugerido. Cria a pasta `outputs/` sozinha. |
+| **Zeros e negativos** | **Negativo bloqueia; zero avisa** | Confirmado nos slides (formulação proporcional, quadrante positivo). Negativos são inválidos → erro. Zeros são tolerados → aviso específico (coluna/unidade). Verificação cobre as 3 famílias de colunas. **Pendente confirmar com a professora** se a formulação pressupõe dados estritamente positivos. |
 
 ## 14. O que já foi construído e testado
 
@@ -258,8 +259,10 @@ output indesejável: Emissões).
   `outputs_bons`, `outputs_indesejaveis`.
 - `classificar_variaveis(tabela, coluna_id, insumos, outputs_bons, outputs_indesejaveis)`
   — confere e organiza as colunas por papel. ERROS (interrompem): coluna citada que não
-  existe; coluna em papel duplo; coluna numérica com texto. AVISOS (não interrompem):
-  zeros/negativos; poucas unidades para o nº de variáveis (regra 3× de DEA).
+  existe; coluna em papel duplo; coluna numérica com texto; **valores NEGATIVOS** (inválidos
+  nesta formulação — mensagem aponta coluna e unidades). AVISOS (não interrompem): **valores
+  ZERO** (aviso específico por coluna/unidade — a direção proporcional "some" e o β pode
+  distorcer); poucas unidades para o nº de variáveis (regra 3× de DEA).
 
 **`core.py`**
 - `calcular_ddf(dados, retornos="VRS")` — calcula o β de cada DMU pela DDF, orientação C,
@@ -312,6 +315,11 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 **Validação recomendada (importante para o trabalho):**
 - Conferir um ou dois β contra um resultado-gabarito da Profa. Lidia (software/exemplo de aula),
   para garantir que a formulação adotada bate com a esperada na disciplina.
+- **Perguntar à professora** se a formulação pressupõe dados estritamente positivos, e como
+  tratar zeros/negativos se surgirem. Pergunta pronta sugerida: "Na formulação da DDF de
+  eco-eficiência (orientação aos outputs desejáveis e indesejáveis), os dados precisam ser
+  estritamente positivos? Como devo tratar zeros e valores negativos nas variáveis?"
+  (O sistema hoje bloqueia negativos e avisa zeros — ajustar conforme a resposta dela.)
 
 **Frentes ainda abertas (todas opcionais):**
 - **README.md** em linguagem leiga (o "manual" do projeto) — bom candidato a próximo passo
@@ -350,3 +358,20 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 - Observado, ao construir o gráfico da fronteira, um bom material para o relatório: algumas
   DMUs eficientes (ex.: G) aparecem longe da fronteira da fatia Produção×Emissões porque são
   eficientes por outras variáveis — ilustra por que a DDF multidimensional não se reduz a 2D.
+
+## 19. O que foi concluído na sessão de 27/06/2026
+
+- **Verificação na fonte:** o "PDF" dos slides no projeto era, na verdade, um arquivo ZIP
+  com 13 imagens (.jpeg) + textos (.txt). Lido e conferido. A formulação da orientação C
+  (slide 13) bate com a implementação; o gráfico (slide 8) confirma domínio positivo;
+  os slides NÃO tratam explicitamente de zeros/negativos.
+- **`classificar_variaveis` ajustada** (utils.py): separou o antigo aviso genérico em dois
+  comportamentos — **negativos agora BLOQUEIAM** (erro com coluna + unidades afetadas, pois
+  são inválidos nesta formulação proporcional) e **zeros AVISAM** de forma específica
+  (coluna + unidades, explicando a possível distorção do β). Testado com casos propositais
+  de zero e de negativo; planilha real segue passando normalmente.
+- Docstring e numeração de passos da função atualizadas.
+- Registrada (Seção 16) a pergunta a fazer à professora sobre o domínio dos dados.
+
+> ATENÇÃO p/ retomada: o `utils.py` foi alterado nesta sessão — garantir que a versão em
+> `src/ddf/utils.py` seja a nova. Os notebooks não mudaram (chamam a função do mesmo jeito).

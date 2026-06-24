@@ -120,14 +120,16 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         outputs_bons e outputs_indesejaveis.
 
     Avisos (NÃO interrompem; apenas alertam):
-        - se houver zeros ou números negativos nas colunas numéricas;
+        - se houver valores ZERO (a direção de melhoria proporcional "some"
+          naquela variável, e o β da unidade pode ficar distorcido);
         - se houver poucas unidades para o número de variáveis
           (regra prática de DEA: nº de DMUs >= 3 x (insumos + outputs)).
 
     Erros (INTERROMPEM, com mensagem amigável):
         - se algum nome de coluna citado não existir na tabela;
         - se alguma coluna for usada em mais de um papel;
-        - se alguma coluna numérica contiver texto em vez de números.
+        - se alguma coluna numérica contiver texto em vez de números;
+        - se houver valores NEGATIVOS (inválidos para esta formulação da DDF).
 
     Exemplo:
         dados = classificar_variaveis(
@@ -188,18 +190,54 @@ def classificar_variaveis(tabela, coluna_id, insumos,
             f"Verifique a planilha (ex.: uma célula escrita 'n/d' ou em branco)."
         )
 
-    # --- Passo 4 (AVISO): zeros ou negativos --------------------------------
+    # --- Passo 4 (ERRO): valores negativos --------------------------------
+    # Negativos não são válidos nesta formulação da DDF (orientação C, com
+    # vetor direcional proporcional aos próprios valores). Bloqueamos com uma
+    # mensagem que aponta a coluna e as unidades afetadas.
+    nomes_unidades = list(tabela[coluna_id])
+    problemas_negativos = []
+    for nome in colunas_numericas:
+        coluna = tabela[nome].to_numpy()
+        # Quais unidades têm valor negativo nesta coluna?
+        unidades_neg = [
+            str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] < 0
+        ]
+        if unidades_neg:
+            problemas_negativos.append(
+                f"  - Coluna '{nome}': unidade(s) {', '.join(unidades_neg)}"
+            )
+    if problemas_negativos:
+        detalhe = "\n".join(problemas_negativos)
+        raise ValueError(
+            "Encontrei valores NEGATIVOS, que não são válidos para esta "
+            "formulação da DDF (orientação C, com vetor direcional proporcional "
+            "aos próprios valores):\n"
+            f"{detalhe}\n"
+            "Revise esses dados. Se um valor negativo for legítimo no seu caso, "
+            "será preciso adotar uma formulação diferente da DDF (preparada para "
+            "negativos) — converse com a orientação do trabalho antes de prosseguir."
+        )
+
+    # --- Passo 5 (AVISO): valores zero ------------------------------------
+    # Zeros não bloqueiam, mas merecem alerta: onde o valor é zero, a direção
+    # de melhoria proporcional "some", e o β daquela unidade pode distorcer.
     avisos = []
     for nome in colunas_numericas:
-        coluna = tabela[nome]
-        if (coluna <= 0).any():
-            qtd = int((coluna <= 0).sum())
+        coluna = tabela[nome].to_numpy()
+        unidades_zero = [
+            str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] == 0
+        ]
+        if unidades_zero:
             avisos.append(
-                f"  - A coluna '{nome}' tem {qtd} valor(es) zero ou negativo(s). "
-                f"O cálculo da DDF pode se comportar mal nesses casos."
+                f"  - Valores ZERO encontrados em '{nome}': "
+                f"unidade(s) {', '.join(unidades_zero)}.\n"
+                f"    Nesta formulação, a direção de melhoria é proporcional ao "
+                f"valor da unidade; onde o valor é zero, o modelo não \"empurra\" "
+                f"aquela variável, e o β daquela unidade pode ficar distorcido. "
+                f"Confirme se o zero é real."
             )
 
-    # --- Passo 5 (AVISO): poucas unidades para tantas variáveis -------------
+    # --- Passo 6 (AVISO): poucas unidades para tantas variáveis -------------
     n_dmus = len(tabela)
     n_variaveis = len(insumos) + len(outputs_bons) + len(outputs_indesejaveis)
     minimo_recomendado = 3 * n_variaveis
@@ -217,7 +255,7 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         for a in avisos:
             print(a)
 
-    # --- Passo 6: montar e devolver o pacote organizado ---------------------
+    # --- Passo 7: montar e devolver o pacote organizado ---------------------
     pacote = DadosDDF(
         nomes_dmus=list(tabela[coluna_id]),
         insumos=tabela[list(insumos)].copy(),
