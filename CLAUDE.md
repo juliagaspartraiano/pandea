@@ -132,9 +132,9 @@ sistema-ddf/
 | **pandas** | Trabalhar com tabelas de dados (como um Excel dentro do Python). | Em uso |
 | **numpy** | Cálculos numéricos por trás dos panos. | Em uso (via pandas) |
 | **PuLP** | Resolver a programação linear da DDF. **ESCOLHIDO** (em vez de scipy) pela legibilidade — o código fica parecido com as fórmulas dos slides, o que facilita conferir. | Em uso |
-| **plotly** | Gráficos **interativos** que funcionam igual em notebook e em Streamlit. | A instalar (etapa de visualização) |
-| **matplotlib** | Alternativa para gráficos estáticos mais simples, quando necessário. | Não usado ainda |
-| **jupyter** | Rodar os notebooks. | Etapa futura |
+| **plotly** | Gráficos **interativos** que funcionam igual em notebook e em Streamlit. | Em uso (viz.py) |
+| **matplotlib** | Alternativa para gráficos estáticos mais simples, quando necessário. | Usado só para prévias de imagem fora do notebook; não faz parte da biblioteca |
+| **jupyter / nbformat / nbconvert** | Rodar e gerar os notebooks. | Em uso |
 | **streamlit** | Frontend web — **só na fase futura**. | Etapa futura |
 | **uv** | Gerenciar o ambiente e as dependências. | Do usuário |
 | **openpyxl** | Permite ao pandas ler/escrever arquivos Excel (.xlsx). | Em uso (via pandas) |
@@ -207,7 +207,7 @@ Um entregável só está pronto quando:
 ---
 
 # ===========================================================================
-# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 24/06/2026)
+# REGISTRO DE DECISÕES E PROGRESSO  (atualizado em 25/06/2026)
 # ===========================================================================
 
 Esta seção registra o que já foi decidido e construído, para permitir retomar
@@ -229,6 +229,9 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | **Identificação das colunas** | **Configuração explícita** | O usuário lista quais colunas são id/insumo/output bom/indesejável, em vez de o sistema adivinhar por prefixo no nome. |
 | **Formato de saída da preparação** | **Pacote único organizado** (`DadosDDF`) | "Gavetas" etiquetadas: `nomes_dmus`, `insumos`, `outputs_bons`, `outputs_indesejaveis`. |
 | **Estrutura de pastas** | Usuário cria depois | Arquivos `.py` entregues soltos, com o destino indicado no cabeçalho. |
+| **Gráfico de barras (β)** | **Ordenado, com foco nas "piores N"** | Barras da mais ineficiente para a menos; parâmetro `piores_n` para focar em bases grandes. Cores: verde = eficiente, laranja = ineficiente. |
+| **β no rótulo do gráfico** | **Porcentagem** | Ex.: 0,70 → "70%". Válido nesta orientação (g proporcional à própria DMU). Quando entrarem outros modos de g, essa leitura precisará ser revista. |
+| **Organização dos notebooks** | **Independentes** | Cada notebook lê e prepara os dados sozinho (não dependem de rodar um antes do outro). A configuração de colunas se repete, o que também é didático. |
 
 ## 14. O que já foi construído e testado
 
@@ -257,10 +260,23 @@ output indesejável: Emissões).
   caso geral com insumos, usando PuLP. Devolve tabela: `DMU | beta | situacao`.
   Resolve um problema de PL por unidade. Trata também o caso de solução não-ótima.
 
+**`viz.py`**
+- `plotar_betas(resultado, piores_n=None, titulo=None)` — gráfico de barras (Plotly) do β
+  de cada DMU, ordenado da mais ineficiente para a menos. Verde = eficiente, laranja =
+  ineficiente; β no rótulo em %, valor cru no hover. `piores_n` foca nas N piores.
+  RETORNA a figura (serve a notebook e a Streamlit). Valida se a tabela tem as colunas certas.
+
+**Notebooks (pasta `notebooks/`), todos executados de ponta a ponta sem erro:**
+- `01_entrada_dados.ipynb` — versão didática, parte 1: ler → limpar → classificar/conferir.
+- `02_analise_resultados.ipynb` — versão didática, parte 2: calcular → tabela → gráfico →
+  interpretação. Independente (lê e prepara os dados sozinho).
+- `00_analise_completa.ipynb` — versão condensada "tudo em um", com uma única célula de
+  configuração no topo. Mesmo resultado das versões didáticas. Prefixo `00` para ficar no topo.
+
 **Fluxo completo já funcional:**
 ```
-ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf → tabela de β
-  io.py          utils.py               utils.py              core.py
+ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf → plotar_betas
+  io.py          utils.py               utils.py              core.py         viz.py
 ```
 
 ## 15. Resultados de referência (planilha de teste)
@@ -277,21 +293,34 @@ Primeiro cálculo registrado (orientação C, com insumos), para comparação fu
 
 ## 16. Pendências e próximos passos
 
-**Próximo passo combinado:** etapa de **visualização** (`viz.py`).
-- Decisão pendente (a tomar na retomada): comportamento do gráfico de barras com muitas
-  DMUs — mostrar todas (a) ou ordenar e focar nas "piores N" (b). Recomendação da IA: (b).
-- Plano de visualização em duas partes: (1) gráfico de barras dos β ("ranking de melhoria"),
-  (2) gráfico da fronteira ao estilo dos slides (uma fatia de 2 variáveis por vez, com aviso
-  de que não representa todas as dimensões).
-- Plotly a ser instalado nesta etapa.
+**Próximo passo combinado (lembrete pedido pelo usuário):** o **gráfico da fronteira**
+ao estilo dos slides — um output desejável vs. uma pressão (output indesejável), com as
+unidades eficientes ligadas formando a curva da fronteira. Decisão a tomar na retomada:
+**quais duas variáveis** vão nos eixos (os dados têm 5; só cabem 2 por vez), e como deixar
+isso configurável. Incluir aviso de que o gráfico mostra só uma "fatia" de 2 dimensões.
 
 **Validação recomendada (importante para o trabalho):**
 - Conferir um ou dois β contra um resultado-gabarito da Profa. Lidia (software/exemplo de aula),
   para garantir que a formulação adotada bate com a esperada na disciplina.
 
 **Funcionalidades ainda não implementadas (caso geral previsto):**
+- Gráfico da fronteira (próximo passo, acima).
+- Gravação de resultados em planilha (saída) na pasta `outputs/`.
 - Outras orientações além da C (a inputs, a outputs bons, a um indesejável específico, etc.).
-- Modos alternativos do vetor `g` (uns, média, customizado).
+- Modos alternativos do vetor `g` (uns, média, customizado) — lembrar de revisar a leitura
+  do β em % no gráfico quando isso for feito.
 - Disponibilidade fraca dos indesejáveis.
-- Gravação de resultados em planilha (saída) e notebooks documentados.
+- README.md em linguagem leiga.
 - Frontend Streamlit (fase futura).
+
+## 17. O que foi concluído na sessão de 25/06/2026
+
+- **`viz.py`** com `plotar_betas` (gráfico de barras dos β), testado na planilha real.
+  Plotly e (para prévias) matplotlib instalados nesta sessão.
+- **Três notebooks** criados e executados de ponta a ponta sem erro: `01_entrada_dados`,
+  `02_analise_resultados` (versão didática em duas partes) e `00_analise_completa`
+  (versão condensada "tudo em um").
+- Confirmado que a estrutura de pastas sugerida (`src/ddf/`, `data/`, `notebooks/`)
+  funciona: os notebooks importam a biblioteca e rodam o fluxo inteiro.
+- Decisões registradas na Seção 13: gráfico ordenado com `piores_n`, β em % no rótulo,
+  notebooks independentes.
