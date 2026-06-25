@@ -64,6 +64,17 @@ def calcular_ddf(dados, retornos="VRS"):
             f"'{retornos}'. Use retornos='VRS' ou retornos='CRS'."
         )
 
+    # Se houve translação de variáveis (por causa de negativos), o método
+    # EXIGE VRS. Se o usuário pediu CRS, trocamos para VRS e avisamos.
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+    if transladadas and retornos == "CRS":
+        print(
+            "AVISO: há variável(is) transladada(s) por conter valores negativos "
+            f"({', '.join(transladadas)}). A translação exige VRS, então mudei "
+            "automaticamente de CRS para VRS."
+        )
+        retornos = "VRS"
+
     # --- Preparamos os dados em formato numérico para o cálculo -------------
     # Cada um vira uma matriz: linhas = unidades, colunas = variáveis.
     X = dados.insumos.to_numpy(dtype=float)               # insumos
@@ -75,6 +86,14 @@ def calcular_ddf(dados, retornos="VRS"):
     n_ins = X.shape[1]             # quantos insumos
     n_bons = Yb.shape[1]           # quantos outputs bons
     n_ruins = Ym.shape[1]          # quantos outputs ruins
+
+    # Descobrimos quais colunas (por posição) foram transladadas em cada grupo.
+    # Variável transladada NÃO recebe melhoria (sai do vetor direcional): o
+    # termo (1±beta) dela vira apenas 1 (entra como valor fixo na restrição).
+    nomes_bons = list(dados.outputs_bons.columns)
+    nomes_ruins = list(dados.outputs_indesejaveis.columns)
+    bons_transladados = {j for j, nome in enumerate(nomes_bons) if nome in transladadas}
+    ruins_transladados = {j for j, nome in enumerate(nomes_ruins) if nome in transladadas}
 
     resultados = []   # vamos guardando o resultado de cada unidade aqui
 
@@ -100,17 +119,23 @@ def calcular_ddf(dados, retornos="VRS"):
         # --- Restrição dos OUTPUTS BONS ------------------------------------
         # Para cada output bom j:  (1 + beta) * y_o  <=  soma_k z_k * y_k
         # Ou seja: a produção AUMENTADA precisa ser alcançável pela mistura.
+        # EXCEÇÃO: se a variável foi transladada, ela não recebe melhoria —
+        # o fator (1+beta) vira apenas 1 (valor fixo, sem beta).
         for j in range(n_bons):
+            fator = 1 if j in bons_transladados else (1 + beta)
             prob += (
-                (1 + beta) * Yb[o, j] <= pulp.lpSum(z[k] * Yb[k, j] for k in range(K))
+                fator * Yb[o, j] <= pulp.lpSum(z[k] * Yb[k, j] for k in range(K))
             )
 
         # --- Restrição dos OUTPUTS RUINS (indesejáveis) --------------------
         # Para cada output ruim j:  (1 - beta) * p_o  >=  soma_k z_k * p_k
         # Ou seja: a emissão REDUZIDA precisa ser compatível com a mistura.
+        # EXCEÇÃO: se a variável foi transladada, ela não recebe melhoria —
+        # o fator (1-beta) vira apenas 1 (valor fixo, sem beta).
         for j in range(n_ruins):
+            fator = 1 if j in ruins_transladados else (1 - beta)
             prob += (
-                (1 - beta) * Ym[o, j] >= pulp.lpSum(z[k] * Ym[k, j] for k in range(K))
+                fator * Ym[o, j] >= pulp.lpSum(z[k] * Ym[k, j] for k in range(K))
             )
 
         # --- Restrição dos INSUMOS (a "opção ii" que escolhemos) -----------

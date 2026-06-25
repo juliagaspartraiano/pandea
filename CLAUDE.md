@@ -234,7 +234,7 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | **Organização dos notebooks** | **Independentes** | Cada notebook lê e prepara os dados sozinho (não dependem de rodar um antes do outro). A configuração de colunas se repete, o que também é didático. |
 | **Gráfico da fronteira** | **Eixos configuráveis; cor real + linha da fatia; pontos rotulados** | Padrão Produção × Emissões. Pontos coloridos pela eficiência real (β) + linha da fronteira da fatia 2D + aviso visível da limitação de 2 dimensões. |
 | **Gravação de resultados** | **Relatório completo (dados + β); Excel e CSV; β cru + %** | Função `salvar_resultados`. Excel é o formato sugerido. Cria a pasta `outputs/` sozinha. |
-| **Zeros e negativos** | **Negativo bloqueia; zero avisa** | Confirmado nos slides (formulação proporcional, quadrante positivo). Negativos são inválidos → erro. Zeros são tolerados → aviso específico (coluna/unidade). Verificação cobre as 3 famílias de colunas. **Pendente confirmar com a professora** se a formulação pressupõe dados estritamente positivos. |
+| **Zeros e negativos** | **Zero: aceito (sem aviso). Negativo: TRANSLAÇÃO** | Resposta da Profa. Lidia por e-mail (27/06): zeros não têm problema; negativos NÃO bloqueiam — fazer translação de eixos (somar constante a toda a variável), o que **obriga VRS** e **tira aquela variável do vetor direcional** (não recebe β). Constante adotada = \|mínimo\|+1 (menor valor vira 1). |
 
 ## 14. O que já foi construído e testado
 
@@ -256,18 +256,21 @@ output indesejável: Emissões).
 - `limpar_nomes_colunas(tabela)` — remove espaços sobrando dos nomes de coluna,
   inclusive o espaço "invisível" `\xa0` (encontrado em "Produção" na planilha real).
 - `DadosDDF` (dataclass) — o "pacote" com gavetas `nomes_dmus`, `insumos`,
-  `outputs_bons`, `outputs_indesejaveis`.
+  `outputs_bons`, `outputs_indesejaveis` e `variaveis_transladadas` (dict: variável → constante
+  somada; vazio se não houve translação).
 - `classificar_variaveis(tabela, coluna_id, insumos, outputs_bons, outputs_indesejaveis)`
   — confere e organiza as colunas por papel. ERROS (interrompem): coluna citada que não
-  existe; coluna em papel duplo; coluna numérica com texto; **valores NEGATIVOS** (inválidos
-  nesta formulação — mensagem aponta coluna e unidades). AVISOS (não interrompem): **valores
-  ZERO** (aviso específico por coluna/unidade — a direção proporcional "some" e o β pode
-  distorcer); poucas unidades para o nº de variáveis (regra 3× de DEA).
+  existe; coluna em papel duplo; coluna numérica com texto. TRATAMENTO de **negativos**:
+  aplica TRANSLAÇÃO (soma \|mínimo\|+1 à variável, registra em `variaveis_transladadas`, avisa).
+  **Zeros** são aceitos sem aviso. AVISO: poucas unidades para o nº de variáveis (regra 3× de DEA).
 
 **`core.py`**
 - `calcular_ddf(dados, retornos="VRS")` — calcula o β de cada DMU pela DDF, orientação C,
   caso geral com insumos, usando PuLP. Devolve tabela: `DMU | beta | situacao`.
   Resolve um problema de PL por unidade. Trata também o caso de solução não-ótima.
+  TRANSLAÇÃO: se `dados.variaveis_transladadas` não estiver vazio, força VRS (avisa se o
+  usuário pediu CRS) e remove as variáveis transladadas do vetor direcional — o fator (1±β)
+  delas vira 1 fixo (entram como referência, não recebem melhoria).
 
 **`viz.py`**
 - `plotar_betas(resultado, piores_n=None, titulo=None)` — gráfico de barras (Plotly) do β
@@ -315,17 +318,20 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 **Validação recomendada (importante para o trabalho):**
 - Conferir um ou dois β contra um resultado-gabarito da Profa. Lidia (software/exemplo de aula),
   para garantir que a formulação adotada bate com a esperada na disciplina.
-- **Perguntar à professora** se a formulação pressupõe dados estritamente positivos, e como
-  tratar zeros/negativos se surgirem. Pergunta pronta sugerida: "Na formulação da DDF de
-  eco-eficiência (orientação aos outputs desejáveis e indesejáveis), os dados precisam ser
-  estritamente positivos? Como devo tratar zeros e valores negativos nas variáveis?"
-  (O sistema hoje bloqueia negativos e avisa zeros — ajustar conforme a resposta dela.)
+- ✅ RESOLVIDO (e-mail de 27/06): a professora confirmou que zeros não têm problema e que
+  negativos devem ser tratados por TRANSLAÇÃO de eixos (com VRS, e a variável fora da direção).
+  Já implementado em utils.py + core.py.
 
 **Frentes ainda abertas (todas opcionais):**
+- **Acabamento dos gráficos quando há translação:** os gráficos não avisam que uma variável foi
+  transladada (e que o β passou a se referir só às outras). Vale adicionar uma nota quando
+  `variaveis_transladadas` não estiver vazio — útil se for usar dados negativos de verdade.
 - **README.md** em linguagem leiga (o "manual" do projeto) — bom candidato a próximo passo
   para deixar o projeto apresentável para entrega.
 - `.gitignore` incluindo `outputs/` (resultados gerados não devem ir ao repositório público;
   podem conter dados sensíveis).
+- **Ajuste opcional na `salvar_resultados`:** transformar o `PermissionError` (arquivo aberto
+  no Excel) numa mensagem amigável. (Erro encontrado em uso real e contornado fechando o Excel.)
 - Outras orientações além da C (a inputs, a outputs bons, a um indesejável específico, etc.).
 - Modos alternativos do vetor `g` (uns, média, customizado) — lembrar de revisar a leitura
   do β em % nos gráficos quando isso for feito.
@@ -375,3 +381,25 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 
 > ATENÇÃO p/ retomada: o `utils.py` foi alterado nesta sessão — garantir que a versão em
 > `src/ddf/utils.py` seja a nova. Os notebooks não mudaram (chamam a função do mesmo jeito).
+
+## 20. O que foi concluído na sessão de 27/06/2026 (parte 2 — translação)
+
+Contexto: a Profa. Lidia respondeu por e-mail à pergunta sobre zeros/negativos.
+Decisão dela: zeros OK; negativos → translação de eixos, com VRS e a variável fora
+da direção. O bloqueio de negativos da parte 1 desta data foi SUBSTITUÍDO por isto.
+
+- **`utils.py`:** negativos agora geram TRANSLAÇÃO (soma \|mínimo\|+1 à variável inteira,
+  menor valor vira 1), registrada em `DadosDDF.variaveis_transladadas`. Aviso explica o
+  que foi feito e as consequências. Aviso de zeros REMOVIDO (professora disse que zero é OK).
+  `DadosDDF` ganhou a gaveta `variaveis_transladadas` (dict).
+- **`core.py`:** se há translação, força VRS (avisa se o usuário pediu CRS) e remove a(s)
+  variável(is) transladada(s) do vetor direcional — o fator (1±β) delas vira 1 fixo.
+- **Testado:** com negativos propositais em Emissões (D, H), a translação some +6, o CRS é
+  trocado por VRS com aviso, e o cálculo roda. Efeito teórico correto: D e H, que tinham
+  folga via emissões, viram eficientes quando Emissões sai da direção (β passa a medir só
+  as outras variáveis). Planilha real (sem negativos) segue idêntica ao histórico.
+- Constante de translação adotada: \|mínimo\|+1 (decisão registrada na Seção 13).
+
+> ATENÇÃO p/ retomada: `utils.py` E `core.py` mudaram nesta parte. O `DadosDDF` tem campo
+> novo — qualquer código que monte um DadosDDF "na mão" precisa passar `variaveis_transladadas`.
+> Os notebooks não mudaram (chamam as funções do mesmo jeito).

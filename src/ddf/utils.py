@@ -83,11 +83,18 @@ class DadosDDF:
             Só as colunas de outputs desejáveis (produtos a aumentar).
         outputs_indesejaveis (tabela):
             Só as colunas de outputs indesejáveis (emissões a reduzir).
+        variaveis_transladadas (dicionário):
+            Registro das variáveis que tinham valores negativos e foram
+            "transladadas" (deslocadas para o positivo). Para cada uma, guarda
+            o quanto foi somado. Ex.: {"Lucro": 6.0}. Vazio {} se não houve
+            translação. Essas variáveis NÃO recebem melhoria no cálculo (saem
+            do vetor direcional), conforme a orientação da professora.
     """
     nomes_dmus: List
     insumos: pd.DataFrame
     outputs_bons: pd.DataFrame
     outputs_indesejaveis: pd.DataFrame
+    variaveis_transladadas: dict
 
 
 def classificar_variaveis(tabela, coluna_id, insumos,
@@ -120,16 +127,18 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         outputs_bons e outputs_indesejaveis.
 
     Avisos (NÃO interrompem; apenas alertam):
-        - se houver valores ZERO (a direção de melhoria proporcional "some"
-          naquela variável, e o β da unidade pode ficar distorcido);
+        - se alguma variável tiver valores NEGATIVOS, ela é TRANSLADADA
+          (somada uma constante = |mínimo|+1 para virar positiva). O aviso
+          informa qual variável, e lembra que ela sai do vetor direcional e
+          que o cálculo passa a exigir VRS;
         - se houver poucas unidades para o número de variáveis
           (regra prática de DEA: nº de DMUs >= 3 x (insumos + outputs)).
+        Zeros NÃO geram aviso (são aceitáveis nesta formulação).
 
     Erros (INTERROMPEM, com mensagem amigável):
         - se algum nome de coluna citado não existir na tabela;
         - se alguma coluna for usada em mais de um papel;
-        - se alguma coluna numérica contiver texto em vez de números;
-        - se houver valores NEGATIVOS (inválidos para esta formulação da DDF).
+        - se alguma coluna numérica contiver texto em vez de números.
 
     Exemplo:
         dados = classificar_variaveis(
@@ -190,54 +199,43 @@ def classificar_variaveis(tabela, coluna_id, insumos,
             f"Verifique a planilha (ex.: uma célula escrita 'n/d' ou em branco)."
         )
 
-    # --- Passo 4 (ERRO): valores negativos --------------------------------
-    # Negativos não são válidos nesta formulação da DDF (orientação C, com
-    # vetor direcional proporcional aos próprios valores). Bloqueamos com uma
-    # mensagem que aponta a coluna e as unidades afetadas.
+    # --- Passo 4: TRANSLAÇÃO de variáveis com valores negativos ------------
+    # Orientação da professora: negativos não bloqueiam. Em vez disso, fazemos
+    # uma "translação de eixos": somamos uma constante fixa a TODOS os valores
+    # daquela variável, de modo que o menor valor vire +1 (constante = |mín|+1).
+    # Como deslocamos todos igualmente, as comparações relativas se mantêm.
+    # IMPORTANTE: a variável transladada NÃO recebe melhoria no cálculo (sai do
+    # vetor direcional) e o cálculo passa a EXIGIR VRS — isso é tratado no core.
     nomes_unidades = list(tabela[coluna_id])
-    problemas_negativos = []
-    for nome in colunas_numericas:
-        coluna = tabela[nome].to_numpy()
-        # Quais unidades têm valor negativo nesta coluna?
-        unidades_neg = [
-            str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] < 0
-        ]
-        if unidades_neg:
-            problemas_negativos.append(
-                f"  - Coluna '{nome}': unidade(s) {', '.join(unidades_neg)}"
-            )
-    if problemas_negativos:
-        detalhe = "\n".join(problemas_negativos)
-        raise ValueError(
-            "Encontrei valores NEGATIVOS, que não são válidos para esta "
-            "formulação da DDF (orientação C, com vetor direcional proporcional "
-            "aos próprios valores):\n"
-            f"{detalhe}\n"
-            "Revise esses dados. Se um valor negativo for legítimo no seu caso, "
-            "será preciso adotar uma formulação diferente da DDF (preparada para "
-            "negativos) — converse com a orientação do trabalho antes de prosseguir."
-        )
-
-    # --- Passo 5 (AVISO): valores zero ------------------------------------
-    # Zeros não bloqueiam, mas merecem alerta: onde o valor é zero, a direção
-    # de melhoria proporcional "some", e o β daquela unidade pode distorcer.
+    tabela = tabela.copy()                 # não alteramos a tabela original
+    variaveis_transladadas = {}            # registro: {nome_coluna: constante}
     avisos = []
+
     for nome in colunas_numericas:
-        coluna = tabela[nome].to_numpy()
-        unidades_zero = [
-            str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] == 0
-        ]
-        if unidades_zero:
+        coluna = tabela[nome].to_numpy(dtype=float)
+        minimo = coluna.min()
+        if minimo < 0:
+            # constante = |mínimo| + 1  ->  o menor valor passa a ser +1
+            constante = abs(minimo) + 1
+            tabela[nome] = coluna + constante
+            variaveis_transladadas[nome] = float(constante)
+            unidades_neg = [
+                str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] < 0
+            ]
             avisos.append(
-                f"  - Valores ZERO encontrados em '{nome}': "
-                f"unidade(s) {', '.join(unidades_zero)}.\n"
-                f"    Nesta formulação, a direção de melhoria é proporcional ao "
-                f"valor da unidade; onde o valor é zero, o modelo não \"empurra\" "
-                f"aquela variável, e o β daquela unidade pode ficar distorcido. "
-                f"Confirme se o zero é real."
+                f"  - A variável '{nome}' tinha valores negativos "
+                f"(unidade(s): {', '.join(unidades_neg)}). Foi aplicada uma "
+                f"TRANSLAÇÃO: somei {constante:g} a todos os valores dela para "
+                f"torná-los positivos.\n"
+                f"    Consequências (conforme a orientação do trabalho): o cálculo "
+                f"usará VRS, e esta variável NÃO receberá melhoria (β) — ela entra "
+                f"apenas como referência. A interpretação do β passa a se referir "
+                f"às demais variáveis."
             )
 
-    # --- Passo 6 (AVISO): poucas unidades para tantas variáveis -------------
+    # (Zeros não geram aviso: conforme a professora, "não tem problema, pode deixar".)
+
+    # --- Passo 5 (AVISO): poucas unidades para tantas variáveis -------------
     n_dmus = len(tabela)
     n_variaveis = len(insumos) + len(outputs_bons) + len(outputs_indesejaveis)
     minimo_recomendado = 3 * n_variaveis
@@ -255,11 +253,12 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         for a in avisos:
             print(a)
 
-    # --- Passo 7: montar e devolver o pacote organizado ---------------------
+    # --- Passo 6: montar e devolver o pacote organizado ---------------------
     pacote = DadosDDF(
         nomes_dmus=list(tabela[coluna_id]),
         insumos=tabela[list(insumos)].copy(),
         outputs_bons=tabela[list(outputs_bons)].copy(),
         outputs_indesejaveis=tabela[list(outputs_indesejaveis)].copy(),
+        variaveis_transladadas=variaveis_transladadas,
     )
     return pacote
