@@ -475,11 +475,17 @@ operação de navios:
 > planilhas passam (23 e 20), mas com folga pequena — a proporção alta de eficientes
 > (8 de 23 no VRS) é o sintoma esperado disso.
 
-## 23. Resultados de referência — dados reais (VIGENTE)
+## 23. Resultados de referência — dados reais (PROVISÓRIO)
 
 Orientação C, caso geral com insumos, sem translação (não há negativos nos dados).
-Gerados em 01/08/2026 no ambiente da Seção 21. **Se uma alteração no cálculo mudar estes
-números, é regressão até prova em contrário.**
+Gerados em 01/08/2026 no ambiente da Seção 21.
+
+> ⚠️ **PROVISÓRIOS.** Dependem da classificação de colunas da Seção 22, que foi inferida
+> e **ainda não foi confirmada com a Profa. Lidia** (pendência aberta em 01/08/2026).
+> Enquanto isso: servem para detectar regressão (se um ajuste no cálculo mudar estes
+> números sem motivo, algo quebrou), mas **não devem ser citados no relatório** nem
+> tratados como resultado final. Assim que a classificação for confirmada, regerar esta
+> seção e trocar o título para VIGENTE.
 
 **`DMUs_Inputs_Outputs.xlsx` (23 DMUs)**
 
