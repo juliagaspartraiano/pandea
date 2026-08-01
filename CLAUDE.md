@@ -242,6 +242,10 @@ Todas as funções abaixo foram testadas com a planilha real `Dados_DDF_primeiro
 (12 produtores A–L; insumos: Fertilizantes, Pesticidas; outputs bons: Produção, Vendas;
 output indesejável: Emissões).
 
+> ⚠️ **HISTÓRICO (01/08/2026):** essa planilha agrícola **não está mais no repositório**
+> e os dados do projeto passaram a ser os dados de navios. A descrição das funções abaixo
+> continua correta — só os dados de exemplo mudaram. Ver Seções 22 e 23.
+
 **`io.py`**
 - `ler_dados(caminho, linhas_a_pular=0, aba=0)` — lê CSV ou Excel (detecção automática
   pela extensão), permite pular linhas de lixo no topo, escolher aba do Excel.
@@ -298,7 +302,11 @@ ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf �
                                                                           → salvar_resultados (io.py)
 ```
 
-## 15. Resultados de referência (planilha de teste)
+## 15. Resultados de referência (planilha agrícola — HISTÓRICO)
+
+> ⚠️ Estes números são da planilha agrícola de teste, que **saiu do projeto**.
+> Servem só como registro do primeiro cálculo. Os valores de referência **vigentes**
+> estão na Seção 23.
 
 Primeiro cálculo registrado (orientação C, com insumos), para comparação futura:
 
@@ -403,3 +411,121 @@ da direção. O bloqueio de negativos da parte 1 desta data foi SUBSTITUÍDO por
 > ATENÇÃO p/ retomada: `utils.py` E `core.py` mudaram nesta parte. O `DadosDDF` tem campo
 > novo — qualquer código que monte um DadosDDF "na mão" precisa passar `variaveis_transladadas`.
 > Os notebooks não mudaram (chamam as funções do mesmo jeito).
+
+## 21. Sessão de 01/08/2026 — desenvolvimento passa a ser local
+
+Até aqui o projeto era desenvolvido no Claude web. A partir desta data o repositório é
+clonado do GitHub e trabalhado na máquina, com ambiente virtual próprio.
+
+**Ambiente verificado — o fluxo completo roda de ponta a ponta:**
+
+| Item | Versão |
+|---|---|
+| Python | 3.14.0 |
+| pandas | 3.0.5 |
+| PuLP | 3.3.2 |
+| plotly | 6.9.0 |
+| openpyxl | 3.1.5 |
+| jupyter | 1.1.1 |
+
+> **Sobre o pandas 3:** o projeto nasceu na linha 2.x do pandas e o ambiente local subiu
+> para a 3.0.5, que traz mudanças incompatíveis conhecidas. **Nada quebrou.** Foi testado
+> o caminho inteiro — `ler_dados` → `limpar_nomes_colunas` → `classificar_variaveis` →
+> `calcular_ddf` (VRS e CRS) → `plotar_betas` + `plotar_fronteira` → `salvar_resultados` —
+> nas duas planilhas, sem erro nem aviso de depreciação.
+
+Para recriar o ambiente:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install pandas pulp plotly openpyxl jupyter
+```
+
+## 22. Dados reais (navios) — substituem a planilha agrícola
+
+Os arquivos em `data/` **não são** os dados agrícolas das Seções 14 e 15. São dados de
+operação de navios:
+
+| Coluna | Papel adotado |
+|---|---|
+| `Navio` | identificação do navio (só em `DMUs_Inputs_Outputs.xlsx`) |
+| `Ano` | ano da observação (idem) |
+| `DMU` | rótulo da unidade avaliada (A–W) |
+| `Custos operacionais ($)` | insumo |
+| `Tempo de parada (dias)` | insumo |
+| `Quantidade de gás queimado (mmscf)` | output **indesejável** |
+| `Quantidade de barris produzidos` | output **desejável** |
+
+- **`DMUs_Inputs_Outputs.xlsx`** — 23 DMUs. É um painel de **6 navios × 4 anos (2020–2023)**,
+  com uma combinação ausente. Cada linha navio-ano é tratada como uma DMU distinta.
+- **`DMUs_Inputs_Outputs_Teste_Inicial.xlsx`** — 20 DMUs, sem as colunas `Navio`/`Ano`.
+
+> ⚠️ **A CONFIRMAR com a usuária:** a classificação da tabela acima foi **inferida pelos
+> nomes das colunas**, não confirmada. Os resultados da Seção 23 dependem dela. Se algum
+> papel estiver trocado, os β mudam.
+
+> ⚠️ **Ponto cego a discutir no relatório:** tratar cada par navio-ano como DMU independente
+> supõe que o mesmo navio em 2020 e em 2023 são unidades comparáveis entre si (DEA em painel
+> *pooled*). É uma escolha legítima, mas precisa ser justificada — e existem alternativas:
+> rodar a DDF ano a ano, ou usar índice de Malmquist para separar mudança de eficiência
+> (a unidade melhorou) de mudança de fronteira (a tecnologia do setor melhorou).
+
+> **Regra 3× de DEA:** com 4 variáveis, o mínimo confortável seria ~12 DMUs. As duas
+> planilhas passam (23 e 20), mas com folga pequena — a proporção alta de eficientes
+> (8 de 23 no VRS) é o sintoma esperado disso.
+
+## 23. Resultados de referência — dados reais (VIGENTE)
+
+Orientação C, caso geral com insumos, sem translação (não há negativos nos dados).
+Gerados em 01/08/2026 no ambiente da Seção 21. **Se uma alteração no cálculo mudar estes
+números, é regressão até prova em contrário.**
+
+**`DMUs_Inputs_Outputs.xlsx` (23 DMUs)**
+
+| DMU | β VRS | β CRS | | DMU | β VRS | β CRS |
+|---|---|---|---|---|---|---|
+| A | 0,0000 | 0,0611 | | M | 0,1489 | 0,2494 |
+| B | 0,3579 | 0,4855 | | N | 0,0055 | 0,1734 |
+| C | 0,0234 | 0,1162 | | O | 0,2356 | 0,2862 |
+| D | 0,0000 | 0,0000 | | P | 0,1646 | 0,2200 |
+| E | 0,0000 | 0,0000 | | Q | 0,1433 | 0,1438 |
+| F | 0,2373 | 0,2467 | | R | 0,0000 | 0,0000 |
+| G | 0,4536 | 0,4932 | | S | 0,0000 | 0,0000 |
+| H | 0,1748 | 0,3985 | | T | 0,0000 | 0,0000 |
+| I | 0,0000 | 0,0374 | | U | 0,3805 | 0,4336 |
+| J | 0,0551 | 0,0743 | | V | 0,1973 | 0,2824 |
+| K | 0,0284 | 0,0359 | | W | 0,0000 | 0,0000 |
+| L | 0,1358 | 0,1470 | | | | |
+
+- **VRS:** 8 eficientes — A, D, E, I, R, S, T, W. Mais distante da fronteira: **G (0,4536)**.
+- **CRS:** 6 eficientes — D, E, R, S, T, W. Mais distante da fronteira: **G (0,4932)**.
+
+**`DMUs_Inputs_Outputs_Teste_Inicial.xlsx` (20 DMUs)**
+
+- **VRS:** 9 eficientes — B, C, D, H, I, R, S, T, W. Pior: **G (0,4338)**.
+- **CRS:** 6 eficientes — C, D, R, S, T, W. Pior: **G (0,4932)**.
+
+> Leitura: como esperado, o CRS é mais exigente que o VRS (menos unidades eficientes),
+> e **G é a unidade mais ineficiente nas duas planilhas e nos dois modelos** — bom
+> candidato a caso de estudo no relatório.
+
+## 24. Pendências abertas nesta migração (01/08/2026)
+
+Encontradas ao montar o ambiente local, **ainda não resolvidas**:
+
+1. **Os notebooks não rodam como estão.** Os três apontam para
+   `../data/Dados_DDF_primeiro_teste.xlsx`, que não existe mais, e trazem a configuração
+   de colunas agrícola. Precisam apontar para os dados de navios e usar a classificação
+   da Seção 22.
+2. **Não existe `.gitignore`.** Por isso entraram no repositório: `__pycache__/*.pyc`,
+   três pastas `.ipynb_checkpoints/` e o arquivo de trava do Excel
+   `~$DMUs_Inputs_Outputs_Teste_Inicial.xlsx`. Nada disso deveria ser versionado.
+3. **`outputs/resultados_ddf.xlsx` está versionado** — a Seção 16 já previa que resultados
+   gerados não devem ir para o repositório.
+4. **Falta `requirements.txt`** (ou o `pyproject.toml` previsto na Seção 6). Hoje não há
+   como outra pessoa reproduzir o ambiente sem adivinhar as dependências.
+5. **Falta `src/ddf/__init__.py`.** Os imports funcionam por *namespace package*, mas é
+   frágil — basta uma mudança de caminho para quebrar.
+6. **`README.md` está praticamente vazio** (39 bytes). A Seção 16 já listava o README
+   em linguagem leiga como próximo passo para deixar o projeto apresentável.
