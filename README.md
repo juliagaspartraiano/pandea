@@ -44,13 +44,13 @@ Abra o terminal na pasta do projeto e rode, uma vez:
 ```
 python -m venv .venv
 .venv\Scripts\activate
-pip install pandas pulp plotly openpyxl jupyter
+pip install -r requirements.txt
 ```
 
 O primeiro comando cria um "ambiente isolado" — uma caixinha só deste projeto, para que
 as ferramentas instaladas aqui não conflitem com outros programas da sua máquina. O
 segundo entra nessa caixinha (você vai ver `(.venv)` aparecer no início da linha). O
-terceiro instala as ferramentas.
+terceiro instala as ferramentas, lendo a lista do arquivo `requirements.txt`.
 
 Nas vezes seguintes, basta o `activate`.
 
@@ -75,10 +75,8 @@ Em qualquer notebook, você edita **apenas as células marcadas com `>>> EDITE A
 o caminho da sua planilha e quais colunas são insumo, output desejável e output
 indesejável. O resto roda sozinho.
 
-> ⚠️ **Os notebooks ainda apontam para uma planilha antiga** (`Dados_DDF_primeiro_teste.xlsx`),
-> que não está mais no repositório, e trazem a configuração de colunas dela. Antes de rodar,
-> troque o caminho e os nomes das colunas na célula de configuração pelos da planilha que
-> você for usar. Corrigir isso é uma pendência aberta (Seção 24 do `CLAUDE.md`).
+Os três já vêm apontando para `data/DMUs_Inputs_Outputs.xlsx` e rodam sem você
+mudar nada. Para usar outra planilha, é nessa célula que se mexe.
 
 ## O que sai no final
 

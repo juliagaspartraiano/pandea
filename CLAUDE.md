@@ -101,11 +101,11 @@ Regra de ouro: **se eu quiser trocar o notebook por um app web amanhã, nenhuma 
 ```
 pandea/
 ├── CLAUDE.md                 # este arquivo
-├── pyproject.toml            # dependências (gerenciadas com uv)
+├── requirements.txt          # dependências (ver Seção 26)
 ├── README.md                 # como usar, em linguagem leiga
 │
 ├── src/
-│   └── ddf/                   # a BIBLIOTECA (núcleo)
+│   └── pandea/                # a BIBLIOTECA (núcleo)
 │       ├── __init__.py
 │       ├── io.py             # leitura flexível (CSV/Excel) e gravação
 │       ├── core.py           # cálculo do modelo DDF
@@ -524,6 +524,8 @@ Encontradas ao montar o ambiente local, **ainda não resolvidas**:
    `../data/Dados_DDF_primeiro_teste.xlsx`, que não existe mais, e trazem a configuração
    de colunas agrícola. Precisam apontar para os dados de navios e usar a classificação
    da Seção 22.
+   ✅ Resolvido em 08/08/2026 — ver Seção 26. (Correção do registro: o `00` **já** tinha
+   sido atualizado para os navios; só o `01` e o `02` estavam presos na planilha agrícola.)
 2. **Não existe `.gitignore`.** Por isso entraram no repositório: `__pycache__/*.pyc`,
    três pastas `.ipynb_checkpoints/` e o arquivo de trava do Excel
    `~$DMUs_Inputs_Outputs_Teste_Inicial.xlsx`. Nada disso deveria ser versionado.
@@ -533,8 +535,10 @@ Encontradas ao montar o ambiente local, **ainda não resolvidas**:
    ✅ Resolvido em 08/08/2026 — ver Seção 25.
 4. **Falta `requirements.txt`** (ou o `pyproject.toml` previsto na Seção 6). Hoje não há
    como outra pessoa reproduzir o ambiente sem adivinhar as dependências.
+   ✅ Resolvido em 08/08/2026 — ver Seção 26.
 5. **Falta `src/pandea/__init__.py`.** Os imports funcionam por *namespace package*, mas é
    frágil — basta uma mudança de caminho para quebrar.
+   ✅ Resolvido em 08/08/2026 — ver Seção 26.
 6. **`README.md` está praticamente vazio** (39 bytes). A Seção 16 já listava o README
    em linguagem leiga como próximo passo para deixar o projeto apresentável.
    ✅ Resolvido em 01/08/2026 — o README em linguagem leiga foi escrito.
@@ -577,3 +581,39 @@ com os mesmos 8 eficientes (A, D, E, I, R, S, T, W). A troca de nome não moveu 
 
 > Continuam abertas, da Seção 24: os notebooks apontando para a planilha antiga (1),
 > a falta de `requirements.txt` (4) e de `src/pandea/__init__.py` (5).
+
+## 26. Sessão de 08/08/2026 (parte 2) — o projeto passa a rodar por clique
+
+Fechadas as pendências 1, 4 e 5 da Seção 24. Com isso a Seção 24 não tem mais nada em aberto.
+
+**Notebooks apontando para os dados certos.** Só as células de configuração foram editadas —
+nenhuma fórmula, nenhuma chamada de função.
+
+| Notebook | O que estava | O que ficou |
+|---|---|---|
+| `00_analise_completa` | `DMUs_Inputs_Outputs_Teste_Inicial.xlsx` (20 DMUs) | `DMUs_Inputs_Outputs.xlsx` (23 DMUs) |
+| `01_entrada_dados` | planilha agrícola + colunas agrícolas | navios + classificação da Seção 22 |
+| `02_analise_resultados` | idem, mais os eixos da fronteira em `Emissões`/`Produção` | idem, eixos em gás queimado × barris produzidos |
+
+> Correção do registro: a pendência 1 dizia que **os três** notebooks apontavam para a
+> planilha agrícola. O `00` já tinha sido atualizado; o problema era no `01` e no `02`.
+> Os três foram padronizados na base principal de 23 DMUs — antes o `00` usava a menor,
+> o que fazia os notebooks darem resultados diferentes entre si sem motivo aparente.
+
+**`src/pandea/__init__.py`** criado. Antes os imports funcionavam por *namespace package*
+(o Python aceita pasta sem `__init__`), o que era frágil. O arquivo só tem docstring e
+`__version__` — nenhum import, para não mudar o comportamento de quem faz
+`from pandea.core import ...`.
+
+**`requirements.txt`** criado com as cinco dependências diretas, em versão **mínima**
+(`>=`) e não travada, com a versão testada anotada em comentário ao lado. O README passou
+a mandar `pip install -r requirements.txt`.
+
+**Verificação:** os três notebooks foram executados de ponta a ponta com
+`jupyter nbconvert --execute` — **zero células com erro**, 23 unidades lidas, e os mesmos
+8 eficientes (A, D, E, I, R, S, T, W) nos dois notebooks que calculam. O fluxo também foi
+rodado direto pelo interpretador do `.venv`, com os 23 β conferidos contra a Seção 23.
+
+> Fica de pé o aviso da Seção 23: esses β continuam **provisórios** enquanto a
+> classificação das colunas não for confirmada com a Profa. Lidia. O projeto rodar não
+> quer dizer que o resultado esteja pronto para o relatório.
