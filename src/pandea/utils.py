@@ -1,9 +1,9 @@
 """
-utils.py — Apoio: validação e preparação dos dados do Sistema DDF
+utils.py — Apoio: validação e preparação dos dados do PANDEA
 =================================================================
 
 Este arquivo faz parte da BIBLIOTECA (o núcleo do sistema).
-Lugar definitivo dele no projeto: src/ddf/utils.py
+Lugar definitivo dele no projeto: src/pandea/utils.py
 
 Responsabilidade desta camada: conferir e preparar os dados ANTES do
 cálculo — fazer faxina nos nomes, validar papéis das colunas e avisar

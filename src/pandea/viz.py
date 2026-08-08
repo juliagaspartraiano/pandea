@@ -1,9 +1,9 @@
 """
-viz.py — Visualização dos resultados do Sistema DDF
+viz.py — Visualização dos resultados do PANDEA
 ===================================================
 
 Este arquivo faz parte da BIBLIOTECA (o núcleo do sistema).
-Lugar definitivo dele no projeto: src/ddf/viz.py
+Lugar definitivo dele no projeto: src/pandea/viz.py
 
 Responsabilidade desta camada: transformar os RESULTADOS do cálculo em
 gráficos intuitivos. Ela NÃO calcula nada — recebe a tabela de β pronta

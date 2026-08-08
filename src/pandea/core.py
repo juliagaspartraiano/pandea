@@ -1,9 +1,9 @@
 """
-core.py — Núcleo de cálculo do Sistema DDF
+core.py — Núcleo de cálculo do PANDEA
 ==========================================
 
 Este arquivo faz parte da BIBLIOTECA (o núcleo do sistema).
-Lugar definitivo dele no projeto: src/ddf/core.py
+Lugar definitivo dele no projeto: src/pandea/core.py
 
 Responsabilidade desta camada: CALCULAR a eficiência via DDF (Função
 Distância Direcional). Ela NÃO lê arquivos e NÃO desenha gráficos —

@@ -1,4 +1,4 @@
-# sistema-ddf
+# PANDEA
 
 Um sistema em Python que mede **eficiência produtiva** pelo modelo DDF
 (*Directional Distance Function*, ou Função Distância Direcional), da família DEA
@@ -94,8 +94,8 @@ indesejável. O resto roda sozinho.
 ## Estrutura do projeto
 
 ```
-sistema-ddf/
-├── src/ddf/          # a biblioteca — o "motor" de cálculo
+pandea/
+├── src/pandea/          # a biblioteca — o "motor" de cálculo
 │   ├── io.py         # ler planilhas e salvar resultados
 │   ├── utils.py      # conferir e organizar as colunas
 │   ├── core.py       # o cálculo do DDF em si

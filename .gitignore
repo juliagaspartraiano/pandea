@@ -1,0 +1,17 @@
+# Ambiente virtual — cada máquina cria o seu (ver README, seção "Instalação")
+.venv/
+venv/
+
+# Arquivos que o Python gera sozinho ao rodar
+__pycache__/
+*.py[cod]
+
+# Autosaves do Jupyter — cópias antigas que confundem mais do que ajudam
+.ipynb_checkpoints/
+
+# Resultados gerados pelo próprio sistema. Saem de uma rodada e podem
+# conter dados de quem rodou — não entram no repositório público.
+outputs/
+
+# Arquivos de trava que o Excel cria enquanto a planilha está aberta
+~$*

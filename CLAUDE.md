@@ -1,4 +1,4 @@
-# CLAUDE.md — Instruções do Projeto "Sistema DDF"
+# CLAUDE.md — Instruções do Projeto "PANDEA"
 
 > Este arquivo define como a IA deve se comportar dentro deste projeto.
 > Leia-o por completo antes de qualquer tarefa. Ele tem prioridade sobre suposições gerais.
@@ -99,7 +99,7 @@ Regra de ouro: **se eu quiser trocar o notebook por um app web amanhã, nenhuma 
 ## 6. Estrutura de pastas (proposta — confirmar antes de criar)
 
 ```
-sistema-ddf/
+pandea/
 ├── CLAUDE.md                 # este arquivo
 ├── pyproject.toml            # dependências (gerenciadas com uv)
 ├── README.md                 # como usar, em linguagem leiga
@@ -121,7 +121,7 @@ sistema-ddf/
     └── app.py
 ```
 
-> **STATUS:** o usuário criará as pastas pessoalmente. Os arquivos `.py` estão sendo entregues soltos e devem ser movidos para `src/ddf/` conforme indicado no cabeçalho de cada um.
+> **STATUS:** o usuário criará as pastas pessoalmente. Os arquivos `.py` estão sendo entregues soltos e devem ser movidos para `src/pandea/` conforme indicado no cabeçalho de cada um.
 
 ---
 
@@ -152,7 +152,7 @@ Todo notebook deve ser **autoexplicativo**, de modo que um leigo consiga operá-
 3. **Célula de configuração** — caminho do arquivo de entrada (CSV ou Excel), bem sinalizado para o usuário trocar.
 4. **Markdown antes de cada bloco de código** explicando, em português simples, o que aquele bloco faz e o que esperar como resultado.
 5. **Conferência dos dados** — mostrar as primeiras linhas e validar colunas, com mensagens amigáveis se algo estiver errado.
-6. **Execução** — chamar as funções da biblioteca `ddf` (o notebook **não** contém fórmulas de cálculo; apenas chama a biblioteca).
+6. **Execução** — chamar as funções da biblioteca `pandea` (o notebook **não** contém fórmulas de cálculo; apenas chama a biblioteca).
 7. **Visualização** — gráficos intuitivos com legenda e interpretação em texto ("este gráfico mostra que...").
 8. **Markdown de conclusão** — como ler os resultados e onde os arquivos foram salvos.
 
@@ -353,7 +353,7 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 - **Três notebooks** criados e executados de ponta a ponta sem erro: `01_entrada_dados`,
   `02_analise_resultados` (versão didática em duas partes) e `00_analise_completa`
   (versão condensada "tudo em um").
-- Confirmado que a estrutura de pastas sugerida (`src/ddf/`, `data/`, `notebooks/`)
+- Confirmado que a estrutura de pastas sugerida (`src/pandea/`, `data/`, `notebooks/`)
   funciona: os notebooks importam a biblioteca e rodam o fluxo inteiro.
 - Decisões registradas na Seção 13: gráfico ordenado com `piores_n`, β em % no rótulo,
   notebooks independentes.
@@ -388,7 +388,7 @@ O sistema roda de ponta a ponta pelos notebooks (lê → prepara → calcula →
 - Registrada (Seção 16) a pergunta a fazer à professora sobre o domínio dos dados.
 
 > ATENÇÃO p/ retomada: o `utils.py` foi alterado nesta sessão — garantir que a versão em
-> `src/ddf/utils.py` seja a nova. Os notebooks não mudaram (chamam a função do mesmo jeito).
+> `src/pandea/utils.py` seja a nova. Os notebooks não mudaram (chamam a função do mesmo jeito).
 
 ## 20. O que foi concluído na sessão de 27/06/2026 (parte 2 — translação)
 
@@ -527,11 +527,53 @@ Encontradas ao montar o ambiente local, **ainda não resolvidas**:
 2. **Não existe `.gitignore`.** Por isso entraram no repositório: `__pycache__/*.pyc`,
    três pastas `.ipynb_checkpoints/` e o arquivo de trava do Excel
    `~$DMUs_Inputs_Outputs_Teste_Inicial.xlsx`. Nada disso deveria ser versionado.
+   ✅ Resolvido em 08/08/2026 — ver Seção 25.
 3. **`outputs/resultados_ddf.xlsx` está versionado** — a Seção 16 já previa que resultados
    gerados não devem ir para o repositório.
+   ✅ Resolvido em 08/08/2026 — ver Seção 25.
 4. **Falta `requirements.txt`** (ou o `pyproject.toml` previsto na Seção 6). Hoje não há
    como outra pessoa reproduzir o ambiente sem adivinhar as dependências.
-5. **Falta `src/ddf/__init__.py`.** Os imports funcionam por *namespace package*, mas é
+5. **Falta `src/pandea/__init__.py`.** Os imports funcionam por *namespace package*, mas é
    frágil — basta uma mudança de caminho para quebrar.
 6. **`README.md` está praticamente vazio** (39 bytes). A Seção 16 já listava o README
    em linguagem leiga como próximo passo para deixar o projeto apresentável.
+   ✅ Resolvido em 01/08/2026 — o README em linguagem leiga foi escrito.
+
+## 25. Sessão de 08/08/2026 — o projeto vira PANDEA
+
+O projeto mudou de nome: **`sistema-ddf` → `PANDEA`**. A troca foi feita em todas as camadas,
+não só no título:
+
+| Camada | Antes | Agora |
+|---|---|---|
+| Repositório GitHub | `sistema-ddf` | `pandea` (o GitHub mantém redirect do nome antigo) |
+| Pasta local | `C:\Users\julia\dev\sistema-ddf` | `C:\Users\julia\dev\pandea` |
+| Biblioteca | `src/ddf/` | `src/pandea/` |
+| Import nos notebooks | `from ddf.core import ...` | `from pandea.core import ...` |
+
+- **Nenhuma fórmula foi tocada.** A mudança é de nome e de caminho; `core.py`, `io.py`,
+  `utils.py` e `viz.py` mantêm o mesmo comportamento. Os nomes das funções não mudaram
+  (`calcular_ddf` continua `calcular_ddf` — DDF é o nome do *modelo*, não do projeto).
+- **O `.venv` foi recriado.** Um ambiente virtual guarda o caminho absoluto da pasta onde
+  foi criado; renomear a pasta o quebra. Se em algum momento a pasta mudar de lugar de novo,
+  apagar `.venv` e refazer pelo passo da Seção 21 é o caminho.
+**Limpeza do versionamento, feita na mesma sessão** (pendências 2 e 3 da Seção 24):
+
+Criado o `.gitignore` e tirados do versionamento — **sem apagar nada do disco**, via
+`git rm --cached`: as três pastas `.ipynb_checkpoints/`, `src/pandea/__pycache__/`,
+`outputs/resultados_ddf.xlsx` e o arquivo de trava do Excel. Os autosaves do Jupyter eram
+a última coisa no repositório ainda dizendo `from ddf.…` — foram removidos em vez de
+editados, porque nunca deveriam ter sido versionados.
+
+O repositório passou a versionar **13 arquivos**: os quatro `.py` da biblioteca, os três
+notebooks, as duas planilhas de dados, `README.md`, `CLAUDE.md`, `.gitignore` e
+`.gitattributes`.
+
+**Verificação do rename** (rodada antes do commit, no ambiente novo): o fluxo completo
+`ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf (VRS) →
+plotar_betas + plotar_fronteira` foi executado sobre `DMUs_Inputs_Outputs.xlsx` importando
+pelo pacote `pandea`. Os **23 β bateram com a referência da Seção 23** (tolerância 5e-4),
+com os mesmos 8 eficientes (A, D, E, I, R, S, T, W). A troca de nome não moveu nenhum número.
+
+> Continuam abertas, da Seção 24: os notebooks apontando para a planilha antiga (1),
+> a falta de `requirements.txt` (4) e de `src/pandea/__init__.py` (5).
