@@ -56,7 +56,34 @@ Nas vezes seguintes, basta o `activate`.
 
 ## Como usar
 
-O jeito recomendado é pelos notebooks, na pasta `notebooks/`:
+Há dois caminhos: a **tela de navegador**, que está sendo construída e ainda não calcula,
+e os **notebooks**, que são o jeito completo hoje.
+
+### Pela tela (em construção)
+
+```
+.venv\Scripts\activate
+streamlit run streamlit_app.py
+```
+
+O navegador abre sozinho. Para fechar, Ctrl+C no terminal.
+
+O que a tela já faz:
+
+- carregar a planilha (CSV ou Excel), por upload ou pelo exemplo pronto;
+- mostrar a tabela como foi lida, e permitir ajustar a leitura (pular linhas do topo,
+  escolher a aba) depois de você ver o arquivo, e não antes;
+- deixar você dizer o que é cada coluna: identificador da DMU, insumo, output desejável,
+  output indesejável ou coluna ignorada;
+- conferir se isso forma um problema de DEA e dizer, em português, o que ainda falta.
+
+**A tela ainda não calcula.** Quando a configuração está completa ela diz "Pronto para
+calcular", mas o botão continua desligado: ligar o cálculo é o passo seguinte. Quem quer
+resultado hoje usa os notebooks.
+
+### Pelos notebooks
+
+É o jeito completo, na pasta `notebooks/`:
 
 | Notebook | Para quê |
 |---|---|
@@ -94,27 +121,55 @@ mudar nada. Para usar outra planilha, é nessa célula que se mexe.
 ```
 pandea/
 ├── src/pandea/          # a biblioteca — o "motor" de cálculo
-│   ├── io.py         # ler planilhas e salvar resultados
-│   ├── utils.py      # conferir e organizar as colunas
-│   ├── core.py       # o cálculo do DDF em si
-│   └── viz.py        # os gráficos
-├── notebooks/        # onde você trabalha
-├── data/             # as planilhas de entrada
-├── outputs/          # os resultados gerados
-└── CLAUDE.md         # histórico de decisões do projeto
+│   ├── contrato.py      # o que o cálculo recebe e o que devolve
+│   ├── io.py            # ler planilhas e salvar resultados
+│   ├── utils.py         # conferir e organizar as colunas
+│   ├── core.py          # o cálculo do DDF em si
+│   └── viz.py           # os gráficos
+├── app/                 # a tela de navegador
+│   ├── principal.py     # monta a página
+│   ├── carregar.py      # subir a planilha e mostrar o que foi lido
+│   ├── classificar.py   # dizer o que é cada coluna
+│   └── conferir.py      # ver se forma um problema de DEA
+├── streamlit_app.py     # a porta de entrada da tela
+├── .streamlit/          # configuração e cores da tela
+├── notebooks/           # onde você trabalha
+├── data/                # as planilhas de entrada
+├── outputs/             # os resultados gerados
+└── CLAUDE.md            # histórico de decisões do projeto
 ```
 
-A separação é proposital: **o motor de cálculo não sabe que existem notebooks**. Isso
-permite trocar a interface no futuro (por um app web, por exemplo) sem mexer em nenhuma
-fórmula.
+A separação é proposital: **o motor de cálculo não sabe que existem notebooks nem que
+existe uma tela**. Nenhum arquivo de `src/pandea/` importa nada de `app/`. É o que permite
+trocar a interface sem mexer em nenhuma fórmula, e o que mantém os notebooks funcionando
+sem depender do Streamlit.
+
+## O contrato
+
+`contrato.py` define, num lugar só, o formato da conversa entre a interface e o cálculo:
+
+> qualquer que seja o modelo, o cálculo **recebe sempre a mesma coisa** (a tabela de DMUs
+> mais a configuração escolhida) e **devolve sempre a mesma coisa** (escore, folgas,
+> benchmarks e alvos).
+
+É essa regra que faz um modelo novo não obrigar a mexer na tela. `ConfiguracaoDEA` é o
+lado de entrada, e recusa combinações que não existem em teoria: BCC só com retornos
+variáveis, CCR só com constantes, e modelo radial com output indesejável só depois de
+escolhido o tratamento. `ResultadoDEA` é o lado de saída.
+
+Uma armadilha que vale conhecer: o escore não significa a mesma coisa nos três modelos.
+Na DDF é o β, e **zero** quer dizer eficiente; nos modelos radiais o escore vai até 1, e é
+**1** que quer dizer eficiente. Por isso o resultado traz também a coluna `eficiente`, que
+vale igual para os três.
 
 ## As funções da biblioteca
 
 | Função | O que faz |
 |---|---|
-| `ler_dados(caminho, linhas_a_pular=0, aba=0)` | Lê CSV ou Excel, detectando sozinho o formato. |
+| `ler_dados(origem, linhas_a_pular=0, aba=0)` | Lê CSV ou Excel, detectando sozinho o formato. A `origem` pode ser o caminho de um arquivo no disco (como nos notebooks) ou um arquivo já em memória (como o que a tela entrega quando o usuário sobe a planilha). |
+| `listar_abas(origem)` | Diz quais abas um Excel tem, sem ler os dados. Lista vazia para CSV, que não tem abas. |
 | `limpar_nomes_colunas(tabela)` | Remove espaços invisíveis dos nomes das colunas — problema comum ao copiar do Excel. |
-| `classificar_variaveis(tabela, coluna_id, insumos, outputs_bons, outputs_indesejaveis)` | Confere e organiza as colunas por papel. Avisa em português se algo estiver errado. |
+| `classificar_variaveis(tabela, coluna_id, insumos, outputs_bons, outputs_indesejaveis)` | Confere e organiza as colunas por papel. Avisa em português se algo estiver errado. Os avisos são impressos e também ficam guardados em `.avisos`, para que uma tela consiga mostrá-los. |
 | `calcular_ddf(dados, retornos="VRS")` | Calcula o β de cada unidade. `"VRS"` ou `"CRS"`. |
 | `plotar_betas(resultado, piores_n=None)` | Gráfico de barras do β. `piores_n` foca nas N piores. |
 | `plotar_fronteira(dados, resultado, eixo_x, eixo_y)` | Gráfico da fronteira em 2 variáveis. |

@@ -12,4 +12,5 @@ pandas>=2.0        # tabelas de dados                    (testado: 3.0.5)
 pulp>=2.7          # resolve a programação linear do DDF (testado: 3.3.2)
 plotly>=5.0        # gráficos interativos                (testado: 6.9.0)
 openpyxl>=3.1      # permite ao pandas ler/escrever .xlsx (testado: 3.1.5)
+streamlit>=1.30    # transforma o programa em tela de navegador
 jupyter>=1.0       # para rodar os notebooks             (testado: 1.1.1)

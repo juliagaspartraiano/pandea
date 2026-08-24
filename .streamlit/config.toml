@@ -1,0 +1,23 @@
+# Configuração da tela do PANDEA.
+#
+# Este arquivo vale tanto na máquina local quanto na publicação em endereço
+# fixo (quinzena 6). Quem roda a ferramenta não precisa mexer aqui.
+
+[theme]
+# As cores vêm do mockup apresentado e aprovado em 21/08/2026, para que a
+# ferramenta de verdade se pareça com o que já foi mostrado à orientadora.
+base = "light"
+primaryColor = "#1F6FA8"            # azul dos elementos de ação e de dado
+backgroundColor = "#FFFFFF"         # fundo da área de trabalho
+secondaryBackgroundColor = "#F4F7FA"  # fundo da barra lateral e dos blocos
+textColor = "#101E2B"               # tinta principal
+font = "sans serif"
+
+[server]
+# Tamanho máximo de planilha aceito, em MB. O mesmo número anunciado na tela
+# de carregamento do mockup.
+maxUploadSize = 200
+
+[browser]
+# Não enviar estatísticas de uso para fora.
+gatherUsageStats = false

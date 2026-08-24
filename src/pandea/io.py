@@ -9,14 +9,130 @@ Responsabilidade desta camada: LER e GRAVAR dados.
 Ela NÃO calcula eficiência e NÃO sabe qual coluna é insumo, produto ou
 emissão — isso é tarefa de outras funções, em outras etapas.
 
-Por enquanto, contém uma única função: ler_dados().
+Duas funções: ler_dados() e salvar_resultados().
+
+A leitura aceita duas origens diferentes, porque o sistema tem duas portas de
+entrada. Nos notebooks o arquivo está no disco e se passa o caminho até ele.
+Na tela de navegador o usuário sobe a planilha, e aí não existe caminho: o
+arquivo chega em memória, trazendo dentro de si o próprio nome. As duas
+origens entram pela mesma função, de propósito, para que exista um único lugar
+onde se decide como uma planilha vira tabela.
 """
 
 import os               # para verificar se o arquivo existe e ler a extensão
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
 
 
-def ler_dados(caminho, linhas_a_pular=0, aba=0):
+# ===========================================================================
+# Função de apoio: descobrir com que tipo de origem estamos lidando.
+# ===========================================================================
+# Ela não lê nada. Só olha o que chegou e devolve as três informações de que
+# a leitura precisa: um nome para usar nas mensagens de erro, a extensão do
+# arquivo (que decide se é CSV ou Excel) e o objeto pronto para entregar ao
+# pandas.
+
+def _preparar_origem(origem):
+    """
+    Confere a origem dos dados e devolve (nome, extensao, objeto).
+
+    Uso interno. O underline no começo do nome é a convenção do Python para
+    dizer "isto é peça de dentro, não faz parte do que a biblioteca oferece".
+    """
+
+    # --- Caso 1: veio um caminho de arquivo (texto) -------------------------
+    # É o caso dos notebooks: ler_dados("data/planilha.xlsx").
+    # os.PathLike cobre também os caminhos criados com pathlib.Path.
+    if isinstance(origem, (str, os.PathLike)):
+        caminho = os.fspath(origem)
+
+        # O arquivo existe mesmo? Se não, avisamos de forma clara em vez de
+        # deixar o Python soltar um erro técnico difícil de entender.
+        if not os.path.exists(caminho):
+            raise FileNotFoundError(
+                f"Não encontrei nenhum arquivo em: '{caminho}'.\n"
+                f"Verifique se o caminho está correto e se o nome do arquivo "
+                f"foi digitado certo (incluindo a extensão .csv ou .xlsx)."
+            )
+
+        # A extensão sai do próprio caminho, em minúsculas, para não importar
+        # se está escrito .CSV ou .csv.
+        extensao = os.path.splitext(caminho)[1].lower()
+        return caminho, extensao, caminho
+
+    # --- Caso 2: veio um arquivo em memória ---------------------------------
+    # É o caso da tela: o usuário subiu a planilha pelo navegador e ela nunca
+    # tocou o disco. Reconhecemos esse caso por duas marcas: o objeto sabe se
+    # ler (tem .read) e sabe o próprio nome (tem .name).
+    nome = getattr(origem, "name", None)
+
+    if hasattr(origem, "read") and isinstance(nome, str):
+        # Voltamos a leitura para o começo do arquivo. Isto importa: um arquivo
+        # em memória guarda um "cursor" de onde parou, e a tela pode chamar
+        # esta função várias vezes com o mesmo arquivo (a cada clique do
+        # usuário). Sem o rebobinar, da segunda vez em diante viria vazio.
+        if hasattr(origem, "seek"):
+            origem.seek(0)
+
+        extensao = os.path.splitext(nome)[1].lower()
+        return nome, extensao, origem
+
+    # --- Caso 3: veio outra coisa -------------------------------------------
+    raise TypeError(
+        "Não sei de onde ler os dados.\n"
+        "Esperava o caminho de um arquivo (ex.: 'data/planilha.xlsx') ou um "
+        "arquivo já aberto que informe o próprio nome, como o que a tela "
+        f"entrega quando o usuário sobe uma planilha. Recebi: {type(origem).__name__}."
+    )
+
+
+def listar_abas(origem):
+    """
+    Diz quais abas existem num arquivo Excel.
+
+    O que faz:
+        Abre o arquivo só para olhar os nomes das abas, sem ler os dados de
+        nenhuma delas. Serve para a tela poder perguntar "qual aba você quer?"
+        em vez de adivinhar e ler a primeira.
+
+    O que recebe:
+        origem (texto ou arquivo já aberto):
+            O mesmo que ler_dados aceita: um caminho no disco ou um arquivo em
+            memória vindo da tela.
+
+    O que devolve:
+        Uma lista com os nomes das abas, na ordem em que aparecem no arquivo.
+        Para um CSV, devolve lista vazia: CSV não tem abas.
+
+    Exemplo:
+        listar_abas("data/DMUs_Inputs_Outputs.xlsx")
+        # ['dados']
+    """
+
+    nome, extensao, fonte = _preparar_origem(origem)
+
+    # CSV não tem abas. Devolvemos lista vazia em vez de erro, porque "não tem
+    # aba" é uma resposta legítima à pergunta, e não um problema.
+    if extensao == ".csv":
+        return []
+
+    if extensao not in (".xlsx", ".xls"):
+        tipo = f"'{extensao}'" if extensao else "sem extensão no nome"
+        raise ValueError(
+            f"Não sei olhar as abas do arquivo '{nome}': {tipo}.\n"
+            f"Por enquanto, o sistema aceita apenas CSV (.csv) e Excel (.xlsx)."
+        )
+
+    abas = pd.ExcelFile(fonte).sheet_names
+
+    # Deixamos o arquivo rebobinado para quem for lê-lo em seguida. Sem isto,
+    # a leitura logo depois desta função encontraria o arquivo já consumido.
+    if hasattr(fonte, "seek"):
+        fonte.seek(0)
+
+    return list(abas)
+
+
+def ler_dados(origem, linhas_a_pular=0, aba=0):
     """
     Lê um arquivo de dados (CSV ou Excel) e devolve uma tabela pronta para uso.
 
@@ -27,8 +143,15 @@ def ler_dados(caminho, linhas_a_pular=0, aba=0):
         e devolve os dados já organizados em uma tabela.
 
     O que recebe:
-        caminho (texto):
-            Onde está o arquivo. Ex.: "data/Dados_DDF_primeiro_teste.xlsx"
+        origem (texto ou arquivo já aberto):
+            De onde ler. Aceita duas coisas:
+              - o caminho até um arquivo no disco, que é como os notebooks
+                chamam. Ex.: "data/Dados_DDF_primeiro_teste.xlsx"
+              - um arquivo já aberto que informe o próprio nome, que é como a
+                tela de navegador chama depois que o usuário sobe a planilha.
+                Nesse caso o arquivo está em memória e não existe caminho.
+            A extensão do nome é o que decide se será lido como CSV ou Excel,
+            nos dois casos.
         linhas_a_pular (número inteiro, padrão 0):
             Quantas linhas ignorar no topo do arquivo ANTES do cabeçalho.
             Com 0 (padrão), nada é ignorado e a primeira linha já é o
@@ -52,52 +175,51 @@ def ler_dados(caminho, linhas_a_pular=0, aba=0):
 
         # Escolhendo uma aba específica pelo nome
         dados = ler_dados("data/varias_abas.xlsx", aba="Produtores2024")
+
+        # Arquivo que veio da tela (o usuário subiu pelo navegador)
+        dados = ler_dados(arquivo_enviado)
     """
 
-    # --- Passo 1: o arquivo existe? -----------------------------------------
-    # Antes de qualquer coisa, conferimos se há mesmo um arquivo naquele
-    # caminho. Se não houver, avisamos de forma clara em vez de deixar o
-    # Python soltar um erro técnico difícil de entender.
-    if not os.path.exists(caminho):
-        raise FileNotFoundError(
-            f"Não encontrei nenhum arquivo em: '{caminho}'.\n"
-            f"Verifique se o caminho está correto e se o nome do arquivo "
-            f"foi digitado certo (incluindo a extensão .csv ou .xlsx)."
-        )
+    # --- Passo 1: descobrir o que chegou ------------------------------------
+    # Caminho no disco ou arquivo em memória? A função de apoio confere a
+    # origem e devolve as três coisas de que precisamos: um nome para as
+    # mensagens de erro, a extensão e o objeto que o pandas vai ler.
+    nome, extensao, fonte = _preparar_origem(origem)
 
-    # --- Passo 2: descobrir o tipo do arquivo pela extensão -----------------
-    # Pegamos o final do nome do arquivo (".csv", ".xlsx", ...) e deixamos
-    # tudo em minúsculas, para não importar se está escrito .CSV ou .csv.
-    extensao = os.path.splitext(caminho)[1].lower()
-
-    # --- Passo 3: ler conforme o tipo ---------------------------------------
+    # --- Passo 2: ler conforme o tipo ---------------------------------------
     if extensao == ".csv":
         # Arquivo CSV: o parâmetro "aba" não se aplica (CSV não tem abas).
-        tabela = pd.read_csv(caminho, skiprows=linhas_a_pular)
+        tabela = pd.read_csv(fonte, skiprows=linhas_a_pular)
 
     elif extensao in (".xlsx", ".xls"):
         # Arquivo Excel. Tentamos ler a aba pedida.
         try:
-            tabela = pd.read_excel(caminho, sheet_name=aba, skiprows=linhas_a_pular)
+            tabela = pd.read_excel(fonte, sheet_name=aba, skiprows=linhas_a_pular)
         except ValueError:
             # Caímos aqui quando a aba pedida não existe.
             # Para ajudar, listamos as abas que DE FATO existem no arquivo.
-            abas_existentes = pd.ExcelFile(caminho).sheet_names
+            # Antes de reler, rebobinamos: a tentativa acima já consumiu o
+            # arquivo, e sem isto a segunda leitura viria vazia.
+            if hasattr(fonte, "seek"):
+                fonte.seek(0)
+            abas_existentes = pd.ExcelFile(fonte).sheet_names
             raise ValueError(
-                f"A aba '{aba}' não foi encontrada no arquivo '{caminho}'.\n"
+                f"A aba '{aba}' não foi encontrada no arquivo '{nome}'.\n"
                 f"As abas disponíveis são: {abas_existentes}.\n"
                 f"Verifique o nome (atenção a espaços e maiúsculas/minúsculas) "
                 f"e tente novamente."
             )
 
     else:
-        # Extensão que não sabemos tratar.
+        # Extensão que não sabemos tratar. Quando o arquivo veio sem extensão
+        # nenhuma, a mensagem diz isso em vez de falar de um tipo vazio.
+        tipo = f"'{extensao}'" if extensao else "sem extensão no nome"
         raise ValueError(
-            f"Não sei ler arquivos do tipo '{extensao}'.\n"
+            f"Não sei ler o arquivo '{nome}': {tipo}.\n"
             f"Por enquanto, o sistema aceita apenas CSV (.csv) e Excel (.xlsx)."
         )
 
-    # --- Passo 4: devolver a tabela -----------------------------------------
+    # --- Passo 3: devolver a tabela -----------------------------------------
     # Repare: a função NÃO calcula nada e NÃO decide papéis de colunas.
     # Ela só entrega os dados lidos. O resto é tarefa de outras funções.
     return tabela

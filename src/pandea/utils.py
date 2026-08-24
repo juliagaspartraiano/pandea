@@ -11,8 +11,8 @@ sobre coisas que merecem atenção. Ela NÃO calcula eficiência.
 """
 
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
-from dataclasses import dataclass   # forma enxuta de criar um "molde de pacote" com gavetas fixas
-from typing import List             # só para documentar os tipos das gavetas
+from dataclasses import dataclass, field   # forma enxuta de criar um "molde de pacote" com gavetas fixas
+from typing import List                     # só para documentar os tipos das gavetas
 
 
 def limpar_nomes_colunas(tabela):
@@ -89,12 +89,21 @@ class DadosDDF:
             o quanto foi somado. Ex.: {"Lucro": 6.0}. Vazio {} se não houve
             translação. Essas variáveis NÃO recebem melhoria no cálculo (saem
             do vetor direcional), conforme a orientação da professora.
+        avisos (lista de textos):
+            Os mesmos avisos que a função imprime ao classificar, guardados
+            também aqui. Lista vazia quando não houve nenhum.
+
+            Por que guardar além de imprimir: quem chama a biblioteca de um
+            notebook lê os avisos impressos, mas uma tela de navegador não vê
+            o que foi impresso no terminal. Guardando na gaveta, qualquer
+            interface consegue mostrá-los a quem está usando.
     """
     nomes_dmus: List
     insumos: pd.DataFrame
     outputs_bons: pd.DataFrame
     outputs_indesejaveis: pd.DataFrame
     variaveis_transladadas: dict
+    avisos: List[str] = field(default_factory=list)
 
 
 def classificar_variaveis(tabela, coluna_id, insumos,
@@ -248,6 +257,9 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         )
 
     # Mostramos os avisos juntos, se houver. (Avisos NÃO interrompem.)
+    # Além de imprimir, eles vão guardados no pacote, para que uma tela de
+    # navegador também consiga mostrá-los: lá não se vê o que foi impresso
+    # no terminal.
     if avisos:
         print("AVISOS (não impedem o cálculo, mas vale conferir):")
         for a in avisos:
@@ -260,5 +272,6 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         outputs_bons=tabela[list(outputs_bons)].copy(),
         outputs_indesejaveis=tabela[list(outputs_indesejaveis)].copy(),
         variaveis_transladadas=variaveis_transladadas,
+        avisos=[a.strip() for a in avisos],
     )
     return pacote
