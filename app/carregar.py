@@ -87,8 +87,13 @@ def _nome_do_campo_de_upload():
     return f"upload_{st.session_state.get(CHAVE_CONTADOR, 0)}"
 
 
-def _guardar_exemplo():
-    """Põe a planilha de exemplo em uso. Chamada pelo botão."""
+def guardar_exemplo():
+    """
+    Põe a planilha de exemplo em uso.
+
+    Sem underline no nome porque a página inicial também chama: o botão
+    "Abrir exemplo pronto" de lá carrega o exemplo e leva para cá.
+    """
     st.session_state[CHAVE_PLANILHA] = (
         ARQUIVO_DE_EXEMPLO.name,
         ARQUIVO_DE_EXEMPLO.read_bytes(),
@@ -148,7 +153,7 @@ def _area_vazia():
         st.button(
             "Usar o exemplo pronto",
             type="primary",
-            on_click=_guardar_exemplo,
+            on_click=guardar_exemplo,
             help="Carrega a base de 6 navios em 4 anos, com 23 DMUs.",
         )
     else:

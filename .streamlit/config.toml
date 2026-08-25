@@ -1,17 +1,12 @@
 # Configuração da tela do PANDEA.
 #
-# Este arquivo vale tanto na máquina local quanto na publicação em endereço
-# fixo (quinzena 6). Quem roda a ferramenta não precisa mexer aqui.
-
-[theme]
-# As cores vêm do mockup apresentado e aprovado em 21/08/2026, para que a
-# ferramenta de verdade se pareça com o que já foi mostrado à orientadora.
-base = "light"
-primaryColor = "#1F6FA8"            # azul dos elementos de ação e de dado
-backgroundColor = "#FFFFFF"         # fundo da área de trabalho
-secondaryBackgroundColor = "#F4F7FA"  # fundo da barra lateral e dos blocos
-textColor = "#101E2B"               # tinta principal
-font = "sans serif"
+# As cores, tamanhos e cantos abaixo vêm todos do mockup apresentado e aprovado
+# em 21/08/2026. O vocabulário completo, com o nome e o papel de cada valor,
+# está em docs/design.md. Mexer aqui sem mexer lá desalinha os dois.
+#
+# A ordem de preferência é esta: o que o tema do Streamlit sabe fazer é feito
+# aqui, e só o que ele não sabe vai para o CSS de app/estilo.py. Tema sobrevive
+# a atualização do Streamlit; CSS colado em cima da estrutura interna, não.
 
 [server]
 # Tamanho máximo de planilha aceito, em MB. O mesmo número anunciado na tela
@@ -21,3 +16,138 @@ maxUploadSize = 200
 [browser]
 # Não enviar estatísticas de uso para fora.
 gatherUsageStats = false
+
+
+# ===========================================================================
+# Tema
+# ===========================================================================
+# O que vale para os dois modos: fontes, escalas e cantos.
+
+[theme]
+base = "light"
+
+# Tipografia. O mockup usa uma família só para tudo que é interface, títulos
+# incluídos. A serifada fica reservada ao nome PANDEA, e só a ele, o que é o
+# que faz o nome parecer assinatura em vez de mais um título.
+font = '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
+headingFont = '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
+codeFont = '"Cascadia Mono", Consolas, "SF Mono", ui-monospace, "Roboto Mono", monospace'
+
+# Escala. O corpo do mockup é 15px, e os títulos sobem pouco: 26, 17 e 13.5.
+# É uma escala apertada de propósito, de documento e não de página de venda.
+baseFontSize = 15
+headingFontSizes = ["1.734rem", "1.134rem", "0.9rem", "0.9rem", "0.834rem", "0.834rem"]
+headingFontWeights = [600, 600, 600, 600, 700, 700]
+
+# Cantos. Cartões em 8, botões em 6.
+baseRadius = "8px"
+buttonRadius = "6px"
+
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+
+
+# --- Modo claro ------------------------------------------------------------
+
+[theme.light]
+# A cor primária é a TINTA, e não o azul. No mockup o botão principal é escuro
+# e o azul aparece só ao passar o mouse. O azul é cor de dado, não de ação:
+# usá-lo em botão faria o botão competir com o gráfico.
+primaryColor = "#101E2B"
+
+backgroundColor = "#FFFFFF"          # surface
+secondaryBackgroundColor = "#F4F7FA" # surface-2
+textColor = "#101E2B"                # ink
+borderColor = "#D3DCE5"              # line
+linkColor = "#1F6FA8"                # data-1
+
+dataframeHeaderBackgroundColor = "#F4F7FA"
+codeBackgroundColor = "#F4F7FA"
+codeTextColor = "#4E6076"
+
+# A paleta semântica. Cada par abaixo é um token do mockup, e é o que dá cor
+# às caixas de aviso da tela.
+greenColor = "#1F8A5F"               # good, o "Lido" e o "Pronto para calcular"
+greenBackgroundColor = "#E1F0E9"
+greenTextColor = "#166B49"
+
+blueColor = "#1F6FA8"                # data-1, os avisos que não impedem
+blueBackgroundColor = "#E3EDF5"
+blueTextColor = "#1A5B8A"
+
+yellowColor = "#C05F1E"              # warm, as pendências
+yellowBackgroundColor = "#F7E8DC"
+yellowTextColor = "#9B4C18"
+
+redColor = "#9B3412"                 # warm escurecido, as recusas
+redBackgroundColor = "#F5DFD5"
+redTextColor = "#7E2A0E"
+
+orangeColor = "#8A5E14"              # brass, a cor de anotação do mockup
+orangeBackgroundColor = "#F0E4CB"
+orangeTextColor = "#6E4B10"
+
+grayColor = "#657892"                # ink-3
+grayBackgroundColor = "#E4EAF0"
+grayTextColor = "#4E6076"
+
+[theme.light.sidebar]
+# A barra lateral do mockup é o fundo alternativo, com o conteúdo em branco.
+backgroundColor = "#F4F7FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#101E2B"
+borderColor = "#D3DCE5"
+primaryColor = "#101E2B"
+linkColor = "#1F6FA8"
+
+
+# --- Modo escuro -----------------------------------------------------------
+# O mockup inverte a paleta inteira, e a de dados muda junto: as cores claras
+# não têm contraste suficiente sobre fundo escuro. Os valores abaixo são os
+# mesmos que o mockup usa, já validados para daltonismo.
+
+[theme.dark]
+primaryColor = "#E9EFF5"             # ink invertido
+
+backgroundColor = "#111E2A"          # surface
+secondaryBackgroundColor = "#16242F" # surface-2
+textColor = "#E9EFF5"                # ink
+borderColor = "#26343F"              # line
+linkColor = "#027AC0"                # data-1
+
+dataframeHeaderBackgroundColor = "#16242F"
+codeBackgroundColor = "#0D1922"
+codeTextColor = "#A2B3C5"
+
+greenColor = "#36AD7B"
+greenBackgroundColor = "#113026"
+greenTextColor = "#5FC79B"
+
+blueColor = "#027AC0"
+blueBackgroundColor = "#10293A"
+blueTextColor = "#4FA3D8"
+
+yellowColor = "#B7591A"
+yellowBackgroundColor = "#2E1D10"
+yellowTextColor = "#DB8A4E"
+
+redColor = "#A8451A"
+redBackgroundColor = "#2A1610"
+redTextColor = "#D4794C"
+
+orangeColor = "#D4A659"
+orangeBackgroundColor = "#3A2F1B"
+orangeTextColor = "#E0BC81"
+
+grayColor = "#8496AA"
+grayBackgroundColor = "#1B2933"
+grayTextColor = "#A2B3C5"
+
+[theme.dark.sidebar]
+backgroundColor = "#16242F"
+secondaryBackgroundColor = "#111E2A"
+textColor = "#E9EFF5"
+borderColor = "#26343F"
+primaryColor = "#E9EFF5"
+linkColor = "#027AC0"

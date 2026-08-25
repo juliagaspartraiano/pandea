@@ -1,0 +1,467 @@
+"""
+estilo.py — o vocabulário visual da tela, em CSS
+=================================================
+
+Quase toda a aparência está em `.streamlit/config.toml`, e é lá que ela deve
+continuar. Este arquivo cobre o que o tema do Streamlit não sabe fazer: os
+desenhos próprios do PANDEA (a assinatura, o brasão, a faixa de convite, os
+passos, as etiquetas de situação) e alguns ajustes de respiro.
+
+A regra, e vale segui-la ao acrescentar qualquer coisa: **se o tema do
+Streamlit consegue, é no tema.** Um valor no tema sobrevive a atualização do
+Streamlit; uma regra de CSS colada por cima da estrutura interna dele quebra
+quando essa estrutura muda, e quebra em silêncio.
+
+Para estilizar um bloco específico, dê a ele uma chave
+(`st.container(key="algo")`) e escreva a regra para `.st-key-algo`. É o jeito
+que o próprio Streamlit oferece, e não depende de adivinhar nomes internos.
+
+O vocabulário completo, com o nome e o papel de cada valor, está em
+docs/design.md.
+"""
+
+import streamlit as st
+
+
+CSS = """
+<style>
+/* ==========================================================================
+   Tokens do mockup.
+   Os mesmos valores estão em .streamlit/config.toml; aqui aparecem de novo
+   porque o CSS não consegue ler o tema. Mexeu num, mexa no outro.
+   ========================================================================== */
+:root {
+  --p-surface:      #FFFFFF;
+  --p-surface-2:    #F4F7FA;
+  --p-surface-sunk: #E4EAF0;
+  --p-ink:          #101E2B;
+  --p-ink-2:        #4E6076;
+  --p-ink-3:        #657892;
+  --p-line:         #D3DCE5;
+  --p-brass:        #8A5E14;
+  --p-dado:         #1F6FA8;
+  --p-dado-lavado:  #E3EDF5;
+  --p-good:         #1F8A5F;
+  --p-good-lavado:  #E1F0E9;
+  --p-warm:         #C05F1E;
+  --p-warm-lavado:  #F7E8DC;
+  --p-mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, "Roboto Mono", monospace;
+  --p-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-surface:      #111E2A;
+    --p-surface-2:    #16242F;
+    --p-surface-sunk: #0D1922;
+    --p-ink:          #E9EFF5;
+    --p-ink-2:        #A2B3C5;
+    --p-ink-3:        #8496AA;
+    --p-line:         #26343F;
+    --p-brass:        #D4A659;
+    --p-dado:         #027AC0;
+    --p-dado-lavado:  #10293A;
+    --p-good:         #36AD7B;
+    --p-good-lavado:  #113026;
+    --p-warm:         #B7591A;
+    --p-warm-lavado:  #2E1D10;
+  }
+}
+
+/* ==========================================================================
+   A assinatura da barra lateral.
+   Nome em serifada, e abaixo dele um fio curto de latão, não uma linha
+   inteira. O fio curto é assinatura; a linha inteira seria separador.
+   ========================================================================== */
+.pandea-assinatura b {
+  display: block;
+  font-family: var(--p-serif);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: .015em;
+  line-height: 1;
+  color: var(--p-ink);
+}
+.pandea-assinatura .fio {
+  height: 2px;
+  width: 34px;
+  background: var(--p-brass);
+  margin: 9px 0 7px;
+}
+.pandea-assinatura span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--p-ink-3);
+}
+
+/* A linha de olho: maiúsculas pequenas e espaçadas. */
+.pandea-olho {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--p-ink-3);
+  margin-bottom: 6px;
+}
+
+/* O rodapé da barra lateral: a filiação institucional. */
+.pandea-rodape {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--p-ink-3);
+}
+
+/* ==========================================================================
+   A abertura da página inicial.
+   ========================================================================== */
+.pandea-abertura .nome {
+  font-family: var(--p-serif);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1;
+  color: var(--p-ink);
+  margin: 8px 0 0;
+}
+.pandea-abertura .extenso {
+  font-size: 14.5px;
+  color: var(--p-ink-2);
+  margin-top: 6px;
+}
+.pandea-abertura .fio {
+  height: 2px;
+  width: 34px;
+  background: var(--p-brass);
+  margin: 12px 0 10px;
+}
+.pandea-abertura .lede {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--p-ink-2);
+  max-width: 62ch;
+  margin: 0;
+}
+
+/* ==========================================================================
+   O brasão: as reservas para as marcas institucionais.
+   Tracejado de propósito, e o motivo está escrito na tela: marca oficial
+   entra em arquivo oficial, com as regras de uso de cada instituição. Um
+   desenho parecido feito por nós seria pior que um espaço reservado.
+   ========================================================================== */
+.pandea-brasao {
+  border: 1px solid var(--p-line);
+  border-radius: 7px;
+  padding: 15px 16px;
+  background: var(--p-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pandea-brasao .linha { display: flex; align-items: center; gap: 12px; }
+.pandea-brasao .marca {
+  width: 46px; height: 46px; flex: none;
+  border: 1px dashed var(--p-brass);
+  border-radius: 5px;
+  display: grid; place-items: center;
+  font-family: var(--p-serif);
+  font-size: 14px; font-weight: 700;
+  color: var(--p-brass);
+}
+.pandea-brasao .txt { font-size: 11.5px; line-height: 1.45; color: var(--p-ink-2); }
+.pandea-brasao .txt b {
+  display: block; font-size: 12.5px; color: var(--p-ink); font-weight: 600;
+}
+.pandea-brasao .pe {
+  border-top: 1px solid var(--p-line);
+  padding-top: 10px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--p-ink-3);
+}
+
+/* ==========================================================================
+   A faixa de convite: o exemplo pronto.
+   É o único bloco da tela inicial com fundo azul, porque é o único convite.
+   Se outro bloco ganhar a mesma cor, este deixa de chamar atenção.
+   ========================================================================== */
+.st-key-faixa_convite {
+  border: 1px solid var(--p-dado);
+  background: var(--p-dado-lavado);
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+.st-key-faixa_convite h3 { margin: 0 0 4px; }
+
+/* ==========================================================================
+   Os três passos.
+   ========================================================================== */
+.pandea-passo {
+  border: 1px solid var(--p-line);
+  border-radius: 7px;
+  padding: 15px 16px;
+  background: var(--p-surface);
+  height: 100%;
+}
+.pandea-passo .n {
+  font-family: var(--p-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--p-brass);
+  letter-spacing: .08em;
+}
+.pandea-passo h4 {
+  font-size: 13.5px; font-weight: 600; color: var(--p-ink);
+  margin: 6px 0 6px;
+}
+.pandea-passo p {
+  font-size: 12.5px; line-height: 1.5; color: var(--p-ink-2); margin: 0;
+}
+
+/* ==========================================================================
+   Etiquetas de situação, na tabela de validação.
+   ========================================================================== */
+.pandea-etiqueta {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600;
+  border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+}
+.pandea-etiqueta i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex: none;
+}
+.pandea-etiqueta.conferido { color: var(--p-good); background: var(--p-good-lavado); }
+.pandea-etiqueta.andamento { color: var(--p-warm); background: var(--p-warm-lavado); }
+.pandea-etiqueta.parado    { color: var(--p-ink-3); background: var(--p-surface-sunk); }
+
+/* A tabela de validação, escrita à mão para caber as etiquetas. */
+.pandea-tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pandea-tabela thead th {
+  background: var(--p-surface-2);
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase;
+  color: var(--p-ink-3);
+  text-align: left; padding: 8px 11px;
+  border-bottom: 1px solid var(--p-line);
+}
+.pandea-tabela td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--p-line);
+  color: var(--p-ink-2);
+}
+.pandea-tabela tbody tr:last-child td { border-bottom: none; }
+.pandea-tabela .num {
+  text-align: right;
+  font-family: var(--p-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pandea-moldura {
+  overflow-x: auto;
+  border: 1px solid var(--p-line);
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   A área de arrastar arquivo.
+   Tracejada em azul sobre azul lavado. O tracejado quer dizer "ainda não tem
+   nada aqui", e é o mesmo sinal usado na área vazia.
+   ========================================================================== */
+[data-testid="stFileUploaderDropzone"] {
+  border: 1px dashed var(--p-dado);
+  background: var(--p-dado-lavado);
+  border-radius: 8px;
+  padding: 26px 22px;
+}
+
+/* ==========================================================================
+   Respiro.
+   O mockup separa blocos por 18px e seções por 26px. O padrão do Streamlit é
+   mais apertado, e num documento denso a diferença é entre ler e escanear.
+   ========================================================================== */
+[data-testid="stVerticalBlock"] { gap: .85rem; }
+h2 { margin-top: .4rem; }
+hr { margin: 1.4rem 0; }
+
+/* ==========================================================================
+   O estado vazio: "ainda não há nada aqui".
+   Tracejado, como a área de arrastar arquivo, porque os dois dizem a mesma
+   coisa. É o sinal que o guia de design reserva para lugar ainda sem conteúdo.
+   ========================================================================== */
+.pandea-vazio {
+  border: 1px dashed var(--p-line);
+  border-radius: 8px;
+  padding: 34px 26px;
+  text-align: center;
+  background: var(--p-surface-2);
+}
+.pandea-vazio h3 { font-size: 15px; font-weight: 600; color: var(--p-ink); margin: 0 0 6px; }
+.pandea-vazio p {
+  font-size: 13px; color: var(--p-ink-2);
+  max-width: 46ch; margin: 0 auto;
+}
+
+/* ==========================================================================
+   O esboço de um bloco que ainda vai existir.
+   Tracejado e apagado: mostra o lugar e o que vai nele, sem fingir conteúdo.
+   Números inventados aqui seriam pior que espaço vazio, porque alguém
+   acabaria lendo como resultado.
+   ========================================================================== */
+.pandea-esboco {
+  border: 1px dashed var(--p-line);
+  border-radius: 7px;
+  padding: 14px 16px;
+  background: var(--p-surface-2);
+  height: 100%;
+}
+.pandea-esboco .rot {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--p-ink-3);
+}
+.pandea-esboco h4 {
+  font-size: 13.5px; font-weight: 600; color: var(--p-ink-2); margin: 5px 0 5px;
+}
+.pandea-esboco p {
+  font-size: 12.5px; line-height: 1.5; color: var(--p-ink-3); margin: 0;
+}
+/* As barras cinzentas que representam linhas de um conteúdo por vir. */
+.pandea-esboco .barra {
+  height: 9px; border-radius: 3px;
+  background: var(--p-surface-sunk);
+  margin-top: 7px;
+}
+.pandea-esboco .barra.curta { width: 55%; }
+
+/* ==========================================================================
+   O cartão de etapa seguinte: o que está fora do escopo deste semestre.
+   Borda tracejada em tinta apagada, para não competir com o conteúdo real.
+   ========================================================================== */
+.pandea-adiante {
+  border: 1px dashed var(--p-ink-3);
+  border-radius: 7px;
+  padding: 14px 16px;
+  background: var(--p-surface-2);
+}
+.pandea-adiante .rot {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--p-ink-3);
+}
+.pandea-adiante p {
+  font-size: 12.5px; line-height: 1.5; color: var(--p-ink-2); margin: 5px 0 0;
+}
+</style>
+"""
+
+
+
+def aplicar():
+    """Injeta o CSS. Chamada uma vez, no começo da montagem da tela."""
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+# ===========================================================================
+# Peças reaproveitáveis
+# ===========================================================================
+
+def assinatura():
+    """O nome PANDEA na barra lateral, em serifada, com o fio de latão."""
+    st.markdown(
+        '<div class="pandea-assinatura">'
+        "<b>PANDEA</b>"
+        '<div class="fio"></div>'
+        "<span>Plataforma Aberta<br>de Análise DEA</span>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def olho(texto: str):
+    """A linha de olho acima de um título."""
+    st.markdown(f'<div class="pandea-olho">{texto}</div>', unsafe_allow_html=True)
+
+
+def rodape_lateral():
+    """A filiação institucional, no pé da barra lateral."""
+    st.markdown(
+        '<div class="pandea-rodape">'
+        "Universidade Federal Fluminense<br>"
+        "Engenharia de Produção<br>"
+        "Apoio: CNPq<br>"
+        '<a href="https://github.com/juliagaspartraiano/pandea" target="_blank" '
+        'rel="noopener">Código no GitHub</a>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def etiqueta(texto: str, situacao: str) -> str:
+    """
+    Uma etiqueta de situação, para a tabela de validação.
+
+    situacao: "conferido", "andamento" ou "parado".
+    Devolve HTML, para ser embutido dentro de uma tabela.
+    """
+    return f'<span class="pandea-etiqueta {situacao}"><i></i>{texto}</span>'
+
+
+def pagina_em_construcao(numero, titulo, descricao, quando):
+    """
+    O desenho das páginas que ainda não existem.
+
+    Elas ficam visíveis de propósito. Uma ferramenta que esconde para onde vai
+    obriga quem a avalia a acreditar na promessa; mostrando o lugar vazio, com
+    a data ao lado, a promessa fica conferível.
+    """
+    olho(f"Página {numero}")
+    st.title(titulo)
+    st.markdown(descricao)
+    st.divider()
+    st.info(f"**Ainda não existe.** {quando}", icon="🚧")
+
+
+def aviso_em_desenvolvimento(quando: str, ja_decidido: str = ""):
+    """
+    A tarja que abre uma página que ainda não está pronta.
+
+    Fica no alto, antes de qualquer coisa, porque quem chega precisa saber o
+    que está vendo antes de tentar usar. E diz **quando** chega, com a
+    quinzena do cronograma: "em desenvolvimento" sem data é promessa vaga.
+    """
+    texto = f"**Página em desenvolvimento.** {quando}"
+    if ja_decidido:
+        texto += f"\n\n{ja_decidido}"
+    st.warning(texto, icon="🚧")
+
+
+def estado_vazio(titulo: str, explicacao: str):
+    """O bloco tracejado de "ainda não há nada aqui"."""
+    st.markdown(
+        f'<div class="pandea-vazio"><h3>{titulo}</h3><p>{explicacao}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def esboco(rotulo: str, titulo: str, texto: str, barras: int = 0) -> str:
+    """
+    O desenho de um bloco que ainda vai existir.
+
+    Devolve HTML. Mostra o lugar e o que vai nele, sem inventar conteúdo:
+    números falsos aqui seriam pior que espaço vazio, porque alguém acabaria
+    lendo como resultado.
+    """
+    linhas = ""
+    for i in range(barras):
+        classe = "barra curta" if i == barras - 1 else "barra"
+        linhas += f'<div class="{classe}"></div>'
+    return (
+        f'<div class="pandea-esboco">'
+        f'<div class="rot">{rotulo}</div>'
+        f"<h4>{titulo}</h4><p>{texto}</p>{linhas}</div>"
+    )
+
+
+def cartao_adiante(texto: str):
+    """O cartão de "etapa seguinte": o que está fora do escopo deste semestre."""
+    st.markdown(
+        f'<div class="pandea-adiante"><div class="rot">Etapa seguinte</div>'
+        f"<p>{texto}</p></div>",
+        unsafe_allow_html=True,
+    )
