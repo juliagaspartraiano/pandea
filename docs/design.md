@@ -83,6 +83,24 @@ dividir a mesma cor.
 arquivo e no botão primário **ao passar o mouse**, nunca em repouso. O botão
 primário em repouso é `ink`.
 
+### O rótulo do botão primário
+
+O fundo do botão primário é `ink`. **O rótulo é `surface`**, e não branco fixo.
+
+Vale escrever porque a distinção não é decorativa: `ink` e `surface` são um par
+que se inverte junto. No modo claro dá branco sobre tinta escura; no modo escuro,
+tinta escura sobre superfície clara.
+
+Esta é a única regra de botão que mora no CSS (`app/estilo.py`) e não no tema, e
+o motivo é que não há para onde ela ir: o Streamlit fixa o rótulo do botão
+primário em branco dentro do próprio código, e nenhuma chave de
+`.streamlit/config.toml` alcança essa linha. Enquanto a paleta clara era a única,
+o branco coincidia com `surface` e o defeito não aparecia. No modo escuro ele
+punha branco sobre `#E9EFF5`, contraste de 1,1:1.
+
+E é a única regra do arquivo que **não** lê os tokens, escrevendo os dois valores
+à mão dentro de `light-dark()`. O motivo está na seção 9.
+
 ---
 
 ## 3. As caixas de aviso, e por que são três
@@ -227,3 +245,32 @@ o produziu, porque o mesmo número quer dizer coisas opostas em modelos diferent
 3. Qual é o único botão primário dela?
 4. O que a barra lateral passa a mostrar?
 5. Registre aqui o que decidiu, para a próxima pessoa não decidir de novo.
+
+---
+
+## 9. Um limite conhecido: qual "modo escuro"
+
+Há dois interruptores de tema, e eles são independentes:
+
+- o do **sistema operacional**, que o CSS lê com `prefers-color-scheme`
+- o do **próprio Streamlit**, em Configurações e Aparência
+
+Os tokens de `app/estilo.py` seguem o primeiro. O tema do Streamlit, que decide a
+cor de fundo, os botões e as caixas de aviso, segue o segundo. Enquanto o usuário
+deixa o Streamlit em "usar a configuração do sistema", que é o padrão, os dois
+coincidem e não há problema. Quem escolher um tema fixo contra o do seu sistema
+dessincroniza os dois, e as cores do CSS saem da paleta.
+
+Na maioria dos lugares o efeito é uma cor fora de tom. No rótulo do botão primário
+seria o texto sumindo, então essa regra usa `light-dark()`, que resolve pelo
+`color-scheme` que o Streamlit escreve no contêiner do app a partir do tema
+**ativo**. É o sinal certo, e acerta nas quatro combinações.
+
+**O conserto do resto é migrar o bloco de tokens para `light-dark()` também**, com
+uma declaração de reserva antes de cada um para navegador anterior a 2024. Está
+previsto para a quinzena 6, junto com o acabamento da tela.
+
+O caminho que parece óbvio e não serve é `st.context.theme.type`, do lado do
+Python: a documentação do Streamlit avisa que ele erra justamente na primeira
+carga da sessão e quando o usuário troca o tema no menu, que são os dois momentos
+que importam (issue [#11920](https://github.com/streamlit/streamlit/issues/11920)).

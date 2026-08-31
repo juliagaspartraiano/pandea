@@ -261,6 +261,40 @@ CSS = """
 }
 
 /* ==========================================================================
+   O rótulo do botão primário.
+   O tema já diz de que cor é o FUNDO do botão: a tinta, que no modo escuro é
+   clara. O que falta no tema é a cor do RÓTULO. O Streamlit a fixa em branco
+   dentro do próprio código, e nenhum valor de config.toml alcança essa linha:
+   no modo escuro isso punha branco sobre tinta clara, contraste de 1,1:1, e o
+   rótulo praticamente sumia.
+
+   O rótulo é sempre a SUPERFÍCIE, que é o oposto da tinta: branco sobre tinta
+   escura no modo claro, tinta escura sobre superfície clara no modo escuro.
+
+   Os dois valores estão escritos à mão aqui em vez de virem de --p-surface, e
+   é de propósito. Os tokens lá em cima trocam por `prefers-color-scheme`, que
+   é o tema do SISTEMA operacional. O Streamlit tem o próprio seletor de tema,
+   em Configurações e Aparência, e quem escolher um contra o outro dessincroniza
+   os dois. Nos outros lugares isso dá uma cor fora de tom; aqui daria o rótulo
+   sumindo de novo, e nas duas direções.
+
+   `light-dark()` resolve pelo `color-scheme`, que o Streamlit escreve no
+   contêiner do app a partir do tema que está mesmo ativo. É o único sinal
+   disponível na tela que acerta nas quatro combinações. A primeira declaração
+   é a reserva, para navegador anterior a 2024, que ignora a segunda e fica com
+   o comportamento antigo, o do sistema operacional.
+
+   O estado desabilitado fica de fora de propósito. A regra do Streamlit para
+   ele é mais específica que esta e continua valendo, que é o desejado: os três
+   "Calcular" e o "Baixar PDF" precisam continuar parecendo desligados.
+   ========================================================================== */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+  color: var(--p-surface);
+  color: light-dark(#FFFFFF, #111E2A);
+}
+
+/* ==========================================================================
    A área de arrastar arquivo.
    Tracejada em azul sobre azul lavado. O tracejado quer dizer "ainda não tem
    nada aqui", e é o mesmo sinal usado na área vazia.
