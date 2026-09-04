@@ -341,7 +341,7 @@ def _bloco_baixar(resultado):
     Com 23 unidades isso não se percebe. Se um dia pesar, o lugar de resolver é
     guardar os bytes junto do resultado, e não adiar a montagem.
     """
-    st.subheader("Levar embora")
+    st.subheader("Exportar")
 
     esquerda, direita = st.columns(2, gap="medium")
 
