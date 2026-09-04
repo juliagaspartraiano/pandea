@@ -12,18 +12,18 @@ escondidas, porque quem abre a ferramenta precisa ver para onde ela vai.
 
     1 · Início            app/inicio.py       feito
     2 · Dados e modelo    app/dados.py        feito
-    3 · Resultados        aqui, provisória    quinzena 2
+    3 · Resultados        app/resultados.py   feito
     4 · Relatório         aqui, provisória    quinzena 6
 
-Estado do trabalho (quinzena 1 do cronograma da IC): as sete tarefas fechadas.
-O cálculo entra na quinzena 2.
+Estado do trabalho: quinzena 1 fechada, e a quinzena 2 ligou a tela ao cálculo
+da DDF. O relatório entra na quinzena 6.
 """
 
 import streamlit as st
 
 from pandea import __version__ as versao_biblioteca
 
-from app import estilo, navegacao
+from app import calculo, estilo, navegacao
 from app.carregar import CHAVE_PLANILHA
 from app.dados import pagina_dados
 from app.inicio import pagina_inicio
@@ -63,9 +63,15 @@ def _barra_lateral():
         else:
             st.markdown(f"● Planilha carregada: {planilha[0]}")
 
-        # O cálculo é a quinzena 2, então este indicador ainda é sempre o
-        # mesmo. Está certo assim: nada foi calculado porque nada calcula.
-        st.markdown("○ Sem cálculo")
+        resultado = calculo.resultado_atual()
+        if resultado is None:
+            st.markdown("○ Sem cálculo")
+        else:
+            resumo = resultado.resumo()
+            st.markdown(
+                f"● Calculado: {resumo['dmus']} unidades, "
+                f"{resumo['eficientes']} na fronteira"
+            )
 
         st.divider()
         estilo.rodape_lateral()
@@ -90,13 +96,23 @@ def montar_tela():
         url_path="dados",
     )
 
+    pagina_de_resultados = st.Page(
+        pagina_resultados, title="Resultados",
+        icon=":material/insights:", url_path="resultados",
+    )
+
     def ir_para_dados():
         """Leva para a página de dados."""
         st.switch_page(pagina_de_dados)
 
-    # Deixa a função disponível para qualquer página que precise dela, sem
+    def ir_para_resultados():
+        """Leva para a página de resultados."""
+        st.switch_page(pagina_de_resultados)
+
+    # Deixa as funções disponíveis para qualquer página que precise delas, sem
     # que nenhuma precise conhecer a lista de páginas.
     navegacao.registrar_ida_para_dados(ir_para_dados)
+    navegacao.registrar_ida_para_resultados(ir_para_resultados)
 
     paginas = [
         st.Page(
@@ -107,10 +123,7 @@ def montar_tela():
             url_path="inicio",
         ),
         pagina_de_dados,
-        st.Page(
-            pagina_resultados, title="Resultados",
-            icon=":material/insights:", url_path="resultados",
-        ),
+        pagina_de_resultados,
         st.Page(
             pagina_relatorio, title="Relatório",
             icon=":material/description:", url_path="relatorio",

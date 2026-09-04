@@ -20,23 +20,39 @@ e mostramos o que ela disser. Assim a tela e o notebook aplicam exatamente as
 mesmas regras, e o "Pronto para calcular" quer dizer que o motor aceitou os
 dados, e não apenas que a tela achou que estava tudo bem.
 
-O que NÃO está aqui: a escolha do modelo e do tipo de retorno, que é da
-quinzena 2. Enquanto isso, a configuração é montada com a DDF, que é o modelo
-que já existe.
+A escolha do modelo e do tipo de retorno também é feita aqui, desde a quinzena
+2. O que NÃO está aqui é rodar o cálculo: isso é do calculo.py, para que "o
+problema está bem definido" e "vá lá e resolva" continuem sendo duas perguntas
+separadas.
 """
 
 import pandas as pd
 import streamlit as st
 
-from pandea.contrato import ConfiguracaoDEA
+from pandea.contrato import (
+    MODELOS,
+    MODELOS_IMPLEMENTADOS,
+    NOME_DA_ORIENTACAO,
+    NOME_DO_MODELO,
+    NOME_DO_TIPO_RETORNO,
+    REGRAS_DO_MODELO,
+    ConfiguracaoDEA,
+)
 from pandea.utils import classificar_variaveis
 
+from app import estilo
 from app.classificar import PAPEIS, _e_numerica
 
 
 # Os papéis que descrevem uma variável do modelo, isto é, uma coluna que
 # entra na conta e por isso precisa conter números.
 PAPEIS_DE_VARIAVEL = ("insumo", "desejavel", "indesejavel")
+
+
+# Em que quinzena do cronograma chega cada modelo que ainda falta. É informação
+# de calendário, e por isso mora aqui e não na biblioteca: o motor sabe o que
+# calcula, não sabe quando vai passar a calcular.
+QUINZENA_DO_MODELO = {"bcc": 4, "ccr": 5}
 
 
 # ===========================================================================
@@ -178,22 +194,24 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
 # A conferência do motor
 # ===========================================================================
 
-def _montar_configuracao(classificacao: dict) -> ConfiguracaoDEA:
+def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
+                         orientacao: str) -> ConfiguracaoDEA:
     """
-    Traduz a classificação da tela para o contrato da biblioteca.
+    Traduz a classificação da tela mais as escolhas de modelo para o contrato.
 
-    O modelo é a DDF, com tipo de retorno VRS e orientação simultânea, porque
-    é o modelo que existe hoje e porque a escolha do modelo é da quinzena 2.
-    Quando o seletor de modelo chegar, é só esta função que muda.
+    A orientação vem escolhida de cima, mesmo tendo hoje um valor só: a DDF
+    melhora outputs desejáveis e indesejáveis ao mesmo tempo, e a dela é sempre
+    a simultânea. Quando os modelos radiais entrarem, eles pedem insumos ou
+    outputs, e o caminho já estará aberto.
     """
     return ConfiguracaoDEA(
         coluna_id=_colunas_com(classificacao, "id")[0],
         insumos=_colunas_com(classificacao, "insumo"),
         outputs_bons=_colunas_com(classificacao, "desejavel"),
         outputs_indesejaveis=_colunas_com(classificacao, "indesejavel"),
-        modelo="ddf",
-        tipo_retorno="VRS",
-        orientacao="simultanea",
+        modelo=modelo,
+        tipo_retorno=tipo_retorno,
+        orientacao=orientacao,
     )
 
 
@@ -215,23 +233,7 @@ def _perguntar_ao_motor(tabela: pd.DataFrame, config: ConfiguracaoDEA):
     except ValueError as erro:
         return False, [], str(erro)
 
-    return True, [_limpar_aviso(a) for a in dados.avisos], None
-
-
-def _limpar_aviso(aviso: str) -> str:
-    """
-    Tira do aviso a formatação que era para o terminal.
-
-    A biblioteca escreve os avisos para serem impressos numa janela de
-    terminal: começam com um travessão de lista e continuam em linhas
-    indentadas. Na tela quem faz a lista é o próprio Markdown, e a indentação
-    vira bloco de código sem querer. Aqui o texto volta a ser texto.
-    """
-    linhas = [linha.strip() for linha in aviso.splitlines()]
-    texto = " ".join(linha for linha in linhas if linha)
-    if texto.startswith("- "):
-        texto = texto[2:]
-    return texto
+    return True, [estilo.aviso_legivel(a) for a in dados.avisos], None
 
 
 # ===========================================================================
@@ -262,34 +264,236 @@ def _mostrar_avisos(avisos):
     )
 
 
+# A ficha de cada modelo, como no mockup: a sigla, quem o formulou e as três
+# linhas de característica. Medida e tratamento do indesejável são teoria; o
+# estado sai do cronograma e de MODELOS_IMPLEMENTADOS, e não é escrito à mão,
+# para não sobrar um "em implementação" desatualizado na tela.
+FICHA_DO_MODELO = {
+    "ddf": ("DDF", "Função Distância Direcional", "direcional", "trata"),
+    "bcc": ("BCC", "Banker, Charnes e Cooper", "radial", "por transformação"),
+    "ccr": ("CCR", "Charnes, Cooper e Rhodes", "radial", "por transformação"),
+}
+
+CHAVE_MODELO = "escolha_do_modelo"
+
+
+def _cartoes_de_modelo():
+    """
+    Os três modelos lado a lado, como no mockup. Devolve o escolhido.
+
+    Os três aparecem, e não só o que funciona. É a mesma decisão de 24/08 das
+    páginas que ficam visíveis e vazias: esconder faria a ferramenta parecer
+    menor do que o projeto é, e quem procura o BCC prefere achar o nome com a
+    data ao lado a não achar nada.
+    """
+    if CHAVE_MODELO not in st.session_state:
+        st.session_state[CHAVE_MODELO] = MODELOS_IMPLEMENTADOS[0]
+
+    escolhido = st.session_state[CHAVE_MODELO]
+    colunas = st.columns(len(MODELOS), gap="small")
+
+    for coluna, modelo in zip(colunas, MODELOS):
+        sigla, descricao, medida, indesejaveis = FICHA_DO_MODELO[modelo]
+
+        if modelo in MODELOS_IMPLEMENTADOS:
+            estado = estilo.etiqueta("Conferida", "conferido")
+        else:
+            estado = estilo.etiqueta(
+                f"Quinzena {QUINZENA_DO_MODELO[modelo]}", "parado"
+            )
+
+        with coluna, st.container(key=f"cartao_{modelo}"):
+            st.markdown(
+                estilo.cartao_modelo(
+                    sigla,
+                    descricao,
+                    [
+                        ("Medida", medida),
+                        ("Indesejáveis", indesejaveis),
+                        ("Estado", estado),
+                    ],
+                ),
+                unsafe_allow_html=True,
+            )
+            if modelo == escolhido:
+                st.button(
+                    "Escolhido", key=f"escolher_{modelo}",
+                    disabled=True, width="stretch",
+                )
+            elif st.button(
+                "Escolher", key=f"escolher_{modelo}", width="stretch"
+            ):
+                st.session_state[CHAVE_MODELO] = modelo
+                st.rerun()
+
+    estilo.realce_do_modelo(f"cartao_{escolhido}")
+    return escolhido
+
+
+def _parametros(modelo: str, classificacao: dict):
+    """
+    Os três parâmetros do modelo, em linha, como no mockup.
+
+    Quantos valores cada um admite é teoria, e quem responde é o contrato da
+    biblioteca. A tela pergunta em vez de saber de cor, e assim o BCC não vai
+    aparecer aqui oferecendo CRS, que para ele não existe. Onde só há um valor
+    possível, o campo aparece desligado, mostrando qual é: some da tela seria
+    esconder uma escolha que foi feita.
+
+    Devolve (tipo_retorno, orientacao).
+    """
+    tipos = REGRAS_DO_MODELO[modelo]["tipos_retorno"]
+    orientacoes = REGRAS_DO_MODELO[modelo]["orientacoes"]
+    disponivel = modelo in MODELOS_IMPLEMENTADOS
+
+    uma, duas, tres = st.columns(3, gap="medium")
+
+    with uma:
+        tipo_retorno = st.selectbox(
+            "Tipo de retorno",
+            options=tipos,
+            index=tipos.index("VRS") if "VRS" in tipos else 0,
+            format_func=lambda t: NOME_DO_TIPO_RETORNO[t],
+            key=f"tipo_de_retorno_{modelo}",
+            disabled=(len(tipos) == 1 or not disponivel),
+        )
+        st.caption(
+            f"O {FICHA_DO_MODELO[modelo][0]} existe apenas com "
+            f"{NOME_DO_TIPO_RETORNO[tipos[0]]}."
+            if len(tipos) == 1
+            else "Retornos variáveis (VRS) ou constantes (CRS) de escala."
+        )
+
+    with duas:
+        orientacao = st.selectbox(
+            "Orientação",
+            options=orientacoes,
+            format_func=lambda o: NOME_DA_ORIENTACAO[o]
+            .replace("orientação ", "")
+            .capitalize(),
+            key=f"orientacao_{modelo}",
+            disabled=(len(orientacoes) == 1 or not disponivel),
+        )
+        st.caption(
+            "A DDF ajusta insumos e outputs ao mesmo tempo."
+            if modelo == "ddf"
+            else "O que a unidade ajusta para chegar à fronteira."
+        )
+
+    with tres:
+        _campo_do_indesejavel(modelo, classificacao)
+
+    return tipo_retorno, orientacao
+
+
+def _campo_do_indesejavel(modelo: str, classificacao: dict):
+    """
+    O que vai acontecer com a coluna marcada como output indesejável.
+
+    Ainda não é uma escolha: a DDF trata dentro da própria formulação, e os
+    modelos radiais, que são os que precisam escolher, não calculam. O campo
+    aparece assim mesmo, desligado, dizendo o que vale hoje. É a regra de
+    21/08 aparecendo na tela antes de ser cobrada.
+    """
+    colunas = _colunas_com(classificacao, "indesejavel")
+
+    if REGRAS_DO_MODELO[modelo]["trata_indesejavel"]:
+        valor = "Tratado na formulação"
+        nota = (
+            "A DDF aumenta o desejável e reduz o indesejável na mesma conta, "
+            "sem alterar o dado."
+        )
+    else:
+        valor = "A escolher"
+        nota = (
+            "Modelo radial não trata output indesejável. Quando ele entrar, "
+            "aqui aparecem as duas alternativas, nenhuma marcada por padrão."
+        )
+
+    st.selectbox(
+        "Output indesejável",
+        options=[valor],
+        key=f"indesejavel_{modelo}",
+        disabled=True,
+    )
+
+    if colunas:
+        nomes = ", ".join(f"`{c}`" for c in colunas)
+        st.caption(f"{nomes} entra como output indesejável. {nota}")
+    else:
+        st.caption(f"Nenhuma coluna marcada como indesejável. {nota}")
+
+
+def _secao_modelo(classificacao: dict):
+    """
+    A escolha do modelo e dos seus parâmetros.
+
+    Devolve (modelo, tipo_retorno, orientacao). Os dois últimos voltam None
+    quando o modelo escolhido ainda não calcula.
+    """
+    st.caption(
+        "Os três resolvem a mesma tabela e devolvem a mesma estrutura de "
+        "resultado. O que muda é a formulação."
+    )
+
+    modelo = _cartoes_de_modelo()
+
+    st.write("")
+    tipo_retorno, orientacao = _parametros(modelo, classificacao)
+
+    if modelo not in MODELOS_IMPLEMENTADOS:
+        st.info(
+            f"**{FICHA_DO_MODELO[modelo][0]} ainda não calcula.** Ele entra na "
+            f"quinzena {QUINZENA_DO_MODELO[modelo]} do cronograma. Até lá, o "
+            f"modelo disponível é a DDF.",
+            icon="🚧",
+        )
+        return modelo, None, None
+
+    return modelo, tipo_retorno, orientacao
+
+
 def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
     """
     Monta o painel de prontidão e devolve a configuração, ou None.
 
-    Devolver None significa que ainda não dá para calcular. Quem chama usa
-    isso para decidir se o botão de calcular pode ser ligado, o que passa a
-    valer de verdade na quinzena 2.
+    Devolver None significa que ainda não dá para calcular: ou faltam peças na
+    classificação, ou o modelo escolhido ainda não existe, ou a biblioteca
+    recusou os dados. Quem chama usa isso para ligar ou não o botão.
     """
     st.subheader("Modelo")
 
+    modelo, tipo_retorno, orientacao = _secao_modelo(classificacao)
+
+    st.write("")
     pendencias = _conferir_estrutura(tabela, classificacao)
 
     if pendencias:
         _mostrar_pendencias(pendencias)
-        st.button("Calcular", type="primary", disabled=True)
-        st.caption("Desligado: resolva as pendências acima.")
         return None
 
-    # A estrutura está de pé. Agora a palavra é do motor.
-    config = _montar_configuracao(classificacao)
+    if tipo_retorno is None:
+        return None
+
+    # A estrutura está de pé. Agora a palavra é do motor, em duas etapas: o
+    # contrato confere se a combinação de escolhas existe em teoria, e a
+    # classificação confere se os dados servem para ela.
+    try:
+        config = _montar_configuracao(
+            classificacao, modelo, tipo_retorno, orientacao
+        )
+    except ValueError as erro:
+        st.error(
+            "A biblioteca de cálculo recusou esta combinação:\n\n" + str(erro)
+        )
+        return None
+
     aceitou, avisos, erro = _perguntar_ao_motor(tabela, config)
 
     if not aceitou:
         st.error(
             "A biblioteca de cálculo recusou estes dados:\n\n" + str(erro)
         )
-        st.button("Calcular", type="primary", disabled=True)
-        st.caption("Desligado: a biblioteca recusou os dados.")
         return None
 
     st.success("**Pronto para calcular.** " + config.descricao() + ".")
@@ -311,14 +515,10 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
                 if config.outputs_indesejaveis
                 else "nenhum"
             )
+            + f"\n- **Modelo:** {NOME_DO_MODELO[config.modelo]}"
+            + f"\n- **Tipo de retorno:** {NOME_DO_TIPO_RETORNO[config.tipo_retorno]}"
+            + f"\n- **Orientação:** {NOME_DA_ORIENTACAO[config.orientacao]}"
             + f"\n- **DMUs:** {len(tabela)}"
         )
-
-    st.write("")
-    st.button("Calcular", type="primary", disabled=True)
-    st.caption(
-        "Desligado de propósito: os dados já estão prontos, mas o cálculo "
-        "pela tela chega na quinzena 2."
-    )
 
     return config

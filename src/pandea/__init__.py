@@ -16,8 +16,17 @@ Uso típico, de dentro de um notebook:
     from pandea.core import calcular_ddf
     from pandea.viz import plotar_betas, plotar_fronteira
 
-O módulo `contrato` não é chamado diretamente por quem só quer um resultado:
-ele define o formato que a tela e o cálculo combinam entre si.
+Há também uma porta única, `core.calcular`, que recebe o problema inteiro no
+formato do `contrato` e devolve o resultado no mesmo formato:
+
+    from pandea.contrato import ConfiguracaoDEA
+    from pandea.core import calcular
+
+    resultado = calcular(tabela, config)
+
+É por ela que a tela de navegador entra. Um notebook pode usar as duas: as
+chamadas passo a passo mostram o caminho, e a porta única é o caminho inteiro
+de uma vez, com a mesma conferência valendo para os dois.
 """
 
 __version__ = "0.1.0"

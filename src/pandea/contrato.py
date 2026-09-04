@@ -27,12 +27,13 @@ depois seria descobrir o formato comum olhando três formatos já prontos, que
 O que já está preenchido hoje:
 
     escore      → sim, a DDF calcula (o beta)
-    folgas      → ainda não
-    benchmarks  → ainda não
-    alvos       → ainda não
+    folgas      → sim, desde a quinzena 2
+    benchmarks  → sim, desde a quinzena 2
+    alvos       → sim, desde a quinzena 2
 
-As três últimas têm o lugar definido aqui e chegam com as quinzenas 2 e 3. O
-formato não muda quando elas chegarem: é justamente esse o ponto.
+As quatro foram desenhadas antes de existir quem as preenchesse, e a DDF passou
+a preencher todas. O BCC e o CCR entram sem que o formato mude: é justamente
+esse o ponto.
 
 Vocabulário (decisão da Profa. Lídia, 21/08/2026): o parâmetro que escolhe
 entre CRS e VRS chama-se TIPO DE RETORNO. A palavra "fronteira" fica reservada
@@ -54,7 +55,24 @@ import pandas as pd
 
 MODELOS = ("ddf", "bcc", "ccr")
 
+# Destes, quais o motor já sabe calcular hoje. A lista de cima é o projeto; a
+# de baixo é o que está pronto, e as duas são diferentes de propósito enquanto
+# o BCC e o CCR não chegam.
+#
+# Fica aqui, e não na tela, para que a tela não precise saber de cor o que
+# existe: ela pergunta. E quando o BCC ficar pronto, muda uma linha só, num
+# lugar só, e a tela passa a oferecê-lo sozinha.
+MODELOS_IMPLEMENTADOS = ("ddf",)
+
 TIPOS_RETORNO = ("CRS", "VRS")
+
+# Para que lado corre o escore de cada modelo. É a decisão de 24/08/2026: o
+# nome "escore" é comum aos três, mas o número não significa a mesma coisa, e
+# quem ordena uma tabela de escores precisa saber qual ponta é a melhor.
+#
+# Na DDF o escore é o beta e zero é eficiente, então menor é melhor. Nos
+# radiais o escore vai até 1 e é 1 que é eficiente, então maior é melhor.
+ESCORE_MENOR_E_MELHOR = {"ddf": True, "bcc": False, "ccr": False}
 
 ORIENTACOES = ("insumos", "outputs", "simultanea")
 
@@ -419,6 +437,21 @@ class ResultadoDEA:
             permite ao resultado dizer sozinho como foi obtido, sem depender
             de quem o gerou ainda estar por perto.
 
+            É a configuração USADA, que nem sempre é a pedida. Quando alguma
+            variável precisa ser transladada por ter valores negativos, o
+            cálculo exige VRS, e um pedido de CRS vira VRS pelo caminho. O que
+            fica guardado aqui é o que de fato produziu o número, e a troca
+            aparece nos avisos.
+        avisos (lista de textos):
+            O que vale ser mostrado junto do resultado sem impedir a leitura
+            dele: variável transladada, poucas unidades para tantas variáveis,
+            tipo de retorno trocado.
+
+            Existe pelo mesmo motivo da gaveta de avisos do DadosDDF. A
+            biblioteca escreve esses recados no terminal, e uma tela de
+            navegador não vê o que foi impresso lá. Guardados aqui, viajam com
+            o resultado e chegam a qualquer interface.
+
     Sobre a gaveta "escore", uma armadilha que vale conhecer.
 
     O nome é comum aos três modelos, mas o número NÃO significa a mesma coisa
@@ -431,9 +464,15 @@ class ResultadoDEA:
     Quem mostra o número na tela mostra junto de que modelo ele veio, e o
     método `como_ler_o_escore` devolve essa explicação pronta.
 
-    Três gavetas ainda chegam vazias (None): folgas, benchmarks e alvos. Elas
-    têm o lugar definido aqui desde já, e a DDF passa a preenchê-las na
-    quinzena 2. O formato não muda quando isso acontecer.
+    E uma segunda armadilha, na coluna "eficiente": ela olha só para o escore.
+    Uma unidade pode estar na fronteira e ainda ter folga em alguma variável
+    específica, o que em DEA se chama eficiência fraca. Ela conta como
+    eficiente aqui, e quem quiser distinguir as duas coisas compara com a
+    gaveta das folgas, que é justamente para isso que ela serve.
+
+    As quatro gavetas foram desenhadas antes de existir quem as preenchesse, e
+    a DDF passou a preencher todas na quinzena 2. O BCC e o CCR entram nas
+    quinzenas seguintes sem que este formato mude: é esse o ponto do contrato.
     """
 
     escores: pd.DataFrame
@@ -441,13 +480,14 @@ class ResultadoDEA:
     folgas: Optional[pd.DataFrame] = None
     benchmarks: Optional[pd.DataFrame] = None
     alvos: Optional[pd.DataFrame] = None
+    avisos: List[str] = field(default_factory=list)
 
     def como_ler_o_escore(self):
         """
         Explica, em uma frase, o que o número da coluna "escore" quer dizer
         neste resultado. Serve à tela e ao relatório.
         """
-        if self.configuracao.modelo == "ddf":
+        if ESCORE_MENOR_E_MELHOR[self.configuracao.modelo]:
             return (
                 "O escore é o beta: 0 significa eficiente, e quanto maior o "
                 "valor, mais longe da fronteira está a unidade."
@@ -455,6 +495,23 @@ class ResultadoDEA:
         return (
             "O escore vai de 0 a 1: 1 significa eficiente, e quanto menor o "
             "valor, mais longe da fronteira está a unidade."
+        )
+
+    def escores_ordenados(self):
+        """
+        Os escores, da unidade mais eficiente para a menos.
+
+        Existe aqui, e não em quem desenha a tabela, porque a ponta boa da
+        escala muda com o modelo: na DDF é o menor beta, nos radiais é o maior
+        escore. Uma tela que ordenasse por conta própria acertaria hoje e
+        passaria a errar calada quando o BCC chegasse.
+
+        As unidades que o solver não resolveu vão para o fim, porque elas não
+        têm escore para comparar com ninguém.
+        """
+        crescente = ESCORE_MENOR_E_MELHOR[self.configuracao.modelo]
+        return self.escores.sort_values(
+            "escore", ascending=crescente, na_position="last"
         )
 
     def quantas_eficientes(self):

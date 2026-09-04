@@ -218,6 +218,39 @@ CSS = """
 }
 
 /* ==========================================================================
+   Os cartões de modelo, na página 2.
+   Três lado a lado, o escolhido em azul de dado. O azul aqui não é decoração:
+   é a mesma cor que a tela usa para dizer "isto é o dado em questão".
+
+   O realce do escolhido não está nesta folha: ele é emitido a cada desenho da
+   página, porque só o Python sabe qual está escolhido. Ver cartao_modelo.
+   ========================================================================== */
+.pandea-modelo {
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  padding: 14px 16px 12px;
+  background: var(--p-surface);
+  height: 100%;
+}
+.pandea-modelo h4 {
+  font-size: 15px; font-weight: 600; color: var(--p-ink);
+  margin: 0 0 2px;
+}
+.pandea-modelo .desc {
+  font-size: 12px; color: var(--p-ink-3); margin: 0 0 10px;
+}
+.pandea-modelo .ficha {
+  display: grid; gap: 5px; margin: 0;
+  border-top: 1px solid var(--p-line); padding-top: 9px;
+}
+.pandea-modelo .ficha .par {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 12px;
+}
+.pandea-modelo .ficha .rot { color: var(--p-ink-3); }
+.pandea-modelo .ficha .val { color: var(--p-ink-2); text-align: right; }
+
+/* ==========================================================================
    Etiquetas de situação, na tabela de validação.
    ========================================================================== */
 .pandea-etiqueta {
@@ -422,6 +455,75 @@ def rodape_lateral():
         '<a href="https://github.com/juliagaspartraiano/pandea" target="_blank" '
         'rel="noopener">Código no GitHub</a>'
         "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def aviso_legivel(aviso: str) -> str:
+    """
+    Tira de um aviso da biblioteca a formatação que era para o terminal.
+
+    A biblioteca escreve os avisos para serem impressos numa janela de
+    terminal: começam com um travessão de lista e continuam em linhas
+    indentadas. Na tela quem faz a lista é o próprio Markdown, e a indentação
+    vira bloco de código sem querer. Aqui o texto volta a ser texto.
+
+    Está em estilo.py, e não em quem mostra, porque duas páginas mostram
+    avisos: a de dados, antes de calcular, e a de resultados, depois. As duas
+    precisam limpar igual, senão o mesmo aviso aparece de dois jeitos.
+    """
+    linhas = [linha.strip() for linha in aviso.splitlines()]
+    texto = " ".join(linha for linha in linhas if linha)
+    if texto.startswith("- "):
+        texto = texto[2:]
+    return texto
+
+
+def cartao_modelo(sigla, descricao, linhas, escolhido=False) -> str:
+    """
+    O cartão de um modelo, como no mockup: sigla, autores e uma ficha de três
+    linhas.
+
+    `linhas` é uma lista de pares (rótulo, valor). O valor pode ser HTML, o que
+    permite passar uma etiqueta de situação pronta.
+
+    Devolve o HTML do cartão. Quem marca qual está escolhido é
+    `realce_do_modelo`, abaixo, porque essa informação muda a cada clique e a
+    folha de estilo é escrita uma vez só.
+    """
+    ficha = "".join(
+        f'<div class="par"><span class="rot">{rotulo}</span>'
+        f'<span class="val">{valor}</span></div>'
+        for rotulo, valor in linhas
+    )
+    classe = "pandea-modelo escolhido" if escolhido else "pandea-modelo"
+    return (
+        f'<div class="{classe}">'
+        f"<h4>{sigla}</h4>"
+        f'<p class="desc">{descricao}</p>'
+        f'<div class="ficha">{ficha}</div>'
+        f"</div>"
+    )
+
+
+def realce_do_modelo(chave_do_cartao: str):
+    """
+    Pinta de azul o cartão do modelo escolhido, e só ele.
+
+    Precisa ser emitido a cada desenho da página, porque qual cartão está
+    escolhido é coisa que muda a cada clique, e o CSS de `aplicar()` é enviado
+    uma vez só. O seletor aponta para a classe que o próprio Streamlit dá ao
+    contêiner a partir da `key`, que é comportamento documentado dele, e não
+    estrutura interna.
+    """
+    st.markdown(
+        f"""<style>
+        .st-key-{chave_do_cartao} .pandea-modelo {{
+          border-color: var(--p-dado);
+          background: var(--p-dado-lavado);
+          box-shadow: inset 0 0 0 1px var(--p-dado);
+        }}
+        </style>""",
         unsafe_allow_html=True,
     )
 

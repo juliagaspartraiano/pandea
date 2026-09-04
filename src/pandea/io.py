@@ -20,7 +20,16 @@ onde se decide como uma planilha vira tabela.
 """
 
 import os               # para verificar se o arquivo existe e ler a extensão
+from io import BytesIO  # um "arquivo" que existe só na memória, sem tocar o disco
+
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
+
+from pandea.contrato import (
+    NOME_DA_ORIENTACAO,
+    NOME_DO_MODELO,
+    NOME_DO_TIPO_RETORNO,
+    NOME_DO_TRATAMENTO,
+)
 
 
 # ===========================================================================
@@ -307,3 +316,124 @@ def salvar_resultados(resultado, caminho, dados=None):
     caminho_absoluto = os.path.abspath(caminho)
     print(f"Resultados salvos em: {caminho_absoluto}")
     return caminho
+
+
+# ===========================================================================
+# O resultado no formato do contrato, pronto para virar arquivo
+# ===========================================================================
+# A `salvar_resultados` acima grava a tabela solta que a `calcular_ddf`
+# devolve, e continua servindo aos notebooks. As funções abaixo são para o
+# ResultadoDEA, que é o que a porta única devolve, e elas devolvem BYTES em
+# vez de gravar.
+#
+# O motivo é o mesmo que fez a `ler_dados` passar a aceitar arquivo sem
+# caminho: a tela não tem disco. Quando alguém clica em baixar, o arquivo
+# precisa existir na memória e ser entregue ao navegador. Gravar num
+# temporário e depois ler de volta funcionaria hoje e viraria lixo acumulando
+# no servidor quando a ferramenta for publicada.
+#
+# Para gravar em disco a partir daqui, de um notebook:
+#
+#     with open("outputs/resultado.xlsx", "wb") as arquivo:
+#         arquivo.write(resultado_em_excel(resultado))
+
+
+def _tabela_da_configuracao(resultado):
+    """
+    A configuração e os avisos como tabela, para virar uma aba do Excel.
+
+    Existe por causa da decisão de 21/08/2026: o que produziu o número viaja
+    com o número, e aparece na tela, na exportação e no relatório. Um arquivo
+    de escores que não diz qual modelo os gerou é um arquivo que, daqui a três
+    meses, ninguém consegue interpretar.
+    """
+    config = resultado.configuracao
+
+    linhas = [
+        ("Modelo", NOME_DO_MODELO[config.modelo]),
+        ("Tipo de retorno", NOME_DO_TIPO_RETORNO[config.tipo_retorno]),
+        ("Orientação", NOME_DA_ORIENTACAO[config.orientacao]),
+        ("Identificador da DMU", config.coluna_id),
+        ("Insumos", ", ".join(config.insumos)),
+        ("Outputs desejáveis", ", ".join(config.outputs_bons)),
+        (
+            "Outputs indesejáveis",
+            ", ".join(config.outputs_indesejaveis) or "nenhum",
+        ),
+        (
+            "Tratamento do indesejável",
+            NOME_DO_TRATAMENTO[config.tratamento_indesejavel]
+            if config.tratamento_indesejavel
+            else "não se aplica",
+        ),
+        ("Unidades avaliadas", len(resultado.escores)),
+        ("Unidades na fronteira", resultado.quantas_eficientes()),
+        ("Como ler o escore", resultado.como_ler_o_escore()),
+    ]
+
+    for numero, aviso in enumerate(resultado.avisos, start=1):
+        texto = " ".join(linha.strip() for linha in aviso.splitlines() if linha.strip())
+        linhas.append((f"Aviso {numero}", texto))
+
+    return pd.DataFrame(linhas, columns=["item", "valor"])
+
+
+def resultado_em_excel(resultado):
+    """
+    O resultado inteiro como um arquivo Excel, em bytes.
+
+    Uma aba por gaveta do contrato, mais a aba da configuração:
+
+        configuracao   o que produziu estes números
+        escores        uma linha por DMU, da mais eficiente para a menos
+        folgas         uma linha por DMU, uma coluna por variável
+        alvos          uma linha por DMU, uma coluna por variável
+        benchmarks     uma linha por par (DMU, referência), com o peso
+
+    A configuração vem primeiro de propósito: é a primeira aba que abre, e é a
+    que responde "de onde saiu isto".
+    """
+    memoria = BytesIO()
+
+    with pd.ExcelWriter(memoria, engine="openpyxl") as escritor:
+        _tabela_da_configuracao(resultado).to_excel(
+            escritor, sheet_name="configuracao", index=False
+        )
+        resultado.escores_ordenados().to_excel(
+            escritor, sheet_name="escores", index=False
+        )
+        for nome, tabela in (
+            ("folgas", resultado.folgas),
+            ("alvos", resultado.alvos),
+            ("benchmarks", resultado.benchmarks),
+        ):
+            if tabela is not None:
+                tabela.to_excel(escritor, sheet_name=nome, index=False)
+
+    return memoria.getvalue()
+
+
+def resultado_em_csv(resultado):
+    """
+    Só os escores, em CSV, em bytes.
+
+    CSV não tem abas, então aqui vai apenas a tabela principal. Espalhar as
+    quatro gavetas em quatro arquivos seria pior de usar do que um Excel só, e
+    quem quer as quatro tem o Excel ao lado.
+
+    O utf-8-sig é o que faz o Excel abrir os acentos corretamente.
+    """
+    return resultado.escores_ordenados().to_csv(index=False).encode("utf-8-sig")
+
+
+def nome_de_arquivo(resultado, extensao):
+    """
+    Um nome de arquivo que diz o que o arquivo é.
+
+    Ex.: "pandea_ddf_VRS.xlsx". O modelo e o tipo de retorno entram no nome
+    pela mesma razão que entram na aba de configuração: dois arquivos baixados
+    na mesma tarde, um em CRS e outro em VRS, precisam ser distinguíveis na
+    pasta de downloads sem abrir os dois.
+    """
+    config = resultado.configuracao
+    return f"pandea_{config.modelo}_{config.tipo_retorno}.{extensao}"
