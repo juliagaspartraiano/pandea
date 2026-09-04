@@ -153,6 +153,91 @@ def _bloco_tabela(resultado):
     )
 
 
+def _ponto_do_escore(alvo, folga, papel):
+    """
+    Onde o escore sozinho levaria a variável, sem a folga.
+
+    O alvo é a mistura das referências, e ele já vem com a folga embutida:
+    é o ponto do escore mais (ou menos) o que sobrou. Desfazer essa soma é
+    o que permite mostrar as duas coisas separadas sem recalcular nada.
+
+    O sinal muda com o papel, e vem direto de como a restrição foi escrita:
+    no output desejável a mistura fica ACIMA do ponto do escore, então o
+    ponto é alvo menos folga. No output indesejável e no insumo a mistura
+    fica ABAIXO, então é alvo mais folga. No insumo isso devolve o próprio
+    valor observado, que é o certo: o vetor direcional não pede redução de
+    insumo, e tudo o que aparece ali é folga.
+    """
+    if papel == "output desejável":
+        return alvo - folga
+    return alvo + folga
+
+
+def _tabela_do_escore(variaveis, papeis, observados, projetado):
+    """O movimento que vem do escore. Só os outputs se movem aqui."""
+    st.markdown("**O que o escore diz**")
+
+    linhas = [n for n in variaveis if papeis[n] != "insumo"]
+    dados = {
+        "variável": linhas,
+        "papel": [papeis[n] for n in linhas],
+        "com o escore": [projetado[n] for n in linhas],
+    }
+    if observados is not None:
+        dados["observado"] = [observados[n] for n in linhas]
+        dados = {
+            "variável": dados["variável"],
+            "papel": dados["papel"],
+            "observado": dados["observado"],
+            "com o escore": dados["com o escore"],
+        }
+
+    st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
+    st.caption(
+        "O escore move os dois outputs ao mesmo tempo e na mesma proporção: "
+        "produzir mais do desejável e menos do indesejável. Os insumos não "
+        "entram neste movimento, porque não é isso que este modelo procura."
+    )
+
+
+def _tabela_das_folgas(variaveis, papeis, observados, alvo, folga):
+    """O que sobra depois do movimento do escore, variável por variável."""
+    st.markdown("**O que sobra, além do escore**")
+
+    com_folga = [n for n in variaveis if abs(folga[n]) > 0]
+
+    if not com_folga:
+        st.caption(
+            "Nenhuma folga: nesta unidade o escore conta a história inteira, "
+            "e não há sobra em variável nenhuma."
+        )
+        return
+
+    dados = {
+        "variável": com_folga,
+        "papel": [papeis[n] for n in com_folga],
+        "sobra": [folga[n] for n in com_folga],
+        "referências usam": [alvo[n] for n in com_folga],
+    }
+    if observados is not None:
+        dados = {
+            "variável": dados["variável"],
+            "papel": dados["papel"],
+            "observado": [observados[n] for n in com_folga],
+            "referências usam": dados["referências usam"],
+            "sobra": dados["sobra"],
+        }
+
+    st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
+    st.caption(
+        "Isto não está no escore, e não é condição para alcançá-lo. As "
+        "unidades de referência chegam ao mesmo resultado usando esta "
+        "quantidade, e a sobra é o que esta unidade gasta a mais sem que "
+        "isso lhe renda nada. Os dois quadros se somam: o de cima é o quanto "
+        "dá para melhorar, e este é o que já está sendo desperdiçado."
+    )
+
+
 def _bloco_detalhe(resultado, tabela_de_dados):
     """Uma DMU por vez: quanto falta em cada variável e contra quem ela é comparada."""
     st.subheader("Uma DMU de cada vez")
@@ -170,34 +255,42 @@ def _bloco_detalhe(resultado, tabela_de_dados):
     esquerda, direita = st.columns([2, 1], gap="medium")
 
     with esquerda:
-        st.markdown("**O que falta em cada variável**")
-
         papeis = _papel_de_cada_variavel(config)
         variaveis = list(papeis)
 
         observados = None
         if tabela_de_dados is not None:
             fonte = tabela_de_dados.set_index(coluna_id)
-            observados = [fonte.loc[escolhida, nome] for nome in variaveis]
+            observados = {
+                nome: float(fonte.loc[escolhida, nome]) for nome in variaveis
+            }
 
         alvos = resultado.alvos.loc[resultado.alvos[coluna_id] == escolhida]
         folgas = resultado.folgas.loc[resultado.folgas[coluna_id] == escolhida]
 
-        detalhe = pd.DataFrame({
-            "variável": variaveis,
-            "papel": [papeis[nome] for nome in variaveis],
-            "alvo": [float(alvos[nome].iloc[0]) for nome in variaveis],
-            "folga": [float(folgas[nome].iloc[0]) for nome in variaveis],
-        })
-        if observados is not None:
-            detalhe.insert(2, "observado", observados)
+        valor_alvo = {n: float(alvos[n].iloc[0]) for n in variaveis}
+        valor_folga = {n: float(folgas[n].iloc[0]) for n in variaveis}
+        projetado = {
+            n: _ponto_do_escore(valor_alvo[n], valor_folga[n], papeis[n])
+            for n in variaveis
+        }
 
-        st.dataframe(detalhe, width="stretch", hide_index=True)
-        st.caption(
-            "O alvo é onde a unidade estaria na fronteira. A folga é o que "
-            "ainda sobra naquela variável depois do movimento, e não aparece "
-            "no escore."
-        )
+        # As duas tabelas abaixo mostram a mesma unidade, mas respondem a
+        # perguntas diferentes, e por isso não podem ficar na mesma tabela.
+        #
+        # A primeira é o que o ESCORE diz: o beta move os dois outputs ao
+        # mesmo tempo, e não pede nada dos insumos. A segunda é o que a FOLGA
+        # diz: o que ainda sobra depois desse movimento, e que não está no
+        # escore.
+        #
+        # Juntas numa tabela só, as duas viram uma frase condicional que o
+        # modelo não afirma. Quem lê "parada: 6,62 -> 1,07" na mesma linha do
+        # alvo de barris entende que precisa cortar a parada para crescer, e
+        # não precisa: são dois achados que se somam, não um que depende do
+        # outro. Conferido na base de navios: mexer numa variável que tem
+        # folga não muda o beta nem o alvo dos outputs.
+        _tabela_do_escore(variaveis, papeis, observados, projetado)
+        _tabela_das_folgas(variaveis, papeis, observados, valor_alvo, valor_folga)
 
     with direita:
         st.markdown("**Comparada com**")
