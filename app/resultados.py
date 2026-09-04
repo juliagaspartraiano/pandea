@@ -167,6 +167,11 @@ def _ponto_do_escore(alvo, folga, papel):
     fica ABAIXO, então é alvo mais folga. No insumo isso devolve o próprio
     valor observado, que é o certo: o vetor direcional não pede redução de
     insumo, e tudo o que aparece ali é folga.
+
+    Isso não quer dizer que o insumo esteja fora do modelo. Ele está na
+    restrição, limitando quem pode servir de referência, e é por isso que
+    mexer num insumo de folga zero muda o beta. O que ele não é, nesta
+    orientação, é meta de melhoria.
     """
     if papel == "output desejável":
         return alvo - folga
@@ -195,8 +200,10 @@ def _tabela_do_escore(variaveis, papeis, observados, projetado):
     st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
     st.caption(
         "O escore move os dois outputs ao mesmo tempo e na mesma proporção: "
-        "produzir mais do desejável e menos do indesejável. Os insumos não "
-        "entram neste movimento, porque não é isso que este modelo procura."
+        "produzir mais do desejável e menos do indesejável. Os insumos entram "
+        "como limite, e não como meta: a comparação não pode usar mais insumo "
+        "do que esta unidade já usa, mas o movimento que o escore mede é só o "
+        "dos outputs."
     )
 
 
@@ -232,9 +239,10 @@ def _tabela_das_folgas(variaveis, papeis, observados, alvo, folga):
     st.caption(
         "Isto não está no escore, e não é condição para alcançá-lo. As "
         "unidades de referência chegam ao mesmo resultado usando esta "
-        "quantidade, e a sobra é o que esta unidade gasta a mais sem que "
-        "isso lhe renda nada. Os dois quadros se somam: o de cima é o quanto "
-        "dá para melhorar, e este é o que já está sendo desperdiçado."
+        "quantidade, então a sobra é potencial de melhora medido contra elas, "
+        "e não um veredito sobre esta unidade: condições que a planilha não "
+        "registra podem explicar parte da diferença. Os dois quadros se "
+        "somam, e não se condicionam."
     )
 
 
