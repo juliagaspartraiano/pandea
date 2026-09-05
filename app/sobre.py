@@ -12,8 +12,8 @@ passo 5. O aviso da página inicial é a porta de entrada dela.
 
 **A linha do tempo não está escrita aqui.** Ela mora em `docs/evolucao.md`, e
 o motivo é a frequência: é o texto que muda mais, uma entrada nova a cada
-quinzena fechada. Em markdown separado, atualizar o histórico é escrever, não
-programar, e a regra fica de uma linha só: quinzena que fecha, entrada nova no
+entrega. Em markdown separado, atualizar o histórico é escrever, não
+programar, e a regra fica de uma linha só: entrega que fecha, entrada nova no
 topo do arquivo. Nada mais precisa mudar.
 """
 
@@ -42,20 +42,15 @@ RESUMO_DA_SITUACAO = (
 
 
 O_QUE_E = """
-O **PANDEA** é uma plataforma aberta de análise por envoltória de dados (DEA), a
-técnica que compara unidades produtivas entre si e mede o quanto cada uma está
-longe das melhores da amostra.
+O **PANDEA** é uma ferramenta aberta de análise por envoltória de dados (DEA):
+compara unidades produtivas entre si e mede o quanto cada uma está longe das
+melhores da amostra. A formulação é a mesma da literatura, e cada modelo só
+aparece na tela depois de reproduzir um resultado de referência conhecido,
+dentro de uma tolerância declarada.
 
-A conta em si não é nova: a formulação é a mesma da literatura. O que costuma
-faltar é a porta de entrada. Quem precisa de DEA hoje monta a programação linear
-à mão numa planilha, escreve código, ou paga por um programa fechado que não
-mostra o que faz por dentro. O PANDEA remove a barreira operacional sem abrir
-mão do rigor: uma planilha comum entra, o resultado sai no navegador, e cada
-modelo só aparece na tela depois de reproduzir um resultado de referência
-conhecido dentro de uma tolerância declarada.
-
-É um projeto de **Iniciação Científica** do curso de Engenharia de Produção da
-Universidade Federal Fluminense, com apoio do CNPq.
+É parte de um projeto de **Iniciação Científica** em Engenharia de Produção na
+Universidade Federal Fluminense, com apoio do CNPq. A evolução do projeto segue
+abaixo.
 """
 
 
