@@ -25,8 +25,7 @@ A tela passou a ler CSV e Excel e a aceitar a classificação das colunas: ident
 DMU, input, output desejável, output indesejável ou ignorada.
 
 Nessa etapa ainda não calculava nada, e o botão de calcular ficava visível e desligado, de
-propósito. Esconder para onde a ferramenta vai obriga quem a avalia a acreditar na
-promessa; mostrar o lugar vazio deixa a promessa conferível.
+propósito.
 
 ### 21/08/2026 · Cronograma aprovado
 
