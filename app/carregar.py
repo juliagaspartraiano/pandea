@@ -23,6 +23,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from pandea.contrato import MINIMO_DE_VARIAVEIS
 from pandea.io import ler_dados, listar_abas
 
 
@@ -145,8 +146,9 @@ def _area_vazia():
         help="CSV ou Excel. Uma linha por DMU.",
     )
     st.caption(
-        "Uma linha por DMU. Uma coluna por variável, mais a coluna que "
-        "identifica cada unidade."
+        f"Uma linha por DMU. Uma coluna por variável, mais a coluna que "
+        f"identifica cada unidade. O modelo precisa de pelo menos "
+        f"{MINIMO_DE_VARIAVEIS} variáveis entre inputs e outputs."
     )
 
     if ARQUIVO_DE_EXEMPLO.exists():

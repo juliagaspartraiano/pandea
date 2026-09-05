@@ -6,7 +6,7 @@ Esta é a tarefa T5 da quinzena 1. É a tela mais importante do sistema, e o
 mockup diz por quê em uma frase: "esta classificação é o problema de DEA.
 Nada mais precisa ser definido."
 
-Cinco papéis, e não quatro. A proposta fala em insumo, output desejável,
+Cinco papéis, e não quatro. A proposta fala em input, output desejável,
 output indesejável e identificador da DMU. Falta um: IGNORADA. A base de
 navios tem sete colunas, e três delas não são variável nenhuma. "DMU"
 identifica, e "Navio" e "Ano" sobram. Sem um papel para o que sobra, a
@@ -16,7 +16,7 @@ Uma consequência de desenhar assim, com um seletor por coluna: uma coluna não
 pode receber dois papéis, porque só existe um seletor para ela. Todo um tipo
 de erro deixa de ser possível em vez de precisar ser conferido depois. O que
 ainda pode dar errado (nenhum identificador, dois identificadores, coluna de
-texto marcada como insumo) é conferido na T6.
+texto marcada como input) é conferido na T6.
 
 Este arquivo NÃO calcula e NÃO monta a configuração final: ele devolve o que o
 usuário disse, e a T6 transforma isso numa ConfiguracaoDEA depois de conferir.
@@ -25,6 +25,8 @@ usuário disse, e a T6 transforma isso numa ConfiguracaoDEA depois de conferir.
 import pandas as pd
 import streamlit as st
 
+from pandea.contrato import MINIMO_DE_VARIAVEIS
+
 
 # Os cinco papéis. A ordem aqui é a ordem em que aparecem no seletor, e ela é
 # pensada: "Ignorada" vem primeiro por ser o padrão, e o identificador vem
@@ -32,7 +34,7 @@ import streamlit as st
 PAPEIS = {
     "ignorada": "Ignorada",
     "id": "Identificador da DMU",
-    "insumo": "Insumo",
+    "input": "Input",
     "desejavel": "Output desejável",
     "indesejavel": "Output indesejável",
 }
@@ -136,7 +138,7 @@ def _palpite_inicial(tabela: pd.DataFrame) -> dict:
     """
     O ponto de partida da classificação.
 
-    Só o identificador é palpitado. Insumo e output NÃO são: não há como saber,
+    Só o identificador é palpitado. Input e output NÃO são: não há como saber,
     olhando os números, se uma coluna é algo a economizar ou algo a aumentar,
     e um palpite errado aí seria pior que nenhum, porque a pessoa poderia
     aceitá-lo sem perceber. Tudo o mais começa como ignorada, e quem classifica
@@ -244,7 +246,10 @@ def secao_classificacao(tabela: pd.DataFrame) -> dict:
     """
     st.subheader("O que é cada coluna")
     st.caption(
-        "Esta classificação é o problema de DEA. Nada mais precisa ser definido."
+        f"Esta classificação é o problema de DEA. Nada mais precisa ser "
+        f"definido. São necessárias pelo menos {MINIMO_DE_VARIAVEIS} "
+        f"variáveis: um input, um output desejável e mais uma, do papel que "
+        f"couber."
     )
 
     _preparar_estado(tabela)
@@ -254,7 +259,7 @@ def secao_classificacao(tabela: pd.DataFrame) -> dict:
         st.info(
             f"Comecei marcando `{identificador_palpitado}` como identificador da "
             f"DMU, por ser a única coluna com um valor diferente em cada linha. "
-            f"O resto começa ignorado: qual coluna é insumo e qual é output não "
+            f"O resto começa ignorado: qual coluna é input e qual é output não "
             f"dá para adivinhar olhando os números, então essa parte é sua.",
             icon="💡",
         )

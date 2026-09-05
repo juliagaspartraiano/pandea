@@ -13,7 +13,7 @@ A REGRA, que está na seção 3 da proposta de IC:
 
     qualquer que seja o modelo, o cálculo RECEBE SEMPRE A MESMA COISA
     (a tabela de DMUs mais a configuração escolhida) e DEVOLVE SEMPRE A
-    MESMA COISA (escore, folgas, benchmarks e alvos).
+    MESMA COISA (índice de eficiência, folgas, benchmarks e alvos).
 
 É por causa dessa regra que acrescentar um modelo novo não obriga a mexer na
 tela, e é ela que sustenta a afirmação de que cada modelo custa menos que o
@@ -26,7 +26,7 @@ depois seria descobrir o formato comum olhando três formatos já prontos, que
 
 O que já está preenchido hoje:
 
-    escore      → sim, a DDF calcula (o beta)
+    índice de eficiência      → sim, a DDF calcula (o beta)
     folgas      → sim, desde a quinzena 2
     benchmarks  → sim, desde a quinzena 2
     alvos       → sim, desde a quinzena 2
@@ -66,22 +66,31 @@ MODELOS_IMPLEMENTADOS = ("ddf",)
 
 TIPOS_RETORNO = ("CRS", "VRS")
 
-# Para que lado corre o escore de cada modelo. É a decisão de 24/08/2026: o
-# nome "escore" é comum aos três, mas o número não significa a mesma coisa, e
-# quem ordena uma tabela de escores precisa saber qual ponta é a melhor.
+# Para que lado corre o índice de eficiência de cada modelo. É a decisão de
+# 24/08/2026: o nome "índice de eficiência" é comum aos três, mas o número não
+# significa a mesma coisa, e quem ordena uma tabela de índices de eficiência
+# precisa saber qual ponta é a melhor.
 #
-# Na DDF o escore é o beta e zero é eficiente, então menor é melhor. Nos
-# radiais o escore vai até 1 e é 1 que é eficiente, então maior é melhor.
-ESCORE_MENOR_E_MELHOR = {"ddf": True, "bcc": False, "ccr": False}
+# Na DDF o índice de eficiência é o beta e zero é eficiente, então menor é
+# melhor. Nos radiais o índice de eficiência vai até 1 e é 1 que é eficiente,
+# então maior é melhor.
+INDICE_MENOR_E_MELHOR = {"ddf": True, "bcc": False, "ccr": False}
 
-ORIENTACOES = ("insumos", "outputs", "simultanea")
+ORIENTACOES = ("inputs", "outputs", "simultanea")
 
 # Tratamentos possíveis para output indesejável nos modelos radiais.
 # Decisão da Profa. Lídia em 21/08/2026: são exatamente estes dois, nenhum
 # marcado por padrão, cada um com o seu problema declarado ao lado na tela.
 # A inversa aditiva (-b + w) NÃO entra: depende da restrição de convexidade,
 # que o CCR não tem.
-TRATAMENTOS_INDESEJAVEL = ("insumo", "inverso")
+TRATAMENTOS_INDESEJAVEL = ("input", "inverso")
+
+
+# Quantas variáveis o modelo exige, contando inputs e outputs dos dois tipos.
+# Um input e um output desejável bastam para montar a programação linear, mas
+# com duas variáveis a fronteira engole quase toda a amostra e o resultado
+# deixa de comparar. Orientação da professora em 04/09/2026.
+MINIMO_DE_VARIAVEIS = 3
 
 
 # Nomes legíveis, para as mensagens e para o relatório. A tela não deve
@@ -99,13 +108,13 @@ NOME_DO_TIPO_RETORNO = {
 }
 
 NOME_DA_ORIENTACAO = {
-    "insumos": "orientação a insumos",
+    "inputs": "orientação a inputs",
     "outputs": "orientação a outputs",
     "simultanea": "orientação simultânea",
 }
 
 NOME_DO_TRATAMENTO = {
-    "insumo": "output indesejável tratado como insumo",
+    "input": "output indesejável tratado como input",
     "inverso": "output indesejável transformado em 1/b e tratado como desejável",
 }
 
@@ -124,20 +133,29 @@ NOME_DO_TRATAMENTO = {
 # notebook. A tela não precisa saber teoria de DEA para não oferecer uma
 # combinação que não existe.
 
+# PENDENTE, de 04/09/2026: a professora avisou que a DDF também admite
+# orientação, e não só a simultânea. Ela vai passar as instruções depois. Até
+# lá a tupla abaixo fica com uma orientação só, que é o que o motor sabe
+# resolver; quando as instruções chegarem, muda aqui, muda o vetor direcional
+# em core.py (que hoje pede crescer o desejável e cortar o indesejável, sem
+# pedir nada do input) e a tela passa a oferecer a escolha. O gabarito da
+# orientação simultânea continua valendo como está: orientação nova entra como
+# caso novo, e não regravando o que já foi conferido.
+
 REGRAS_DO_MODELO = {
     "ddf": {
         "tipos_retorno": ("CRS", "VRS"),
-        "orientacoes": ("simultanea",),
+        "orientacoes": ("simultanea",),   # ver PENDENTE acima
         "trata_indesejavel": True,   # trata dentro da própria formulação
     },
     "bcc": {
         "tipos_retorno": ("VRS",),
-        "orientacoes": ("insumos", "outputs"),
+        "orientacoes": ("inputs", "outputs"),
         "trata_indesejavel": False,
     },
     "ccr": {
         "tipos_retorno": ("CRS",),
-        "orientacoes": ("insumos", "outputs"),
+        "orientacoes": ("inputs", "outputs"),
         "trata_indesejavel": False,
     },
 }
@@ -159,8 +177,8 @@ class ConfiguracaoDEA:
     Gavetas:
         coluna_id (texto):
             Nome da coluna que identifica cada DMU. Ex.: "DMU".
-        insumos (lista de textos):
-            Colunas de insumos, o que a unidade consome.
+        inputs (lista de textos):
+            Colunas de inputs, o que a unidade consome.
         outputs_bons (lista de textos):
             Colunas de outputs desejáveis, o que se quer aumentar.
         outputs_indesejaveis (lista de textos):
@@ -171,10 +189,10 @@ class ConfiguracaoDEA:
         tipo_retorno (texto):
             "CRS" ou "VRS". Ver o vocabulário no topo deste arquivo.
         orientacao (texto):
-            "insumos", "outputs" ou "simultanea".
+            "inputs", "outputs" ou "simultanea".
         tratamento_indesejavel (texto ou None):
             Só se aplica a modelo radial (BCC ou CCR) que tenha output
-            indesejável. "insumo" ou "inverso". None quando não se aplica.
+            indesejável. "input" ou "inverso". None quando não se aplica.
 
     Repare no que NÃO está aqui: as colunas ignoradas. Uma planilha real tem
     colunas que não são variável nenhuma (na base de navios, "Navio" e "Ano"),
@@ -184,7 +202,7 @@ class ConfiguracaoDEA:
     Exemplo:
         config = ConfiguracaoDEA(
             coluna_id="DMU",
-            insumos=["Custos operacionais ($)", "Tempo de parada (dias)"],
+            inputs=["Custos operacionais ($)", "Tempo de parada (dias)"],
             outputs_bons=["Quantidade de barris produzidos"],
             outputs_indesejaveis=["Quantidade de gás queimado (mmscf)"],
             modelo="ddf",
@@ -194,7 +212,7 @@ class ConfiguracaoDEA:
     """
 
     coluna_id: str
-    insumos: List[str]
+    inputs: List[str]
     outputs_bons: List[str]
     outputs_indesejaveis: List[str] = field(default_factory=list)
     modelo: str = "ddf"
@@ -235,19 +253,24 @@ class ConfiguracaoDEA:
         """
         Existe problema de DEA para montar?
 
-        Sem insumo ou sem output desejável não há programação linear a montar,
+        Sem input ou sem output desejável não há programação linear a montar,
         e a mensagem diz qual peça está faltando em vez de falar em "erro de
         configuração". Nomes repetidos em papéis diferentes também são
         recusados aqui: uma coluna é uma coisa só.
+
+        São exigidas três variáveis, no mínimo. Um input e um output bastam
+        para montar a programação linear, mas com duas variáveis a fronteira
+        engole quase toda a amostra e a comparação deixa de distinguir. É a
+        orientação da professora em 04/09/2026.
 
         Não conferimos se as colunas existem na tabela, porque a configuração
         não conhece a tabela. Essa conferência é de classificar_variaveis, em
         utils.py, que tem as duas coisas na mão.
         """
-        if not self.insumos:
+        if not self.inputs:
             raise ValueError(
-                "Falta indicar pelo menos um insumo.\n"
-                "Sem insumo não há o que economizar, e não existe problema de "
+                "Falta indicar pelo menos um input.\n"
+                "Sem input não há o que economizar, e não existe problema de "
                 "DEA a montar."
             )
         if not self.outputs_bons:
@@ -257,9 +280,23 @@ class ConfiguracaoDEA:
                 "problema de DEA a montar."
             )
 
+        n_variaveis = (
+            len(self.inputs)
+            + len(self.outputs_bons)
+            + len(self.outputs_indesejaveis)
+        )
+        if n_variaveis < MINIMO_DE_VARIAVEIS:
+            raise ValueError(
+                f"O modelo precisa de pelo menos {MINIMO_DE_VARIAVEIS} "
+                f"variáveis, e há {n_variaveis}.\n"
+                f"Com duas variáveis quase toda unidade sai eficiente, e a "
+                f"comparação deixa de distinguir. Marque mais uma coluna como "
+                f"input, output desejável ou output indesejável."
+            )
+
         todas = (
             [self.coluna_id]
-            + list(self.insumos)
+            + list(self.inputs)
             + list(self.outputs_bons)
             + list(self.outputs_indesejaveis)
         )
@@ -272,7 +309,7 @@ class ConfiguracaoDEA:
             raise ValueError(
                 f"Estas colunas foram usadas em mais de um papel ao mesmo "
                 f"tempo: {sorted(repetidas)}.\n"
-                f"Cada coluna tem um papel só: identificador da DMU, insumo, "
+                f"Cada coluna tem um papel só: identificador da DMU, input, "
                 f"output desejável ou output indesejável."
             )
 
@@ -359,7 +396,7 @@ class ConfiguracaoDEA:
                     f"A DDF é a formulação adequada para esse dado. Se ainda "
                     f"assim quiser seguir com {nome_modelo}, é preciso escolher "
                     f"o que fazer com essa coluna:\n"
-                    f"  - 'insumo': a coluna passa para o lado dos insumos e é "
+                    f"  - 'input': a coluna passa para o lado dos inputs e é "
                     f"minimizada junto com eles;\n"
                     f"  - 'inverso': a coluna vira 1/b e é tratada como output "
                     f"desejável.\n"
@@ -378,7 +415,7 @@ class ConfiguracaoDEA:
         """
         return (
             [self.coluna_id]
-            + list(self.insumos)
+            + list(self.inputs)
             + list(self.outputs_bons)
             + list(self.outputs_indesejaveis)
         )
@@ -393,8 +430,8 @@ class ConfiguracaoDEA:
         desses três lugares, é o que garante que os três digam a mesma coisa.
 
         Exemplo do que devolve:
-            "CCR, retornos constantes de escala (CRS), orientação a insumos,
-             output indesejável tratado como insumo"
+            "CCR, retornos constantes de escala (CRS), orientação a inputs,
+             output indesejável tratado como input"
         """
         partes = [
             NOME_DO_MODELO[self.modelo],
@@ -416,10 +453,10 @@ class ResultadoDEA:
     O resultado de uma rodada, no formato comum aos três modelos.
 
     Gavetas:
-        escores (tabela):
+        índices de eficiência (tabela):
             Uma linha por DMU. Colunas:
               - a coluna identificadora, com o nome que ela tem na planilha;
-              - "escore": o valor que o modelo calculou;
+              - "índice de eficiência": o valor que o modelo calculou;
               - "eficiente": verdadeiro ou falso;
               - "situacao": "eficiente", "ineficiente" ou o aviso de que o
                 solver não achou solução ótima para aquela DMU.
@@ -428,7 +465,7 @@ class ResultadoDEA:
             em cada variável depois do movimento até a fronteira.
         benchmarks (tabela ou None):
             Quem serve de referência para quem. Uma linha por par
-            (DMU avaliada, DMU de referência), com o peso daquela referência.
+            (DMU avaliada, DMU de referência), com o lambda daquela referência.
         alvos (tabela ou None):
             Uma linha por DMU, uma coluna por variável. O valor que cada
             variável teria se a unidade estivesse na fronteira.
@@ -452,20 +489,22 @@ class ResultadoDEA:
             navegador não vê o que foi impresso lá. Guardados aqui, viajam com
             o resultado e chegam a qualquer interface.
 
-    Sobre a gaveta "escore", uma armadilha que vale conhecer.
+    Sobre a gaveta "indices", uma armadilha que vale conhecer.
 
     O nome é comum aos três modelos, mas o número NÃO significa a mesma coisa
-    nos três. Na DDF o escore é o beta, e zero quer dizer eficiente: quanto
-    maior, pior. Nos modelos radiais o escore vai até 1, e é 1 que quer dizer
-    eficiente: quanto menor, pior. As duas escalas correm em sentidos opostos.
+    nos três. Na DDF o índice de eficiência é o beta, e zero quer dizer
+    eficiente: quanto maior, pior. Nos modelos radiais o índice de eficiência
+    vai até 1, e é 1 que quer dizer eficiente: quanto menor, pior. As duas
+    escalas correm em sentidos opostos.
 
     Por isso existe a coluna "eficiente", que vale para os três do mesmo jeito.
     Quem só precisa saber quem está na fronteira lê essa coluna e não erra.
     Quem mostra o número na tela mostra junto de que modelo ele veio, e o
-    método `como_ler_o_escore` devolve essa explicação pronta.
+    método `como_ler_o_indice` devolve essa explicação pronta.
 
-    E uma segunda armadilha, na coluna "eficiente": ela olha só para o escore.
-    Uma unidade pode estar na fronteira e ainda ter folga em alguma variável
+    E uma segunda armadilha, na coluna "eficiente": ela olha só para o
+    índice. Uma unidade pode estar na fronteira e ainda ter folga em alguma
+    variável
     específica, o que em DEA se chama eficiência fraca. Ela conta como
     eficiente aqui, e quem quiser distinguir as duas coisas compara com a
     gaveta das folgas, que é justamente para isso que ela serve.
@@ -475,60 +514,60 @@ class ResultadoDEA:
     quinzenas seguintes sem que este formato mude: é esse o ponto do contrato.
     """
 
-    escores: pd.DataFrame
+    indices: pd.DataFrame
     configuracao: ConfiguracaoDEA
     folgas: Optional[pd.DataFrame] = None
     benchmarks: Optional[pd.DataFrame] = None
     alvos: Optional[pd.DataFrame] = None
     avisos: List[str] = field(default_factory=list)
 
-    def como_ler_o_escore(self):
+    def como_ler_o_indice(self):
         """
-        Explica, em uma frase, o que o número da coluna "escore" quer dizer
-        neste resultado. Serve à tela e ao relatório.
+        Explica, em uma frase, o que o número da coluna "indice_eficiencia"
+        quer dizer neste resultado. Serve à tela e ao relatório.
         """
-        if ESCORE_MENOR_E_MELHOR[self.configuracao.modelo]:
+        if INDICE_MENOR_E_MELHOR[self.configuracao.modelo]:
             return (
-                "O escore é o beta: 0 significa eficiente, e quanto maior o "
-                "valor, mais longe da fronteira está a unidade."
+                "O índice de eficiência é o beta: 0 significa eficiente, e "
+                "quanto maior o valor, mais longe da fronteira está a unidade."
             )
         return (
-            "O escore vai de 0 a 1: 1 significa eficiente, e quanto menor o "
-            "valor, mais longe da fronteira está a unidade."
+            "O índice de eficiência vai de 0 a 1: 1 significa eficiente, e "
+            "quanto menor o valor, mais longe da fronteira está a unidade."
         )
 
-    def escores_ordenados(self):
+    def indices_ordenados(self):
         """
-        Os escores, da unidade mais eficiente para a menos.
+        Os índices de eficiência, da unidade mais eficiente para a menos.
 
         Existe aqui, e não em quem desenha a tabela, porque a ponta boa da
         escala muda com o modelo: na DDF é o menor beta, nos radiais é o maior
-        escore. Uma tela que ordenasse por conta própria acertaria hoje e
-        passaria a errar calada quando o BCC chegasse.
+        índice de eficiência. Uma tela que ordenasse por conta própria
+        acertaria hoje e passaria a errar calada quando o BCC chegasse.
 
         As unidades que o solver não resolveu vão para o fim, porque elas não
-        têm escore para comparar com ninguém.
+        têm índice de eficiência para comparar com ninguém.
         """
-        crescente = ESCORE_MENOR_E_MELHOR[self.configuracao.modelo]
-        return self.escores.sort_values(
-            "escore", ascending=crescente, na_position="last"
+        crescente = INDICE_MENOR_E_MELHOR[self.configuracao.modelo]
+        return self.indices.sort_values(
+            "indice_eficiencia", ascending=crescente, na_position="last"
         )
 
     def quantas_eficientes(self):
         """Quantas DMUs ficaram na fronteira."""
-        return int(self.escores["eficiente"].sum())
+        return int(self.indices["eficiente"].sum())
 
     def resumo(self):
         """
         Um pequeno dicionário com o que a tela e o relatório mostram no alto:
         quantas unidades, quantas eficientes, e como o cálculo foi feito.
         """
-        total = len(self.escores)
+        total = len(self.indices)
         eficientes = self.quantas_eficientes()
         return {
             "dmus": total,
             "eficientes": eficientes,
             "ineficientes": total - eficientes,
             "configuracao": self.configuracao.descricao(),
-            "leitura_do_escore": self.como_ler_o_escore(),
+            "leitura_do_indice": self.como_ler_o_indice(),
         }

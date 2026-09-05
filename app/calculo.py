@@ -61,7 +61,7 @@ def _assinatura(config):
     return (
         planilha[0] if planilha else None,
         config.coluna_id,
-        tuple(config.insumos),
+        tuple(config.inputs),
         tuple(config.outputs_bons),
         tuple(config.outputs_indesejaveis),
         config.modelo,

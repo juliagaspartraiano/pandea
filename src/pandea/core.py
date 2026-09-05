@@ -11,8 +11,8 @@ recebe os dados já preparados (o pacote DadosDDF) e devolve os resultados.
 
 Esta primeira versão implementa a ORIENTAÇÃO C dos slides da Profa. Lidia:
 melhorar os outputs desejáveis (aumentar) E os indesejáveis (reduzir) ao
-mesmo tempo. Como você tem insumos de verdade, incluímos também a restrição
-clássica de insumos (a "opção ii" que combinamos).
+mesmo tempo. Como você tem inputs de verdade, incluímos também a restrição
+clássica de inputs (a "opção ii" que combinamos).
 
 Para cada unidade resolvemos UM problema de programação linear com o PuLP.
 
@@ -39,8 +39,8 @@ from pandea.utils import classificar_variaveis
 
 
 # A tolerância do arquivo, num lugar só. Abaixo disso é imprecisão do solver, e
-# não número: vale para o beta que conta como zero, para o peso pequeno demais
-# para ser referência de alguém e para a folga que não existe.
+# não número: vale para o beta que conta como zero, para o lambda pequeno
+# demais para ser referência de alguém e para a folga que não existe.
 TOLERANCIA = 1e-6
 
 
@@ -74,7 +74,7 @@ def calcular_ddf(dados, retornos="VRS"):
 
     Orientação desta versão: C (outputs desejáveis E indesejáveis ao mesmo
     tempo) — aumentar produção/vendas e reduzir emissões simultaneamente,
-    sem usar mais insumos do que a própria unidade já usa.
+    sem usar mais inputs do que a própria unidade já usa.
 
     O que faz:
         Para cada unidade (DMU), monta e resolve um problema de programação
@@ -83,13 +83,13 @@ def calcular_ddf(dados, retornos="VRS"):
 
     O que recebe:
         dados (pacote DadosDDF):
-            Os dados já preparados, com as gavetas insumos, outputs_bons,
+            Os dados já preparados, com as gavetas inputs, outputs_bons,
             outputs_indesejaveis e nomes_dmus.
         retornos (texto, "VRS" ou "CRS", padrão "VRS"):
             Tipo de retornos de escala.
-            - "CRS": escala neutra (dobrar insumos dobra produtos).
+            - "CRS": escala neutra (dobrar inputs dobra produtos).
             - "VRS": admite que unidades grandes e pequenas operam diferente
-                     (acrescenta a restrição de que os pesos somam 1).
+                     (acrescenta a restrição de que os lambdas somam 1).
 
     O que devolve:
         Uma tabela (DataFrame) com uma linha por unidade e as colunas:
@@ -124,9 +124,9 @@ def calcular_ddf(dados, retornos="VRS"):
         print("AVISO: " + aviso)
 
     # O trabalho todo acontece em _rodar_ddf, logo abaixo. Ele resolve as duas
-    # fases e sabe também os pesos, as folgas e os alvos de cada unidade. Esta
-    # função fica com o recorte que os notebooks pedem desde sempre: uma tabela
-    # de DMU, beta e situação, no mesmo formato de antes.
+    # fases e sabe também os lambdas, as folgas e os alvos de cada unidade.
+    # Esta função fica com o recorte que os notebooks pedem desde sempre: uma
+    # tabela de DMU, beta e situação, no mesmo formato de antes.
     #
     # `detalhar=False` pula a segunda fase, que é o dobro do trabalho e serve
     # só para folgas e alvos, que esta função não devolve. Quem quiser o
@@ -147,7 +147,7 @@ def calcular_ddf(dados, retornos="VRS"):
 #
 # A segunda fase existe porque o beta sozinho não conta a história inteira.
 # Depois de a unidade andar até a fronteira, ainda pode sobrar coisa em alguma
-# variável específica: insumo que dava para cortar, produção que dava para
+# variável específica: input que dava para cortar, produção que dava para
 # subir mais. Isso é a FOLGA, e ela não aparece no beta.
 #
 # Por que uma segunda PL, em vez de ler a folga da primeira. A primeira fase
@@ -158,7 +158,7 @@ def calcular_ddf(dados, retornos="VRS"):
 # alcançar aquele mesmo beta, fica com o de maior folga.
 #
 # O beta NÃO é renegociado na segunda fase: entra cravado no valor que a
-# primeira achou. O escore de antes continua sendo o escore de agora, e é por
+# primeira achou. O índice de antes continua sendo o índice de agora, e é por
 # isso que os gabaritos continuam valendo. A única exceção está explicada em
 # _segunda_fase, e é do tamanho da tolerância do solver.
 #
@@ -173,20 +173,21 @@ def _segunda_fase(dados_pl, o, valor_beta):
     """
     Com o beta já alcançado, procura a mistura de referências de maior folga.
 
-    Uso interno. Devolve (pesos, beta_usado), ou None se o solver não fechar.
+    Uso interno. Devolve (lambdas, beta_usado), ou None se o solver não fechar.
 
     Tenta duas vezes, e a ordem tem motivo.
 
     A primeira tentativa crava o beta no valor que a primeira fase achou. É o
-    certo: o escore que aparece na tela e os alvos que aparecem ao lado passam
-    a vir do mesmo número.
+    certo: o índice de eficiência que aparece na tela e os alvos que aparecem
+    ao lado passam a vir do mesmo número.
 
     Só que a primeira fase resolve com tolerância, e o beta que ela devolve
     pode estar um fio acima do verdadeiro máximo. Quando isso acontece, cravar
     o valor deixa a PL sem saída nenhuma. Na base de navios são 2 das 23
     unidades. A segunda tentativa deixa o beta recuar dentro da tolerância, o
     que sempre resolve, e aí os alvos passam a vir desse beta recuado, e não do
-    escore, para que a folga não saia negativa por causa da diferença.
+    índice de eficiência, para que a folga não saia negativa por causa da
+    diferença.
 
     Não dá para começar pela segunda: com o beta livre para recuar, recuar
     aumenta a folga disponível, então o solver recua sempre, e todos os alvos
@@ -254,7 +255,7 @@ def _resolver_folgas(dados_pl, o, valor_beta, folga_no_beta):
     if pulp.LpStatus[prob.status] != "Optimal":
         return None
 
-    # Voltam os pesos e o beta que os produziu. As folgas são calculadas a
+    # Voltam os lambdas e o beta que os produziu. As folgas são calculadas a
     # partir deles, em um lugar só, para que folga e alvo nunca discordem.
     return [float(v.value() or 0.0) for v in z], float(beta.value() or 0.0)
 
@@ -293,8 +294,8 @@ def _rodar_ddf(dados, retornos, detalhar=True):
     conferido por quem chamou.
 
     Com `detalhar=False`, roda só a primeira fase e devolve o beta, deixando
-    pesos, folgas e alvos vazios. É o que basta a quem só quer o escore, e
-    poupa uma PL por unidade.
+    lambdas, folgas e alvos vazios. É o que basta a quem só quer o índice de
+    eficiência, e poupa uma PL por unidade.
 
     Devolve uma lista de registros, um por unidade e na ordem delas:
 
@@ -302,10 +303,10 @@ def _rodar_ddf(dados, retornos, detalhar=True):
             "dmu":      o nome da unidade,
             "beta":     o grau de ineficiência, ou None se não resolveu,
             "situacao": "eficiente", "ineficiente" ou o recado do solver,
-            "pesos":    {nome da unidade de referência: peso}, só os maiores
+            "lambdas":  {nome da unidade de referência: λ}, só os maiores
                         que zero, que é o que se chama de benchmark,
-            "folgas":   {"insumos": [...], "bons": [...], "ruins": [...]},
-            "alvos":    {"insumos": [...], "bons": [...], "ruins": [...]},
+            "folgas":   {"inputs": [...], "bons": [...], "ruins": [...]},
+            "alvos":    {"inputs": [...], "bons": [...], "ruins": [...]},
         }
 
     Sobre os ALVOS: são a unidade-modelo, a mistura das referências, que é o
@@ -319,13 +320,13 @@ def _rodar_ddf(dados, retornos, detalhar=True):
     """
     # --- Preparamos os dados em formato numérico para o cálculo -------------
     # Cada um vira uma matriz: linhas = unidades, colunas = variáveis.
-    X = dados.insumos.to_numpy(dtype=float)               # insumos
+    X = dados.inputs.to_numpy(dtype=float)               # inputs
     Yb = dados.outputs_bons.to_numpy(dtype=float)         # outputs bons (desejáveis)
     Ym = dados.outputs_indesejaveis.to_numpy(dtype=float) # outputs ruins (indesejáveis)
     nomes = list(dados.nomes_dmus)
 
     K = len(nomes)                 # número de unidades (DMUs)
-    n_ins = X.shape[1]             # quantos insumos
+    n_ins = X.shape[1]             # quantos inputs
     n_bons = Yb.shape[1]           # quantos outputs bons
     n_ruins = Ym.shape[1]          # quantos outputs ruins
 
@@ -333,7 +334,7 @@ def _rodar_ddf(dados, retornos, detalhar=True):
     # Variável transladada NÃO recebe melhoria (sai do vetor direcional): o
     # termo (1±beta) dela vira apenas 1 (entra como valor fixo na restrição).
     transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
-    nomes_ins = list(dados.insumos.columns)
+    nomes_ins = list(dados.inputs.columns)
     nomes_bons = list(dados.outputs_bons.columns)
     nomes_ruins = list(dados.outputs_indesejaveis.columns)
     bons_transladados = {j for j, nome in enumerate(nomes_bons) if nome in transladadas}
@@ -370,8 +371,8 @@ def _rodar_ddf(dados, retornos, detalhar=True):
         # beta: o "quanto melhorar". Não pode ser negativo.
         beta = pulp.LpVariable("beta", lowBound=0)
 
-        # z[k]: o peso de cada unidade de referência na "mistura".
-        # São os pesos que constroem a unidade-modelo imaginária.
+        # z[k]: o lambda de cada unidade de referência na "mistura".
+        # São os lambdas que constroem a unidade-modelo imaginária.
         z = [pulp.LpVariable(f"z_{k}", lowBound=0) for k in range(K)]
 
         # --- Função objetivo: maximizar beta -------------------------------
@@ -399,16 +400,16 @@ def _rodar_ddf(dados, retornos, detalhar=True):
                 fator * Ym[o, j] >= pulp.lpSum(z[k] * Ym[k, j] for k in range(K))
             )
 
-        # --- Restrição dos INSUMOS (a "opção ii" que escolhemos) -----------
-        # Para cada insumo i:  soma_k z_k * x_k  <=  x_o
-        # Ou seja: a unidade-modelo não pode gastar MAIS insumo que a avaliada.
+        # --- Restrição dos INPUTS (a "opção ii" que escolhemos) -----------
+        # Para cada input i:  soma_k z_k * x_k  <=  x_o
+        # Ou seja: a unidade-modelo não pode gastar MAIS input que a avaliada.
         for i in range(n_ins):
             prob += (
                 pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= X[o, i]
             )
 
         # --- Restrição de escala (só no VRS) -------------------------------
-        # No VRS, os pesos da mistura precisam somar 1.
+        # No VRS, os lambdas da mistura precisam somar 1.
         if retornos == "VRS":
             prob += pulp.lpSum(z[k] for k in range(K)) == 1
 
@@ -436,14 +437,14 @@ def _rodar_ddf(dados, retornos, detalhar=True):
                 "dmu": nomes[o],
                 "beta": None,
                 "situacao": situacao,
-                "pesos": {},
+                "lambdas": {},
                 "folgas": {
-                    "insumos": [None] * n_ins,
+                    "inputs": [None] * n_ins,
                     "bons": [None] * n_bons,
                     "ruins": [None] * n_ruins,
                 },
                 "alvos": {
-                    "insumos": [None] * n_ins,
+                    "inputs": [None] * n_ins,
                     "bons": [None] * n_bons,
                     "ruins": [None] * n_ruins,
                 },
@@ -456,25 +457,25 @@ def _rodar_ddf(dados, retornos, detalhar=True):
                 "dmu": nomes[o],
                 "beta": valor_beta,
                 "situacao": situacao,
-                "pesos": {},
-                "folgas": {"insumos": [], "bons": [], "ruins": []},
-                "alvos": {"insumos": [], "bons": [], "ruins": []},
+                "lambdas": {},
+                "folgas": {"inputs": [], "bons": [], "ruins": []},
+                "alvos": {"inputs": [], "bons": [], "ruins": []},
             })
             continue
 
         # --- Segunda fase: entre os empates, o de maior folga --------------
-        # Se ela não fechar, ficamos com os pesos da primeira fase. É a
+        # Se ela não fechar, ficamos com os lambdas da primeira fase. É a
         # informação menos boa, mas é verdadeira, e nada é inventado.
         detalhe = _segunda_fase(dados_pl, o, valor_beta)
         if detalhe is None:
-            pesos_z = [float(v.value() or 0.0) for v in z]
+            lambdas_z = [float(v.value() or 0.0) for v in z]
             beta_do_alvo = valor_beta
         else:
-            pesos_z, beta_do_alvo = detalhe
+            lambdas_z, beta_do_alvo = detalhe
 
         # --- Alvos e folgas ------------------------------------------------
         # O alvo é a unidade-modelo: a mistura das referências, cada uma com o
-        # seu peso. A folga é a distância entre onde o beta sozinho levaria a
+        # seu lambda. A folga é a distância entre onde o beta sozinho levaria a
         # unidade e onde essa mistura de fato está.
         #
         # Os dois saem da mesma conta, de propósito. Enquanto as folgas vinham
@@ -482,7 +483,7 @@ def _rodar_ddf(dados, retornos, detalhar=True):
         # elas discordavam na sexta casa.
         alvos_ins, folgas_ins = [], []
         for i in range(n_ins):
-            alvo = sum(pesos_z[k] * X[k, i] for k in range(K))
+            alvo = sum(lambdas_z[k] * X[k, i] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 X[o, i], alvo, folga_positiva_quando_alvo_maior=False
             )
@@ -492,7 +493,7 @@ def _rodar_ddf(dados, retornos, detalhar=True):
         alvos_bons, folgas_bons = [], []
         for j in range(n_bons):
             fator = 1 if j in bons_transladados else (1 + beta_do_alvo)
-            alvo = sum(pesos_z[k] * Yb[k, j] for k in range(K))
+            alvo = sum(lambdas_z[k] * Yb[k, j] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator * Yb[o, j], alvo, folga_positiva_quando_alvo_maior=True
             )
@@ -502,33 +503,33 @@ def _rodar_ddf(dados, retornos, detalhar=True):
         alvos_ruins, folgas_ruins = [], []
         for j in range(n_ruins):
             fator = 1 if j in ruins_transladados else (1 - beta_do_alvo)
-            alvo = sum(pesos_z[k] * Ym[k, j] for k in range(K))
+            alvo = sum(lambdas_z[k] * Ym[k, j] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator * Ym[o, j], alvo, folga_positiva_quando_alvo_maior=False
             )
             alvos_ruins.append(alvo)
             folgas_ruins.append(folga)
 
-        # Pesos praticamente nulos não são referência de ninguém: só poluiriam
-        # a lista de benchmarks com nomes que pesam 0,0000001.
-        pesos = {
-            nomes[k]: float(pesos_z[k])
+        # Lambdas praticamente nulos não são referência de ninguém: só
+        # poluiriam a lista de benchmarks com nomes que pesam 0,0000001.
+        lambdas = {
+            nomes[k]: float(lambdas_z[k])
             for k in range(K)
-            if pesos_z[k] > TOLERANCIA
+            if lambdas_z[k] > TOLERANCIA
         }
 
         registros.append({
             "dmu": nomes[o],
             "beta": valor_beta,
             "situacao": situacao,
-            "pesos": pesos,
+            "lambdas": lambdas,
             "folgas": {
-                "insumos": [float(v) for v in folgas_ins],
+                "inputs": [float(v) for v in folgas_ins],
                 "bons": [float(v) for v in folgas_bons],
                 "ruins": [float(v) for v in folgas_ruins],
             },
             "alvos": {
-                "insumos": desfazer_translacao(alvos_ins, nomes_ins),
+                "inputs": desfazer_translacao(alvos_ins, nomes_ins),
                 "bons": desfazer_translacao(alvos_bons, nomes_bons),
                 "ruins": desfazer_translacao(alvos_ruins, nomes_ruins),
             },
@@ -570,11 +571,11 @@ def calcular(tabela, config):
             limpar_nomes_colunas.
         config (ConfiguracaoDEA):
             O problema inteiro: qual coluna identifica a DMU, quais colunas
-            são insumo, output desejável e output indesejável, o modelo, o
+            são input, output desejável e output indesejável, o modelo, o
             tipo de retorno, a orientação e o tratamento do indesejável.
 
     O que devolve:
-        Um ResultadoDEA com as quatro gavetas preenchidas (escores, folgas,
+        Um ResultadoDEA com as quatro gavetas preenchidas (índices, folgas,
         benchmarks e alvos), mais a configuração que de fato produziu o número
         e os avisos que valem ser mostrados junto.
 
@@ -593,14 +594,14 @@ def calcular(tabela, config):
     Exemplo:
         config = ConfiguracaoDEA(
             coluna_id="DMU",
-            insumos=["Custos operacionais ($)", "Tempo de parada (dias)"],
+            inputs=["Custos operacionais ($)", "Tempo de parada (dias)"],
             outputs_bons=["Quantidade de barris produzidos"],
             outputs_indesejaveis=["Quantidade de gás queimado (mmscf)"],
             modelo="ddf",
             tipo_retorno="VRS",
         )
         resultado = calcular(tabela, config)
-        resultado.escores      # DMU | escore | eficiente | situacao
+        resultado.indices      # DMU | indice_eficiencia | eficiente | situacao
         resultado.resumo()     # quantas unidades, quantas na fronteira
     """
 
@@ -618,7 +619,7 @@ def calcular(tabela, config):
     dados = classificar_variaveis(
         tabela,
         coluna_id=config.coluna_id,
-        insumos=config.insumos,
+        inputs=config.inputs,
         outputs_bons=config.outputs_bons,
         outputs_indesejaveis=config.outputs_indesejaveis,
     )
@@ -642,12 +643,13 @@ def calcular(tabela, config):
     # chama de "DMU" por dentro, mas quem abrir o arquivo baixado espera
     # reencontrar o cabeçalho da própria planilha.
     #
-    # A coluna "eficiente" é a decisão de 24/08: o escore corre em sentidos
-    # opostos conforme o modelo, e esta coluna vale igual para os três.
-    escores = pd.DataFrame([
+    # A coluna "eficiente" é a decisão de 24/08: o índice de eficiência corre
+    # em sentidos opostos conforme o modelo, e esta coluna vale igual para os
+    # três.
+    indices = pd.DataFrame([
         {
             config.coluna_id: r["dmu"],
-            "escore": r["beta"],
+            "indice_eficiencia": r["beta"],
             "eficiente": r["situacao"] == "eficiente",
             "situacao": r["situacao"],
         }
@@ -657,7 +659,7 @@ def calcular(tabela, config):
     # Folgas e alvos têm o mesmo formato: uma linha por DMU, uma coluna por
     # variável, na ordem em que os papéis aparecem na configuração.
     nomes_variaveis = (
-        list(dados.insumos.columns)
+        list(dados.inputs.columns)
         + list(dados.outputs_bons.columns)
         + list(dados.outputs_indesejaveis.columns)
     )
@@ -668,7 +670,7 @@ def calcular(tabela, config):
                 config.coluna_id: r["dmu"],
                 **dict(zip(
                     nomes_variaveis,
-                    r[gaveta]["insumos"] + r[gaveta]["bons"] + r[gaveta]["ruins"],
+                    r[gaveta]["inputs"] + r[gaveta]["bons"] + r[gaveta]["ruins"],
                 )),
             }
             for r in registros
@@ -679,17 +681,17 @@ def calcular(tabela, config):
     # quase toda zero.
     benchmarks = pd.DataFrame(
         [
-            {config.coluna_id: r["dmu"], "referencia": referencia, "peso": peso}
+            {config.coluna_id: r["dmu"], "referencia": referencia, "lambda": lam}
             for r in registros
-            for referencia, peso in sorted(
-                r["pesos"].items(), key=lambda par: -par[1]
+            for referencia, lam in sorted(
+                r["lambdas"].items(), key=lambda par: -par[1]
             )
         ],
-        columns=[config.coluna_id, "referencia", "peso"],
+        columns=[config.coluna_id, "referencia", "lambda"],
     )
 
     return ResultadoDEA(
-        escores=escores,
+        indices=indices,
         configuracao=config,
         folgas=tabela_por_variavel("folgas"),
         benchmarks=benchmarks,

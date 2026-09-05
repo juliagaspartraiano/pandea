@@ -64,14 +64,14 @@ PASSOS = [
     (
         "PASSO 2",
         "Diga o que é cada coluna",
-        "Marque cada coluna como insumo, output desejável, output indesejável, "
+        "Marque cada coluna como input, output desejável, output indesejável, "
         "identificador da DMU ou ignorada. Só isso define o problema.",
     ),
     (
         "PASSO 3",
         "Escolha o modelo e rode",
         "DDF, BCC ou CCR, com tipo de retorno e orientação em lista suspensa. "
-        "O resultado traz escore, folgas, benchmarks e alvos.",
+        "O resultado traz índice de eficiência, folgas, benchmarks e alvos.",
     ),
 ]
 
@@ -221,7 +221,7 @@ def _manual():
 
         st.markdown("##### O que cada tipo de coluna significa")
         st.markdown(
-            "**Insumo** é o que se consome e se quer reduzir. "
+            "**Input** é o que se consome e se quer reduzir. "
             "**Output desejável** é o que se produz e se quer aumentar. "
             "**Output indesejável** é subproduto que acompanha a produção e se "
             "quer reduzir. **Identificador da DMU** é a coluna que dá nome a "
@@ -230,12 +230,14 @@ def _manual():
         )
 
         st.markdown("##### Como ler o resultado")
-        # No mockup: "O escore vai de 0 a 1, e 1 significa estar na fronteira".
-        # Isso vale para os modelos radiais, mas não para a DDF, que e o unico
-        # modelo implementado. As duas escalas correm em sentidos opostos.
+        # No mockup: "O índice de eficiência vai de 0 a 1, e 1 significa estar
+        # na fronteira". Isso vale para os modelos radiais, mas não para a DDF,
+        # que e o unico modelo implementado. As duas escalas correm em sentidos
+        # opostos.
         st.markdown(
-            "O **escore** diz o quanto a unidade está longe da fronteira, mas a "
-            "escala depende do modelo: na DDF o valor é o β, e **zero** "
+            "O **índice de eficiência** diz o quanto a unidade está longe da "
+            "fronteira, mas a escala depende do modelo: na DDF o valor é o β, "
+            "e **zero** "
             "significa eficiente; no BCC e no CCR o valor vai até 1, e é **1** "
             "que significa eficiente. Por isso o resultado traz sempre, ao "
             "lado, uma indicação de eficiente ou não, que vale igual para os "
@@ -286,7 +288,7 @@ def pagina_inicio():
 # 2. "O sistema reconhece o formato brasileiro sozinho"  ->  por enquanto os
 #    números precisam usar ponto decimal. Se prometêssemos, a pessoa culparia
 #    os próprios dados quando a leitura falhasse.
-# 3. "O escore vai de 0 a 1, e 1 significa estar na fronteira"  ->  vale para
+# 3. "O índice vai de 0 a 1, e 1 significa estar na fronteira"  ->  vale para
 #    os modelos radiais, mas não para a DDF, onde zero é que é eficiente. As
 #    escalas correm em sentidos opostos, e o manual precisa dizer isso.
 # 4. "Corrigir separador, decimal e planilha do arquivo"  ->  hoje o ajuste

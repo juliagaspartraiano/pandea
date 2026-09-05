@@ -6,7 +6,7 @@ Este arquivo faz parte da BIBLIOTECA (o núcleo de cálculo do sistema).
 Lugar definitivo dele no projeto: src/pandea/io.py
 
 Responsabilidade desta camada: LER e GRAVAR dados.
-Ela NÃO calcula eficiência e NÃO sabe qual coluna é insumo, produto ou
+Ela NÃO calcula eficiência e NÃO sabe qual coluna é input, produto ou
 emissão — isso é tarefa de outras funções, em outras etapas.
 
 Duas funções: ler_dados() e salvar_resultados().
@@ -253,7 +253,7 @@ def salvar_resultados(resultado, caminho, dados=None):
             Onde salvar. A extensão decide o formato.
             Ex.: "outputs/resultados_ddf.xlsx" ou "outputs/resultados.csv"
         dados (pacote DadosDDF, opcional):
-            Se informado, os dados originais (insumos, outputs, emissões) são
+            Se informado, os dados originais (inputs, outputs, emissões) são
             juntados ao resultado, formando um relatório completo. Se for None,
             salva apenas a tabela de β.
 
@@ -281,7 +281,7 @@ def salvar_resultados(resultado, caminho, dados=None):
     if dados is not None:
         # Montamos uma tabela com o nome da DMU + todas as variáveis originais.
         originais = pd.concat(
-            [dados.insumos, dados.outputs_bons, dados.outputs_indesejaveis],
+            [dados.inputs, dados.outputs_bons, dados.outputs_indesejaveis],
             axis=1,
         ).copy()
         originais.insert(0, "DMU", list(dados.nomes_dmus))
@@ -344,8 +344,8 @@ def _tabela_da_configuracao(resultado):
 
     Existe por causa da decisão de 21/08/2026: o que produziu o número viaja
     com o número, e aparece na tela, na exportação e no relatório. Um arquivo
-    de escores que não diz qual modelo os gerou é um arquivo que, daqui a três
-    meses, ninguém consegue interpretar.
+    de índices de eficiência que não diz qual modelo os gerou é um arquivo que,
+    daqui a três meses, ninguém consegue interpretar.
     """
     config = resultado.configuracao
 
@@ -354,7 +354,7 @@ def _tabela_da_configuracao(resultado):
         ("Tipo de retorno", NOME_DO_TIPO_RETORNO[config.tipo_retorno]),
         ("Orientação", NOME_DA_ORIENTACAO[config.orientacao]),
         ("Identificador da DMU", config.coluna_id),
-        ("Insumos", ", ".join(config.insumos)),
+        ("Inputs", ", ".join(config.inputs)),
         ("Outputs desejáveis", ", ".join(config.outputs_bons)),
         (
             "Outputs indesejáveis",
@@ -366,9 +366,9 @@ def _tabela_da_configuracao(resultado):
             if config.tratamento_indesejavel
             else "não se aplica",
         ),
-        ("Unidades avaliadas", len(resultado.escores)),
+        ("Unidades avaliadas", len(resultado.indices)),
         ("Unidades na fronteira", resultado.quantas_eficientes()),
-        ("Como ler o escore", resultado.como_ler_o_escore()),
+        ("Como ler o índice de eficiência", resultado.como_ler_o_indice()),
     ]
 
     for numero, aviso in enumerate(resultado.avisos, start=1):
@@ -385,10 +385,10 @@ def resultado_em_excel(resultado):
     Uma aba por gaveta do contrato, mais a aba da configuração:
 
         configuracao   o que produziu estes números
-        escores        uma linha por DMU, da mais eficiente para a menos
+        indices        uma linha por DMU, da mais eficiente para a menos
         folgas         uma linha por DMU, uma coluna por variável
         alvos          uma linha por DMU, uma coluna por variável
-        benchmarks     uma linha por par (DMU, referência), com o peso
+        benchmarks     uma linha por par (DMU, referência), com o lambda
 
     A configuração vem primeiro de propósito: é a primeira aba que abre, e é a
     que responde "de onde saiu isto".
@@ -399,8 +399,8 @@ def resultado_em_excel(resultado):
         _tabela_da_configuracao(resultado).to_excel(
             escritor, sheet_name="configuracao", index=False
         )
-        resultado.escores_ordenados().to_excel(
-            escritor, sheet_name="escores", index=False
+        resultado.indices_ordenados().to_excel(
+            escritor, sheet_name="indices", index=False
         )
         for nome, tabela in (
             ("folgas", resultado.folgas),
@@ -415,7 +415,7 @@ def resultado_em_excel(resultado):
 
 def resultado_em_csv(resultado):
     """
-    Só os escores, em CSV, em bytes.
+    Só os índices de eficiência, em CSV, em bytes.
 
     CSV não tem abas, então aqui vai apenas a tabela principal. Espalhar as
     quatro gavetas em quatro arquivos seria pior de usar do que um Excel só, e
@@ -423,7 +423,7 @@ def resultado_em_csv(resultado):
 
     O utf-8-sig é o que faz o Excel abrir os acentos corretamente.
     """
-    return resultado.escores_ordenados().to_csv(index=False).encode("utf-8-sig")
+    return resultado.indices_ordenados().to_csv(index=False).encode("utf-8-sig")
 
 
 def nome_de_arquivo(resultado, extensao):

@@ -111,7 +111,7 @@ pessoa tratar as três do mesmo jeito: ou leva tudo a sério demais, ou ignora t
 | Caixa | Cor | Quer dizer | Exemplo |
 |---|---|---|---|
 | Verde | `good` | aconteceu, está certo | "Lido: 23 linhas, 7 colunas" |
-| Amarelo | `warm` | **impede** o cálculo, e é você que resolve | "Falta pelo menos um Insumo" |
+| Amarelo | `warm` | **impede** o cálculo, e é você que resolve | "Falta pelo menos um Input" |
 | Azul | `data-1` | **não impede**, mas muda como ler o resultado | "3 unidades para 4 variáveis" |
 | Vermelho | `warm-fundo` | a biblioteca recusou os dados | "Não consegui ler o arquivo" |
 
@@ -220,7 +220,7 @@ dele.
 CCR só com constantes. A tela reflete a teoria em vez de oferecer combinações que
 não existem.
 
-**Um número nunca aparece sozinho.** O escore vem sempre acompanhado do modelo que
+**Um número nunca aparece sozinho.** O índice de eficiência vem sempre acompanhado do modelo que
 o produziu, porque o mesmo número quer dizer coisas opostas em modelos diferentes.
 
 ---

@@ -68,7 +68,7 @@ def limpar_nomes_colunas(tabela):
 # ===========================================================================
 # Um "dataclass" é só um jeito enxuto de definir um pacote com gavetas de
 # nome fixo. Depois de criado, você acessa as gavetas com ponto, por exemplo:
-#     dados.insumos   ou   dados.nomes_dmus
+#     dados.inputs   ou   dados.nomes_dmus
 @dataclass
 class DadosDDF:
     """
@@ -77,8 +77,8 @@ class DadosDDF:
     Gavetas:
         nomes_dmus (lista):
             Os nomes/códigos das unidades avaliadas (ex.: A, B, C...).
-        insumos (tabela):
-            Só as colunas de insumos (recursos a economizar).
+        inputs (tabela):
+            Só as colunas de inputs (recursos a economizar).
         outputs_bons (tabela):
             Só as colunas de outputs desejáveis (produtos a aumentar).
         outputs_indesejaveis (tabela):
@@ -99,14 +99,14 @@ class DadosDDF:
             interface consegue mostrá-los a quem está usando.
     """
     nomes_dmus: List
-    insumos: pd.DataFrame
+    inputs: pd.DataFrame
     outputs_bons: pd.DataFrame
     outputs_indesejaveis: pd.DataFrame
     variaveis_transladadas: dict
     avisos: List[str] = field(default_factory=list)
 
 
-def classificar_variaveis(tabela, coluna_id, insumos,
+def classificar_variaveis(tabela, coluna_id, inputs,
                           outputs_bons, outputs_indesejaveis):
     """
     Confere e organiza as colunas da tabela por papel, devolvendo um pacote.
@@ -124,15 +124,15 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         coluna_id (texto):
             O nome da coluna que identifica cada unidade.
             Ex.: "Produtor (código)- DMUs"
-        insumos (lista de textos):
-            Nomes das colunas de insumos. Ex.: ["Fertilizantes (kg)", "Pesticidas (kg)"]
+        inputs (lista de textos):
+            Nomes das colunas de inputs. Ex.: ["Fertilizantes (kg)", "Pesticidas (kg)"]
         outputs_bons (lista de textos):
             Nomes das colunas de produtos desejáveis. Ex.: ["Produção", "Vendas"]
         outputs_indesejaveis (lista de textos):
             Nomes das colunas de emissões/pressões. Ex.: ["Emissões"]
 
     O que devolve:
-        Um pacote DadosDDF, com as gavetas: nomes_dmus, insumos,
+        Um pacote DadosDDF, com as gavetas: nomes_dmus, inputs,
         outputs_bons e outputs_indesejaveis.
 
     Avisos (NÃO interrompem; apenas alertam):
@@ -141,7 +141,7 @@ def classificar_variaveis(tabela, coluna_id, insumos,
           informa qual variável, e lembra que ela sai do vetor direcional e
           que o cálculo passa a exigir VRS;
         - se houver poucas unidades para o número de variáveis
-          (regra prática de DEA: nº de DMUs >= 3 x (insumos + outputs)).
+          (regra prática de DEA: nº de DMUs >= 3 x (inputs + outputs)).
         Zeros NÃO geram aviso (são aceitáveis nesta formulação).
 
     Erros (INTERROMPEM, com mensagem amigável):
@@ -153,17 +153,17 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         dados = classificar_variaveis(
             tabela,
             coluna_id="Produtor (código)- DMUs",
-            insumos=["Fertilizantes (kg)", "Pesticidas (kg)"],
+            inputs=["Fertilizantes (kg)", "Pesticidas (kg)"],
             outputs_bons=["Produção", "Vendas"],
             outputs_indesejaveis=["Emissões"],
         )
-        dados.insumos        # tabela só com os insumos
+        dados.inputs        # tabela só com os inputs
         dados.nomes_dmus     # ['A', 'B', 'C', ...]
     """
 
     # --- Passo 1: conferir se TODAS as colunas citadas existem --------------
     # Juntamos todos os nomes que o usuário citou (id + os três papéis)...
-    todas_citadas = [coluna_id] + list(insumos) + list(outputs_bons) + list(outputs_indesejaveis)
+    todas_citadas = [coluna_id] + list(inputs) + list(outputs_bons) + list(outputs_indesejaveis)
     colunas_reais = list(tabela.columns)
 
     # ...e vemos se alguma não está na tabela.
@@ -188,12 +188,12 @@ def classificar_variaveis(tabela, coluna_id, insumos,
         raise ValueError(
             f"Estas colunas foram usadas em mais de um papel ao mesmo tempo: "
             f"{sorted(repetidas)}.\n"
-            f"Cada coluna deve ter um único papel (id, insumo, output bom "
+            f"Cada coluna deve ter um único papel (id, input, output bom "
             f"ou output indesejável)."
         )
 
     # --- Passo 3: conferir se as colunas numéricas têm mesmo números --------
-    colunas_numericas = list(insumos) + list(outputs_bons) + list(outputs_indesejaveis)
+    colunas_numericas = list(inputs) + list(outputs_bons) + list(outputs_indesejaveis)
     nao_numericas = []
     for nome in colunas_numericas:
         # pd.to_numeric com errors="coerce" troca por "vazio" o que não for
@@ -246,7 +246,7 @@ def classificar_variaveis(tabela, coluna_id, insumos,
 
     # --- Passo 5 (AVISO): poucas unidades para tantas variáveis -------------
     n_dmus = len(tabela)
-    n_variaveis = len(insumos) + len(outputs_bons) + len(outputs_indesejaveis)
+    n_variaveis = len(inputs) + len(outputs_bons) + len(outputs_indesejaveis)
     minimo_recomendado = 3 * n_variaveis
     if n_dmus < minimo_recomendado:
         avisos.append(
@@ -268,7 +268,7 @@ def classificar_variaveis(tabela, coluna_id, insumos,
     # --- Passo 6: montar e devolver o pacote organizado ---------------------
     pacote = DadosDDF(
         nomes_dmus=list(tabela[coluna_id]),
-        insumos=tabela[list(insumos)].copy(),
+        inputs=tabela[list(inputs)].copy(),
         outputs_bons=tabela[list(outputs_bons)].copy(),
         outputs_indesejaveis=tabela[list(outputs_indesejaveis)].copy(),
         variaveis_transladadas=variaveis_transladadas,

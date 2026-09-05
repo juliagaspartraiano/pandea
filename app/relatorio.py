@@ -32,7 +32,7 @@ ITENS = [
     ("Configuração do cálculo", True,
      "modelo, tipo de retorno, orientação, tratamento do output indesejável e "
      "a classificação de cada coluna"),
-    ("Tabela completa de escores", True, ""),
+    ("Tabela completa de índices de eficiência", True, ""),
     ("Gráfico de distância até a fronteira", True, ""),
     ("Folgas, alvos e benchmarks por DMU", True, ""),
     ("Tabela de dados de entrada, como foi lida", False, ""),
@@ -44,7 +44,7 @@ SECOES = [
     ("Configuração", "Como o cálculo foi feito, em uma lista de campos.", 3),
     ("Resumo", "Quantas DMUs, quantas na fronteira.", 2),
     ("Leitura dos resultados", "O texto escrito por quem analisou.", 3),
-    ("Escores", "A tabela completa.", 4),
+    ("Índices de eficiência", "A tabela completa.", 4),
     ("Validação", "Contra o que o modelo usado foi conferido, e com que tolerância.", 2),
 ]
 

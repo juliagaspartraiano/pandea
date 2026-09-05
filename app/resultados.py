@@ -11,17 +11,17 @@ Quatro blocos:
 
     Resumo    quantas unidades, quantas na fronteira
     Gráfico   a distância de cada uma até a fronteira
-    Tabela    os escores, da melhor para a pior
+    Tabela    os índices de eficiência, da melhor para a pior
     Detalhe   uma DMU por vez: folgas, alvos e benchmarks
     Baixar    o resultado inteiro, para levar embora
 
 Duas regras atravessam a página inteira, e as duas vêm de decisões tomadas, e
 não de gosto:
 
-**Número nenhum aparece sem dizer de onde veio.** O escore não significa a
-mesma coisa nos três modelos (na DDF zero é eficiente, nos radiais é 1), então
-o modelo fica visível ao lado e a frase que explica a escala vem junto. É a
-decisão de 24/08/2026.
+**Número nenhum aparece sem dizer de onde veio.** O índice de eficiência
+não significa a mesma coisa nos três modelos (na DDF zero é eficiente, nos
+radiais é 1), então o modelo fica visível ao lado e a frase que explica a
+escala vem junto. É a decisão de 24/08/2026.
 
 **Enquanto não houver cálculo, a página fica vazia.** Sem número de exemplo,
 sem valor ilustrativo. O mockup podia mostrar valores inventados, porque
@@ -51,8 +51,8 @@ def _papel_de_cada_variavel(config):
     é coisa que sobra ou que falta.
     """
     papeis = {}
-    for nome in config.insumos:
-        papeis[nome] = "insumo"
+    for nome in config.inputs:
+        papeis[nome] = "input"
     for nome in config.outputs_bons:
         papeis[nome] = "output desejável"
     for nome in config.outputs_indesejaveis:
@@ -61,24 +61,28 @@ def _papel_de_cada_variavel(config):
 
 
 def _bloco_resumo(resultado):
-    """Os números de cabeçalho, e como ler o escore deste modelo."""
+    """Os números de cabeçalho, e como ler o índice deste modelo."""
     resumo = resultado.resumo()
 
     st.subheader("Resumo")
     st.caption(resumo["configuracao"])
 
-    escores = resultado.escores
-    fora = escores.loc[~escores["eficiente"], "escore"].dropna()
+    indices = resultado.indices
+    fora = indices.loc[~indices["eficiente"], "indice_eficiencia"].dropna()
 
+    # O rótulo do terceiro número traz o β porque na DDF o índice é o próprio
+    # beta. Nos radiais não vai ser: cada modelo ganha o nome do seu índice
+    # quando o BCC e o CCR chegarem, e é aqui que a troca acontece. Combinado
+    # com a orientadora em 04/09/2026.
     primeira, segunda, terceira = st.columns(3)
     primeira.metric("Unidades avaliadas", resumo["dmus"])
     segunda.metric("Na fronteira", resumo["eficientes"])
     terceira.metric(
-        "Distância média das demais",
+        "Beta (β) médio das demais",
         f"{fora.mean():.3f}" if len(fora) else "não se aplica",
     )
 
-    st.info(resumo["leitura_do_escore"], icon="ℹ️")
+    st.info(resumo["leitura_do_indice"], icon="ℹ️")
 
     # Os avisos que vieram do cálculo. Chegam aqui, e não só no terminal,
     # porque numa tela o que foi impresso no terminal não existe.
@@ -101,16 +105,16 @@ def _bloco_grafico(resultado):
     branca, para o notebook, e a tela tem modo claro e modo escuro.
 
     Esta figura é da DDF, e fala em beta. Quando os modelos radiais chegarem,
-    ela precisa de uma versão com o eixo cortado, porque escore radial se
-    amontoa perto de 1 e uma barra desde o zero achataria as diferenças. Para o
-    beta, a barra desde o zero é a leitura certa.
+    ela precisa de uma versão com o eixo cortado, porque índice de eficiência
+    radial se amontoa perto de 1 e uma barra desde o zero achataria as
+    diferenças. Para o beta, a barra desde o zero é a leitura certa.
     """
     st.subheader("Distância até a fronteira")
 
     grafico = pd.DataFrame({
-        "DMU": resultado.escores[resultado.configuracao.coluna_id],
-        "beta": resultado.escores["escore"],
-        "situacao": resultado.escores["situacao"],
+        "DMU": resultado.indices[resultado.configuracao.coluna_id],
+        "beta": resultado.indices["indice_eficiencia"],
+        "situacao": resultado.indices["situacao"],
     })
 
     figura = plotar_betas(
@@ -125,8 +129,8 @@ def _bloco_grafico(resultado):
 
 
 def _bloco_tabela(resultado):
-    """Os escores, da unidade mais eficiente para a menos."""
-    st.subheader("Escores")
+    """Os índices de eficiência, da unidade mais eficiente para a menos."""
+    st.subheader("Índices de eficiência")
     st.caption(
         "Da mais eficiente para a menos. Quem ordena é a biblioteca, porque a "
         "ponta boa da escala muda com o modelo."
@@ -140,37 +144,39 @@ def _bloco_tabela(resultado):
     #
     # A coluna "eficiente" continua no resultado e no arquivo baixado, onde ela
     # serve: em planilha, um sim ou não é mais fácil de filtrar do que texto.
-    tabela = resultado.escores_ordenados().drop(columns=["eficiente"])
+    tabela = resultado.indices_ordenados().drop(columns=["eficiente"])
 
     st.dataframe(
         tabela,
         width="stretch",
         hide_index=True,
         column_config={
-            "escore": st.column_config.NumberColumn("escore", format="%.4f"),
+            "indice_eficiencia": st.column_config.NumberColumn(
+                "índice de eficiência", format="%.4f"
+            ),
             "situacao": st.column_config.TextColumn("situação"),
         },
     )
 
 
-def _ponto_do_escore(alvo, folga, papel):
+def _ponto_do_indice(alvo, folga, papel):
     """
-    Onde o escore sozinho levaria a variável, sem a folga.
+    Onde o índice de eficiência sozinho levaria a variável, sem a folga.
 
     O alvo é a mistura das referências, e ele já vem com a folga embutida:
-    é o ponto do escore mais (ou menos) o que sobrou. Desfazer essa soma é
-    o que permite mostrar as duas coisas separadas sem recalcular nada.
+    é o ponto do índice mais (ou menos) o que sobrou. Desfazer essa soma é o
+    que permite mostrar as duas coisas separadas sem recalcular nada.
 
     O sinal muda com o papel, e vem direto de como a restrição foi escrita:
-    no output desejável a mistura fica ACIMA do ponto do escore, então o
-    ponto é alvo menos folga. No output indesejável e no insumo a mistura
-    fica ABAIXO, então é alvo mais folga. No insumo isso devolve o próprio
-    valor observado, que é o certo: o vetor direcional não pede redução de
-    insumo, e tudo o que aparece ali é folga.
+    no output desejável a mistura fica ACIMA do ponto do índice de eficiência,
+    então o ponto é alvo menos folga. No output indesejável e no input a
+    mistura fica ABAIXO, então é alvo mais folga. No input isso devolve o
+    próprio valor observado, que é o certo: o vetor direcional não pede redução
+    de input, e tudo o que aparece ali é folga.
 
-    Isso não quer dizer que o insumo esteja fora do modelo. Ele está na
+    Isso não quer dizer que o input esteja fora do modelo. Ele está na
     restrição, limitando quem pode servir de referência, e é por isso que
-    mexer num insumo de folga zero muda o beta. O que ele não é, nesta
+    mexer num input de folga zero muda o beta. O que ele não é, nesta
     orientação, é meta de melhoria.
     """
     if papel == "output desejável":
@@ -178,15 +184,15 @@ def _ponto_do_escore(alvo, folga, papel):
     return alvo + folga
 
 
-def _tabela_do_escore(variaveis, papeis, observados, projetado):
-    """O movimento que vem do escore. Só os outputs se movem aqui."""
-    st.markdown("**O que o escore diz**")
+def _tabela_dos_alvos(variaveis, papeis, observados, projetado):
+    """O movimento que vem do índice. Só os outputs se movem aqui."""
+    st.markdown("**Alvos**")
 
-    linhas = [n for n in variaveis if papeis[n] != "insumo"]
+    linhas = [n for n in variaveis if papeis[n] != "input"]
     dados = {
         "variável": linhas,
         "papel": [papeis[n] for n in linhas],
-        "com o escore": [projetado[n] for n in linhas],
+        "com o índice de eficiência": [projetado[n] for n in linhas],
     }
     if observados is not None:
         dados["observado"] = [observados[n] for n in linhas]
@@ -194,28 +200,21 @@ def _tabela_do_escore(variaveis, papeis, observados, projetado):
             "variável": dados["variável"],
             "papel": dados["papel"],
             "observado": dados["observado"],
-            "com o escore": dados["com o escore"],
+            "com o índice de eficiência": dados["com o índice de eficiência"],
         }
 
     st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
-    st.caption(
-        "O escore move os dois outputs ao mesmo tempo e na mesma proporção: "
-        "produzir mais do desejável e menos do indesejável. Os insumos entram "
-        "como limite, e não como meta: a comparação não pode usar mais insumo "
-        "do que esta unidade já usa, mas o movimento que o escore mede é só o "
-        "dos outputs."
-    )
 
 
 def _tabela_das_folgas(variaveis, papeis, observados, alvo, folga):
-    """O que sobra depois do movimento do escore, variável por variável."""
-    st.markdown("**O que sobra, além do escore**")
+    """O que sobra depois do movimento do índice, variável por variável."""
+    st.markdown("**Folgas**")
 
     com_folga = [n for n in variaveis if abs(folga[n]) > 0]
 
     if not com_folga:
         st.caption(
-            "Nenhuma folga: nesta unidade o escore conta a história inteira, "
+            "Nenhuma folga: nesta unidade o índice conta a história inteira, "
             "e não há sobra em variável nenhuma."
         )
         return
@@ -236,14 +235,6 @@ def _tabela_das_folgas(variaveis, papeis, observados, alvo, folga):
         }
 
     st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
-    st.caption(
-        "Isto não está no escore, e não é condição para alcançá-lo. As "
-        "unidades de referência chegam ao mesmo resultado usando esta "
-        "quantidade, então a sobra é potencial de melhora medido contra elas, "
-        "e não um veredito sobre esta unidade: condições que a planilha não "
-        "registra podem explicar parte da diferença. Os dois quadros se "
-        "somam, e não se condicionam."
-    )
 
 
 def _bloco_detalhe(resultado, tabela_de_dados):
@@ -252,13 +243,13 @@ def _bloco_detalhe(resultado, tabela_de_dados):
 
     config = resultado.configuracao
     coluna_id = config.coluna_id
-    unidades = list(resultado.escores_ordenados()[coluna_id])
+    unidades = list(resultado.indices_ordenados()[coluna_id])
 
     escolhida = st.selectbox(
         "Unidade", options=unidades, key="dmu_em_detalhe"
     )
 
-    linha = resultado.escores.loc[resultado.escores[coluna_id] == escolhida].iloc[0]
+    linha = resultado.indices.loc[resultado.indices[coluna_id] == escolhida].iloc[0]
 
     esquerda, direita = st.columns([2, 1], gap="medium")
 
@@ -279,17 +270,17 @@ def _bloco_detalhe(resultado, tabela_de_dados):
         valor_alvo = {n: float(alvos[n].iloc[0]) for n in variaveis}
         valor_folga = {n: float(folgas[n].iloc[0]) for n in variaveis}
         projetado = {
-            n: _ponto_do_escore(valor_alvo[n], valor_folga[n], papeis[n])
+            n: _ponto_do_indice(valor_alvo[n], valor_folga[n], papeis[n])
             for n in variaveis
         }
 
         # As duas tabelas abaixo mostram a mesma unidade, mas respondem a
         # perguntas diferentes, e por isso não podem ficar na mesma tabela.
         #
-        # A primeira é o que o ESCORE diz: o beta move os dois outputs ao
-        # mesmo tempo, e não pede nada dos insumos. A segunda é o que a FOLGA
+        # A primeira é o que o ÍNDICE diz: o beta move os dois outputs ao
+        # mesmo tempo, e não pede nada dos inputs. A segunda é o que a FOLGA
         # diz: o que ainda sobra depois desse movimento, e que não está no
-        # escore.
+        # índice.
         #
         # Juntas numa tabela só, as duas viram uma frase condicional que o
         # modelo não afirma. Quem lê "parada: 6,62 -> 1,07" na mesma linha do
@@ -297,7 +288,7 @@ def _bloco_detalhe(resultado, tabela_de_dados):
         # não precisa: são dois achados que se somam, não um que depende do
         # outro. Conferido na base de navios: mexer numa variável que tem
         # folga não muda o beta nem o alvo dos outputs.
-        _tabela_do_escore(variaveis, papeis, observados, projetado)
+        _tabela_dos_alvos(variaveis, papeis, observados, projetado)
         _tabela_das_folgas(variaveis, papeis, observados, valor_alvo, valor_folga)
 
     with direita:
@@ -313,21 +304,20 @@ def _bloco_detalhe(resultado, tabela_de_dados):
             )
         else:
             st.dataframe(
-                pares[["referencia", "peso"]],
+                pares[["referencia", "lambda"]],
                 width="stretch",
                 hide_index=True,
                 column_config={
-                    "peso": st.column_config.NumberColumn("peso", format="%.4f"),
+                    "lambda": st.column_config.NumberColumn(
+                        "Lambda (λ)", format="%.4f"
+                    ),
                 },
             )
-            st.caption(
-                "As unidades que formam a referência desta, e o peso de cada "
-                "uma na mistura."
-            )
 
+        valor = linha["indice_eficiencia"]
         st.metric(
-            "Escore",
-            "não resolvido" if pd.isna(linha["escore"]) else f"{linha['escore']:.4f}",
+            "Índice de eficiência",
+            "não resolvido" if pd.isna(valor) else f"{valor:.4f}",
         )
         st.caption(linha["situacao"])
 
@@ -354,8 +344,8 @@ def _bloco_baixar(resultado):
         width="stretch",
     )
     esquerda.caption(
-        "Cinco abas: a configuração que gerou os números, os escores, as "
-        "folgas, os alvos e os benchmarks."
+        "Cinco abas: a configuração que gerou os números, os índices de "
+        "eficiência, as folgas, os alvos e os benchmarks."
     )
 
     direita.download_button(
@@ -366,8 +356,8 @@ def _bloco_baixar(resultado):
         width="stretch",
     )
     direita.caption(
-        "Só os escores. CSV não tem abas, e quatro arquivos soltos seriam "
-        "piores de usar do que um Excel só."
+        "Só os índices de eficiência. CSV não tem abas, e quatro arquivos "
+        "soltos seriam piores de usar do que um Excel só."
     )
 
     st.caption(
@@ -420,6 +410,6 @@ def pagina_resultados():
     st.divider()
     estilo.cartao_adiante(
         "<b>Comparar os três modelos lado a lado.</b> A mesma base rodada em "
-        "DDF, BCC e CCR, com os escores numa tabela só. Fora do escopo deste "
-        "semestre, previsto para a aplicação da etapa 6."
+        "DDF, BCC e CCR, com os índices de eficiência numa tabela só. Fora do "
+        "escopo deste semestre, previsto para a aplicação da etapa 6."
     )

@@ -10,7 +10,7 @@ falta.
 Há duas camadas de conferência, e a diferença entre elas importa.
 
 A PRIMEIRA é estrutural e mora aqui: existe identificador? existe só um?
-existe insumo? existe output desejável? as colunas marcadas como variável têm
+existe input? existe output desejável? as colunas marcadas como variável têm
 mesmo números? São perguntas sobre o que o usuário marcou na tela, e a
 resposta precisa ser dada na hora, apontando a coluna e dizendo o que fazer.
 
@@ -30,6 +30,7 @@ import pandas as pd
 import streamlit as st
 
 from pandea.contrato import (
+    MINIMO_DE_VARIAVEIS,
     MODELOS,
     MODELOS_IMPLEMENTADOS,
     NOME_DA_ORIENTACAO,
@@ -46,7 +47,7 @@ from app.classificar import PAPEIS, _e_numerica
 
 # Os papéis que descrevem uma variável do modelo, isto é, uma coluna que
 # entra na conta e por isso precisa conter números.
-PAPEIS_DE_VARIAVEL = ("insumo", "desejavel", "indesejavel")
+PAPEIS_DE_VARIAVEL = ("input", "desejavel", "indesejavel")
 
 
 # Em que quinzena do cronograma chega cada modelo que ainda falta. É informação
@@ -77,8 +78,9 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
     pendencias = []
 
     identificadores = _colunas_com(classificacao, "id")
-    insumos = _colunas_com(classificacao, "insumo")
+    inputs = _colunas_com(classificacao, "input")
     desejaveis = _colunas_com(classificacao, "desejavel")
+    indesejaveis = _colunas_com(classificacao, "indesejavel")
 
     # --- O identificador da DMU --------------------------------------------
     if len(identificadores) == 0:
@@ -111,10 +113,10 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
             )
 
     # --- As peças do problema ----------------------------------------------
-    if not insumos:
+    if not inputs:
         pendencias.append(
-            "Falta pelo menos um **Insumo**. Insumo é o que a unidade consome "
-            "e se quer economizar (custo, tempo, energia). Sem insumo não há "
+            "Falta pelo menos um **Input**. Input é o que a unidade consome "
+            "e se quer economizar (custo, tempo, energia). Sem input não há "
             "o que economizar, e não existe problema de DEA a montar."
         )
     if not desejaveis:
@@ -122,6 +124,22 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
             "Falta pelo menos um **Output desejável**. Output desejável é o "
             "que a unidade entrega e se quer aumentar (produção, vendas). Sem "
             "ele não há o que aumentar, e não existe problema de DEA a montar."
+        )
+
+    # --- Variáveis suficientes? --------------------------------------------
+    # Um input e um output desejável bastam para montar a programação linear,
+    # e mesmo assim não bastam: com duas variáveis a fronteira engole quase
+    # toda a amostra e o resultado para de comparar. O mínimo é da biblioteca,
+    # e não desta tela, para que o notebook recuse o mesmo que a tela recusa.
+    # Orientação da professora em 04/09/2026.
+    n_variaveis = len(inputs) + len(desejaveis) + len(indesejaveis)
+    if inputs and desejaveis and n_variaveis < MINIMO_DE_VARIAVEIS:
+        pendencias.append(
+            f"O modelo precisa de pelo menos **{MINIMO_DE_VARIAVEIS} "
+            f"variáveis**, e há {n_variaveis}. Com duas variáveis quase toda "
+            f"unidade sai eficiente, e a comparação deixa de distinguir. "
+            f"Marque mais uma coluna como Input, Output desejável ou Output "
+            f"indesejável."
         )
 
     # --- Há linhas inteiramente vazias? ------------------------------------
@@ -201,12 +219,12 @@ def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
 
     A orientação vem escolhida de cima, mesmo tendo hoje um valor só: a DDF
     melhora outputs desejáveis e indesejáveis ao mesmo tempo, e a dela é sempre
-    a simultânea. Quando os modelos radiais entrarem, eles pedem insumos ou
+    a simultânea. Quando os modelos radiais entrarem, eles pedem inputs ou
     outputs, e o caminho já estará aberto.
     """
     return ConfiguracaoDEA(
         coluna_id=_colunas_com(classificacao, "id")[0],
-        insumos=_colunas_com(classificacao, "insumo"),
+        inputs=_colunas_com(classificacao, "input"),
         outputs_bons=_colunas_com(classificacao, "desejavel"),
         outputs_indesejaveis=_colunas_com(classificacao, "indesejavel"),
         modelo=modelo,
@@ -226,7 +244,7 @@ def _perguntar_ao_motor(tabela: pd.DataFrame, config: ConfiguracaoDEA):
         dados = classificar_variaveis(
             tabela,
             coluna_id=config.coluna_id,
-            insumos=config.insumos,
+            inputs=config.inputs,
             outputs_bons=config.outputs_bons,
             outputs_indesejaveis=config.outputs_indesejaveis,
         )
@@ -375,7 +393,7 @@ def _parametros(modelo: str, classificacao: dict):
             disabled=(len(orientacoes) == 1 or not disponivel),
         )
         st.caption(
-            "A DDF ajusta insumos e outputs ao mesmo tempo."
+            "A DDF ajusta inputs e outputs ao mesmo tempo."
             if modelo == "ddf"
             else "O que a unidade ajusta para chegar à fronteira."
         )
@@ -506,7 +524,7 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
         )
         st.markdown(
             f"- **Identificador da DMU:** `{config.coluna_id}`\n"
-            f"- **Insumos:** {', '.join(f'`{c}`' for c in config.insumos)}\n"
+            f"- **Inputs:** {', '.join(f'`{c}`' for c in config.inputs)}\n"
             f"- **Outputs desejáveis:** "
             f"{', '.join(f'`{c}`' for c in config.outputs_bons)}\n"
             f"- **Outputs indesejáveis:** "

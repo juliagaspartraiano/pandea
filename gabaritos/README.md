@@ -37,7 +37,7 @@ tabela = limpar_nomes_colunas(ler_dados("data/DMUs_Inputs_Outputs.xlsx"))
 dados = classificar_variaveis(
     tabela,
     coluna_id="DMU",
-    insumos=["Custos operacionais ($)", "Tempo de parada (dias)"],
+    inputs=["Custos operacionais ($)", "Tempo de parada (dias)"],
     outputs_bons=["Quantidade de barris produzidos"],
     outputs_indesejaveis=["Quantidade de gás queimado (mmscf)"],
 )

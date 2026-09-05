@@ -60,7 +60,7 @@ Use estes termos de forma consistente. Explique-os ao usuário sempre que útil.
 | Termo | Significado em linguagem simples |
 |---|---|
 | **DMU** (Decision Making Unit) | Cada "unidade" sendo avaliada (ex.: uma fábrica, um porto, uma linha de produção). |
-| **Inputs (insumos)** | O que a unidade consome para produzir (ex.: mão de obra, energia, capital). |
+| **Inputs** | O que a unidade consome para produzir (ex.: mão de obra, energia, capital). |
 | **Outputs (produtos)** | O que a unidade entrega (ex.: peças produzidas, toneladas movimentadas). |
 | **Outputs indesejáveis** | Saídas ruins que se quer reduzir (ex.: refugo, poluição, produtos defeituosos). A DDF trata bem este caso. |
 | **Fronteira de eficiência** | A "régua" formada pelas melhores unidades; quem está na fronteira é eficiente. |
@@ -219,15 +219,15 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | Tema | Decisão | Observação |
 |---|---|---|
 | **Definição de DDF** | Directional Distance Function (eco-eficiência) | Conforme slides da Profa. Lidia / artigo Picazo-Tadeo et al. (2012). |
-| **Abrangência do modelo** | **Caso GERAL** | Aceita insumos + outputs desejáveis + outputs indesejáveis em qualquer combinação. O modelo dos slides (só valor agregado + pressões) vira um caso particular. |
-| **Retornos de escala** | **Configurável: CRS ⇄ VRS** | Parâmetro `retornos` na função de cálculo. VRS acrescenta a restrição de que os pesos somam 1. |
+| **Abrangência do modelo** | **Caso GERAL** | Aceita inputs + outputs desejáveis + outputs indesejáveis em qualquer combinação. O modelo dos slides (só valor agregado + pressões) vira um caso particular. |
+| **Retornos de escala** | **Configurável: CRS ⇄ VRS** | Parâmetro `retornos` na função de cálculo. VRS acrescenta a restrição de que os lambdas somam 1. |
 | **Vetor `g`** | **Configurável** | Modos previstos: própria DMU (β em %), vetor de uns (β em unidades), média, ou customizado. (Implementado até agora: o equivalente à própria DMU, embutido na formulação dos slides.) |
 | **Orientação inicial** | **Orientação C** (slides) | Melhorar outputs desejáveis (aumentar) E indesejáveis (reduzir) ao mesmo tempo. Outras orientações (A, B, etc.) ficam para depois, reaproveitando a mesma estrutura. |
-| **Tratamento dos insumos** | **Opção (ii): caso geral COM restrição de insumos** | A unidade-modelo não pode gastar mais insumo que a avaliada: `Σ zₖ·xₖ ≤ x_o`. (Os slides, na orientação C, não trazem insumos; aqui incluímos porque os dados reais os têm.) |
+| **Tratamento dos inputs** | **Opção (ii): caso geral COM restrição de inputs** | A unidade-modelo não pode gastar mais input que a avaliada: `Σ zₖ·xₖ ≤ x_o`. (Os slides, na orientação C, não trazem inputs; aqui incluímos porque os dados reais os têm.) |
 | **Disponibilidade dos indesejáveis** | **Forte** (para começar) | A "fraca" (*weak disposability*) entra depois como opção, sem retrabalho — é a troca de uma desigualdade por igualdade no PL. |
 | **Solver** | **PuLP** | Escolhido sobre scipy pela legibilidade e rastreabilidade contra as fórmulas. |
-| **Identificação das colunas** | **Configuração explícita** | O usuário lista quais colunas são id/insumo/output bom/indesejável, em vez de o sistema adivinhar por prefixo no nome. |
-| **Formato de saída da preparação** | **Pacote único organizado** (`DadosDDF`) | "Gavetas" etiquetadas: `nomes_dmus`, `insumos`, `outputs_bons`, `outputs_indesejaveis`. |
+| **Identificação das colunas** | **Configuração explícita** | O usuário lista quais colunas são id/input/output bom/indesejável, em vez de o sistema adivinhar por prefixo no nome. |
+| **Formato de saída da preparação** | **Pacote único organizado** (`DadosDDF`) | "Gavetas" etiquetadas: `nomes_dmus`, `inputs`, `outputs_bons`, `outputs_indesejaveis`. |
 | **Estrutura de pastas** | Usuário cria depois | Arquivos `.py` entregues soltos, com o destino indicado no cabeçalho. |
 | **Gráfico de barras (β)** | **Ordenado, com foco nas "piores N"** | Barras da mais ineficiente para a menos; parâmetro `piores_n` para focar em bases grandes. Cores: verde = eficiente, laranja = ineficiente. |
 | **β no rótulo do gráfico** | **Porcentagem** | Ex.: 0,70 → "70%". Válido nesta orientação (g proporcional à própria DMU). Quando entrarem outros modos de g, essa leitura precisará ser revista. |
@@ -239,7 +239,7 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 ## 14. O que já foi construído e testado
 
 Todas as funções abaixo foram testadas com a planilha real `Dados_DDF_primeiro_teste.xlsx`
-(12 produtores A–L; insumos: Fertilizantes, Pesticidas; outputs bons: Produção, Vendas;
+(12 produtores A–L; inputs: Fertilizantes, Pesticidas; outputs bons: Produção, Vendas;
 output indesejável: Emissões).
 
 > ⚠️ **HISTÓRICO (01/08/2026):** essa planilha agrícola **não está mais no repositório**
@@ -259,10 +259,10 @@ output indesejável: Emissões).
 **`utils.py`**
 - `limpar_nomes_colunas(tabela)` — remove espaços sobrando dos nomes de coluna,
   inclusive o espaço "invisível" `\xa0` (encontrado em "Produção" na planilha real).
-- `DadosDDF` (dataclass) — o "pacote" com gavetas `nomes_dmus`, `insumos`,
+- `DadosDDF` (dataclass) — o "pacote" com gavetas `nomes_dmus`, `inputs`,
   `outputs_bons`, `outputs_indesejaveis` e `variaveis_transladadas` (dict: variável → constante
   somada; vazio se não houve translação).
-- `classificar_variaveis(tabela, coluna_id, insumos, outputs_bons, outputs_indesejaveis)`
+- `classificar_variaveis(tabela, coluna_id, inputs, outputs_bons, outputs_indesejaveis)`
   — confere e organiza as colunas por papel. ERROS (interrompem): coluna citada que não
   existe; coluna em papel duplo; coluna numérica com texto. TRATAMENTO de **negativos**:
   aplica TRANSLAÇÃO (soma \|mínimo\|+1 à variável, registra em `variaveis_transladadas`, avisa).
@@ -270,7 +270,7 @@ output indesejável: Emissões).
 
 **`core.py`**
 - `calcular_ddf(dados, retornos="VRS")` — calcula o β de cada DMU pela DDF, orientação C,
-  caso geral com insumos, usando PuLP. Devolve tabela: `DMU | beta | situacao`.
+  caso geral com inputs, usando PuLP. Devolve tabela: `DMU | beta | situacao`.
   Resolve um problema de PL por unidade. Trata também o caso de solução não-ótima.
   TRANSLAÇÃO: se `dados.variaveis_transladadas` não estiver vazio, força VRS (avisa se o
   usuário pediu CRS) e remove as variáveis transladadas do vetor direcional — o fator (1±β)
@@ -308,7 +308,7 @@ ler_dados → limpar_nomes_colunas → classificar_variaveis → calcular_ddf �
 > Servem só como registro do primeiro cálculo. Os valores de referência **vigentes**
 > estão na Seção 23.
 
-Primeiro cálculo registrado (orientação C, com insumos), para comparação futura:
+Primeiro cálculo registrado (orientação C, com inputs), para comparação futura:
 
 - **VRS** — eficientes (β=0): A, B, C, E, G, J, L. Ineficientes: D (0,36), F (0,54),
   H (0,25), I (0,70), K (0,02).
@@ -452,8 +452,8 @@ operação de navios:
 | `Navio` | identificação do navio (só em `DMUs_Inputs_Outputs.xlsx`) |
 | `Ano` | ano da observação (idem) |
 | `DMU` | rótulo da unidade avaliada (A–W) |
-| `Custos operacionais ($)` | insumo |
-| `Tempo de parada (dias)` | insumo |
+| `Custos operacionais ($)` | input |
+| `Tempo de parada (dias)` | input |
 | `Quantidade de gás queimado (mmscf)` | output **indesejável** |
 | `Quantidade de barris produzidos` | output **desejável** |
 
@@ -477,7 +477,7 @@ operação de navios:
 
 ## 23. Resultados de referência — dados reais (PROVISÓRIO)
 
-Orientação C, caso geral com insumos, sem translação (não há negativos nos dados).
+Orientação C, caso geral com inputs, sem translação (não há negativos nos dados).
 Gerados em 01/08/2026 no ambiente da Seção 21.
 
 > ⚠️ **PROVISÓRIOS.** Dependem da classificação de colunas da Seção 22, que foi inferida

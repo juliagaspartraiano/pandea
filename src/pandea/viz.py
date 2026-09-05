@@ -173,7 +173,7 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
     # --- Passo 1: localizar as duas variáveis pedidas ----------------------
     # Juntamos todas as variáveis num só lugar para procurar os eixos.
     todas = pd.concat(
-        [dados.insumos, dados.outputs_bons, dados.outputs_indesejaveis],
+        [dados.inputs, dados.outputs_bons, dados.outputs_indesejaveis],
         axis=1,
     )
     nomes_dmus = list(dados.nomes_dmus)
