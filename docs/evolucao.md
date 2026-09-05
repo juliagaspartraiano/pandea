@@ -1,7 +1,5 @@
 # Evolução do PANDEA
 
-Da entrega mais recente para a mais antiga.
-
 ## O que já foi entregue
 
 ### 05/09/2026 · A DDF calcula pela tela
