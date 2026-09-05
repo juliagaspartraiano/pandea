@@ -9,7 +9,7 @@ Duas coisas já decididas e registradas, que valem para quando esta página for
 escrita de verdade:
 
 **O tratamento do output indesejável precisa aparecer aqui.** É a decisão da
-Profa. Lídia de 21/08/2026: o tratamento escolhido acompanha o resultado na
+Profa. Lidia de 21/08/2026: o tratamento escolhido acompanha o resultado na
 tela, na exportação e no relatório. É por isso que o `ResultadoDEA` carrega a
 configuração junto com os números, em vez de só os números.
 

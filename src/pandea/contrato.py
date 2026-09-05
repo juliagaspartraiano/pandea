@@ -35,7 +35,7 @@ As quatro foram desenhadas antes de existir quem as preenchesse, e a DDF passou
 a preencher todas. O BCC e o CCR entram sem que o formato mude: é justamente
 esse o ponto.
 
-Vocabulário (decisão da Profa. Lídia, 21/08/2026): o parâmetro que escolhe
+Vocabulário (decisão da Profa. Lidia, 21/08/2026): o parâmetro que escolhe
 entre CRS e VRS chama-se TIPO DE RETORNO. A palavra "fronteira" fica reservada
 ao seu sentido geométrico, o lugar das unidades eficientes.
 """
@@ -79,7 +79,7 @@ INDICE_MENOR_E_MELHOR = {"ddf": True, "bcc": False, "ccr": False}
 ORIENTACOES = ("inputs", "outputs", "simultanea")
 
 # Tratamentos possíveis para output indesejável nos modelos radiais.
-# Decisão da Profa. Lídia em 21/08/2026: são exatamente estes dois, nenhum
+# Decisão da Profa. Lidia em 21/08/2026: são exatamente estes dois, nenhum
 # marcado por padrão, cada um com o seu problema declarado ao lado na tela.
 # A inversa aditiva (-b + w) NÃO entra: depende da restrição de convexidade,
 # que o CCR não tem.
@@ -341,7 +341,7 @@ class ConfiguracaoDEA:
 
     def _conferir_tratamento_do_indesejavel(self):
         """
-        A regra decidida com a Profa. Lídia em 21/08/2026.
+        A regra decidida com a Profa. Lidia em 21/08/2026.
 
         A DDF trata o output indesejável dentro da própria formulação, então
         para ela não existe tratamento a escolher. Os modelos radiais não

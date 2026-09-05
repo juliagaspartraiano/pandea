@@ -4,7 +4,7 @@
 com o nome que ele tem e o trabalho que ele faz. Serve para que a tela de hoje e a
 tela daqui a três modelos continuem parecendo a mesma ferramenta.
 
-**De onde vem.** Do mockup apresentado e aprovado pela Profa. Lídia em 21/08/2026,
+**De onde vem.** Do mockup apresentado e aprovado pela Profa. Lidia em 21/08/2026,
 em `mockup/index.html` (na pasta acadêmica). O mockup é a fonte; este documento
 é a leitura dele; `.streamlit/config.toml` é a aplicação.
 

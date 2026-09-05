@@ -19,7 +19,7 @@ tela, não só no relatório.
 
 import streamlit as st
 
-from app import estilo, navegacao
+from app import estilo, navegacao, sobre
 from app.carregar import ARQUIVO_DE_EXEMPLO, guardar_exemplo
 
 
@@ -80,6 +80,21 @@ PASSOS = [
 # Os pedaços da página
 # ===========================================================================
 
+def _aviso():
+    """
+    A tarja de situação, acima de tudo o mais.
+
+    Diz o que já funciona antes de dizer o que falta. Um aviso que só nega,
+    do tipo "em desenvolvimento", faz quem chega duvidar também da parte
+    pronta, e a parte pronta aqui é o compromisso central da proposta: a DDF
+    reproduz o gabarito. O detalhe fica na página "Saiba mais", a um clique,
+    para a tela inicial não virar relatório de andamento.
+    """
+    st.warning(sobre.RESUMO_DA_SITUACAO, icon="🚧")
+    navegacao.link_para_sobre()
+    st.write("")
+
+
 def _abertura():
     """O nome, a expansão da sigla e a frase de abertura, com o quadro ao lado."""
     esquerda, direita = st.columns([1.35, 1], gap="large")
@@ -113,7 +128,7 @@ def _abertura():
             '<div class="txt"><b>Apoio CNPq</b>'
             "Programa de Iniciação Científica</div>"
             "</div>"
-            '<p class="pe">Orientação: Profa. Lídia Angulo Meza<br>'
+            '<p class="pe">Orientação: Profa. Lidia Ângulo Meza, D.Sc.<br>'
             "Aluna: Julia Gaspar Traiano</p>"
             "</div>",
             unsafe_allow_html=True,
@@ -265,6 +280,7 @@ def _manual():
 
 def pagina_inicio():
     """Monta a página inicial."""
+    _aviso()
     _abertura()
     st.divider()
     _convite()

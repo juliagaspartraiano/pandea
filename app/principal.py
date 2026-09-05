@@ -15,6 +15,10 @@ escondidas, porque quem abre a ferramenta precisa ver para onde ela vai.
     3 · Resultados        app/resultados.py   feito
     4 · Relatório         aqui, provisória    quinzena 6
 
+Fora dessa numeração, em seção própria da barra lateral, fica a página
+"Saiba mais" (`app/sobre.py`): o que é o projeto e como ele está andando.
+Ela não é passo de uso nenhum, e por isso não entra como página 5.
+
 Estado do trabalho: quinzena 1 fechada, e a quinzena 2 ligou a tela ao cálculo
 da DDF. O relatório entra na quinzena 6.
 """
@@ -29,6 +33,7 @@ from app.dados import pagina_dados
 from app.inicio import pagina_inicio
 from app.relatorio import pagina_relatorio
 from app.resultados import pagina_resultados
+from app.sobre import pagina_sobre
 
 
 # ===========================================================================
@@ -114,21 +119,36 @@ def montar_tela():
     navegacao.registrar_ida_para_dados(ir_para_dados)
     navegacao.registrar_ida_para_resultados(ir_para_resultados)
 
-    paginas = [
-        st.Page(
-            pagina_inicio,
-            title="Início",
-            icon=":material/home:",
-            default=True,
-            url_path="inicio",
-        ),
-        pagina_de_dados,
-        pagina_de_resultados,
-        st.Page(
-            pagina_relatorio, title="Relatório",
-            icon=":material/description:", url_path="relatorio",
-        ),
-    ]
+    pagina_de_sobre = st.Page(
+        pagina_sobre, title="Sobre o projeto",
+        icon=":material/info:", url_path="sobre",
+    )
+
+    # A página inicial precisa poder levar para lá a partir da tarja de aviso.
+    navegacao.registrar_pagina_sobre(pagina_de_sobre)
+
+    # A barra lateral sai em duas seções, e não numa lista corrida. As quatro
+    # primeiras páginas são os passos de uma análise, em ordem; "Saiba mais"
+    # não é passo nenhum. Numa lista só, ela apareceria como um quinto passo,
+    # e quem chegasse de fora leria o fluxo errado.
+    paginas = {
+        "A ferramenta": [
+            st.Page(
+                pagina_inicio,
+                title="Início",
+                icon=":material/home:",
+                default=True,
+                url_path="inicio",
+            ),
+            pagina_de_dados,
+            pagina_de_resultados,
+            st.Page(
+                pagina_relatorio, title="Relatório",
+                icon=":material/description:", url_path="relatorio",
+            ),
+        ],
+        "Saiba mais": [pagina_de_sobre],
+    }
 
     menu = st.navigation(paginas)
 

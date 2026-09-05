@@ -82,3 +82,42 @@ def ir_para_resultados():
 def botao_ir_para_resultados(rotulo="Ver os resultados", tipo="primary", chave=None):
     """O botão que leva para a página de resultados."""
     botao("resultados", rotulo, tipo, chave)
+
+
+# ===========================================================================
+# Links entre páginas
+# ===========================================================================
+# O registro de cima guarda funções que trocam de página, e serve para botões.
+# Um link de navegação precisa de outra coisa: o próprio objeto de página, que
+# é o que `st.page_link` sabe receber. Daí um segundo registro, com a mesma
+# ideia do primeiro. Quem monta a navegação deposita aqui, e quem precisa pede
+# pelo nome do destino, sem conhecer a lista de páginas.
+
+_paginas = {}
+
+
+def registrar_pagina(destino, pagina):
+    """Guarda o objeto de página de um destino."""
+    _paginas[destino] = pagina
+
+
+def link(destino, rotulo, icone=None):
+    """
+    Um link que leva a outro destino sem recarregar a tela.
+
+    Diferente de um `<a href>` escrito à mão, que faria o navegador buscar a
+    página de novo e perder no caminho a planilha carregada na sessão.
+    """
+    pagina = _paginas.get(destino)
+    if pagina is not None:
+        st.page_link(pagina, label=rotulo, icon=icone)
+
+
+def registrar_pagina_sobre(pagina):
+    """Guarda a página "Saiba mais"."""
+    registrar_pagina("sobre", pagina)
+
+
+def link_para_sobre(rotulo="Saiba mais: o que já funciona e o que vem pela frente"):
+    """O link que leva à página "Saiba mais"."""
+    link("sobre", rotulo, icone=":material/arrow_forward:")
