@@ -446,14 +446,21 @@ def olho(texto: str):
 
 
 def rodape_lateral():
-    """A filiação institucional, no pé da barra lateral."""
+    """
+    A filiação institucional, no pé da barra lateral.
+
+    Aqui havia um link "Código no GitHub". Ele saiu em 05/09/2026: o
+    repositório é privado, e o link devolvia 404 para quem entrasse pela tela
+    pública. Ficou a frase sem link, que diz a mesma coisa e não promete uma
+    porta que não abre. O link volta quando o repositório abrir, o que é a
+    mesma ocasião em que a licença precisa estar escolhida.
+    """
     st.markdown(
         '<div class="pandea-rodape">'
         "Universidade Federal Fluminense<br>"
         "Engenharia de Produção<br>"
         "Apoio: CNPq<br>"
-        '<a href="https://github.com/juliagaspartraiano/pandea" target="_blank" '
-        'rel="noopener">Código no GitHub</a>'
+        "Código aberto na publicação do trabalho"
         "</div>",
         unsafe_allow_html=True,
     )
