@@ -116,15 +116,26 @@ def _abertura():
         )
 
     with direita:
+        # A assinatura da UFF ja traz o nome da universidade por extenso, entao
+        # o texto ao lado dela nomeia so a unidade. Repetir "Universidade
+        # Federal Fluminense" em letra ao lado da marca que diz isso mesmo
+        # seria dizer duas vezes a mesma coisa, uma delas em corpo menor.
+        marca_uff = estilo.marca(
+            "uff-vertical.svg", "UFF", "Universidade Federal Fluminense"
+        )
+        # O CNPq ainda nao tem arquivo oficial em app/marcas/, e por isso sai
+        # tracejado. Ver app/marcas/LEIA-ME.md.
+        marca_cnpq = estilo.marca("cnpq.svg", "CNPq", "CNPq")
+
         st.markdown(
             '<div class="pandea-brasao">'
             '<div class="linha">'
-            '<div class="marca">UFF</div>'
-            '<div class="txt"><b>Universidade Federal Fluminense</b>'
-            "Escola de Engenharia · Departamento de Engenharia de Produção</div>"
+            f"{marca_uff}"
+            '<div class="txt"><b>Escola de Engenharia</b>'
+            "Departamento de Engenharia de Produção</div>"
             "</div>"
             '<div class="linha">'
-            '<div class="marca">CNPq</div>'
+            f"{marca_cnpq}"
             '<div class="txt"><b>Apoio CNPq</b>'
             "Programa de Iniciação Científica</div>"
             "</div>"

@@ -20,7 +20,16 @@ O vocabulário completo, com o nome e o papel de cada valor, está em
 docs/design.md.
 """
 
+from base64 import b64encode
+from functools import lru_cache
+from pathlib import Path
+
 import streamlit as st
+
+
+# Onde ficam os arquivos oficiais das marcas institucionais, com o LEIA-ME
+# que registra de onde veio cada um e que regra do manual manda nele.
+PASTA_DAS_MARCAS = Path(__file__).resolve().parent / "marcas"
 
 
 CSS = """
@@ -143,10 +152,17 @@ CSS = """
 }
 
 /* ==========================================================================
-   O brasão: as reservas para as marcas institucionais.
-   Tracejado de propósito, e o motivo está escrito na tela: marca oficial
-   entra em arquivo oficial, com as regras de uso de cada instituição. Um
-   desenho parecido feito por nós seria pior que um espaço reservado.
+   O brasão: as marcas institucionais.
+
+   Dois estados por quadro. Com o arquivo oficial em app/marcas/, sai a marca
+   de verdade sobre uma placa branca; sem ele, sai o quadro tracejado com a
+   sigla, que é reserva declarada e não substituto desenhado por nós.
+
+   A placa branca não é enfeite. O manual da UFF sanciona a assinatura em
+   preto ou em Azul UFF, e não tem versão branca da vertical. Recolorir seria
+   alterar a marca, e azul sobre o fundo quase preto do modo escuro não teria
+   contraste. Dar à marca o próprio campo branco resolve os dois de uma vez, e
+   é o que o manual espera: a marca sobre fundo claro, como foi desenhada.
    ========================================================================== */
 .pandea-brasao {
   border: 1px solid var(--p-line);
@@ -159,14 +175,23 @@ CSS = """
 }
 .pandea-brasao .linha { display: flex; align-items: center; gap: 12px; }
 .pandea-brasao .marca {
-  width: 46px; height: 46px; flex: none;
-  border: 1px dashed var(--p-brass);
+  width: 76px; height: 76px; flex: none;
   border-radius: 5px;
   display: grid; place-items: center;
+}
+.pandea-brasao .marca.reservada {
+  border: 1px dashed var(--p-brass);
   font-family: var(--p-serif);
   font-size: 14px; font-weight: 700;
   color: var(--p-brass);
 }
+.pandea-brasao .marca.oficial {
+  background: #FFFFFF;
+  padding: 6px;
+}
+/* 64px de largura. O manual da UFF permite a assinatura vertical até 1,5 cm,
+   que dá cerca de 57px, e as outras versões só até 3 cm. */
+.pandea-brasao .marca.oficial img { display: block; width: 64px; height: auto; }
 .pandea-brasao .txt { font-size: 11.5px; line-height: 1.45; color: var(--p-ink-2); }
 .pandea-brasao .txt b {
   display: block; font-size: 12.5px; color: var(--p-ink); font-weight: 600;
@@ -437,6 +462,37 @@ def assinatura():
         "<span>Plataforma Aberta<br>de Análise DEA</span>"
         "</div>",
         unsafe_allow_html=True,
+    )
+
+
+@lru_cache(maxsize=None)
+def marca(arquivo: str, sigla: str, nome: str) -> str:
+    """
+    O quadro de uma marca institucional, no brasão da página inicial.
+
+    Com o arquivo oficial em `app/marcas/`, devolve a marca sobre placa branca.
+    Sem ele, devolve o quadro tracejado com a sigla. A reserva tracejada é
+    declarada de propósito: marca institucional entra em arquivo oficial, com
+    as regras de uso da instituição, e um desenho parecido feito por nós seria
+    pior que um espaço vazio.
+
+    O SVG vai embutido em `data:`, e não servido como arquivo estático, para
+    não depender de `enableStaticServing` nem do endereço em que a tela está
+    publicada. Sai de uma vez com o resto do HTML, e o `lru_cache` evita reler
+    e recodificar o arquivo a cada redesenho da página.
+
+    `nome` vira o texto alternativo, que é o que um leitor de tela anuncia.
+    """
+    caminho = PASTA_DAS_MARCAS / arquivo
+    try:
+        dados = b64encode(caminho.read_bytes()).decode("ascii")
+    except OSError:
+        return f'<div class="marca reservada">{sigla}</div>'
+
+    return (
+        '<div class="marca oficial">'
+        f'<img src="data:image/svg+xml;base64,{dados}" alt="{nome}">'
+        "</div>"
     )
 
 
