@@ -32,14 +32,29 @@ curvas são as mesmas do arquivo oficial.
 O pacote oficial também traz a versão em preto e branco, caso um dia seja
 necessária.
 
-## Falta a marca do CNPq
+## cnpq.png
 
-O quadro do CNPq na página inicial continua tracejado, como reserva declarada.
-Para preenchê-lo, baixar em
+Marca institucional do CNPq, na versão horizontal: o símbolo da cabeça mais o
+nome. Página de identidade visual do órgão:
 https://www.gov.br/cnpq/pt-br/canais_atendimento/identidade-visual
-e salvar aqui como `cnpq.svg`.
 
-O uso já é previamente autorizado para Iniciação Científica financiada pelo
-CNPq, e a regra principal é que a palavra "apoio" apareça ao lado da marca, o
-que a tela já cumpre. O manual é o `CNPq_ManualIdentidade_2021_web.pdf`, na
-mesma página.
+**O uso já é previamente autorizado** para projeto de Iniciação Científica
+financiado pelo CNPq, e não precisa de pedido caso a caso. A regra principal é
+que a palavra "apoio" apareça junto da marca, e a tela cumpre: o texto ao lado
+diz "Apoio CNPq". O manual é o `CNPq_ManualIdentidade_2021_web.pdf`, na mesma
+página.
+
+**Por que não a marca de 75 anos.** Havia duas candidatas em 05/09/2026: esta e
+a comemorativa do aniversário, com o "75" grande. A comemorativa tem resolução
+muito melhor, mas o CNPq é de 1951 e faz 75 anos em 2026: é marca de um ano só,
+e esta página continua no ar depois dele. Escolha de Julia, pela permanente.
+
+**Limitação conhecida.** O arquivo de origem era um JPEG de 200x61, e é o que
+existe aqui, convertido para PNG de paleta com 16 cores. A redução de paleta
+derrubou o peso de 19,5 KB para 4,2 KB sem diferença visível no tamanho em que
+a marca aparece: o que pesava era o ruído de compressão do JPEG de origem, e
+não desenho. Chega para os 64 px em que a marca aparece na
+tela, inclusive em tela de alta densidade, mas não sobra margem: se um dia a
+marca precisar aparecer maior, vale procurar o arquivo vetorial na página
+oficial e trocar. `estilo.marca()` aceita SVG e PNG, então trocar é só pôr o
+arquivo novo aqui e mudar o nome na chamada, em `app/inicio.py`.

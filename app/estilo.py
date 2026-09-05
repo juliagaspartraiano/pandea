@@ -31,6 +31,15 @@ import streamlit as st
 # que registra de onde veio cada um e que regra do manual manda nele.
 PASTA_DAS_MARCAS = Path(__file__).resolve().parent / "marcas"
 
+# Formatos aceitos para uma marca. Vetor primeiro, que é o que se pede a
+# uma instituição; PNG entra porque nem toda uma publica a marca em vetor.
+TIPOS_DE_MARCA = {
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
+
 
 CSS = """
 <style>
@@ -189,9 +198,16 @@ CSS = """
   background: #FFFFFF;
   padding: 6px;
 }
-/* 64px de largura. O manual da UFF permite a assinatura vertical até 1,5 cm,
-   que dá cerca de 57px, e as outras versões só até 3 cm. */
-.pandea-brasao .marca.oficial img { display: block; width: 64px; height: auto; }
+/* Cabe em 64x64, o miolo da placa, seja a marca alta ou deitada: limitar os
+   dois lados e nao fixar nenhum e o que faz uma assinatura vertical e uma
+   horizontal conviverem no mesmo quadro sem estourar a borda. A vertical da
+   UFF sai com 62px de largura, acima do minimo de 1,5 cm que o manual dela
+   permite, que da cerca de 57px. */
+.pandea-brasao .marca.oficial img {
+  display: block;
+  max-width: 64px; max-height: 64px;
+  width: auto; height: auto;
+}
 .pandea-brasao .txt { font-size: 11.5px; line-height: 1.45; color: var(--p-ink-2); }
 .pandea-brasao .txt b {
   display: block; font-size: 12.5px; color: var(--p-ink); font-weight: 600;
@@ -489,9 +505,15 @@ def marca(arquivo: str, sigla: str, nome: str) -> str:
     except OSError:
         return f'<div class="marca reservada">{sigla}</div>'
 
+    # Nem toda instituição publica a marca em vetor. O tipo sai da extensão
+    # para que trocar o arquivo por um de outro formato não exija mexer aqui.
+    tipo = TIPOS_DE_MARCA.get(caminho.suffix.lower())
+    if tipo is None:
+        return f'<div class="marca reservada">{sigla}</div>'
+
     return (
         '<div class="marca oficial">'
-        f'<img src="data:image/svg+xml;base64,{dados}" alt="{nome}">'
+        f'<img src="data:{tipo};base64,{dados}" alt="{nome}">'
         "</div>"
     )
 

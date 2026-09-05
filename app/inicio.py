@@ -125,7 +125,7 @@ def _abertura():
         )
         # O CNPq ainda nao tem arquivo oficial em app/marcas/, e por isso sai
         # tracejado. Ver app/marcas/LEIA-ME.md.
-        marca_cnpq = estilo.marca("cnpq.svg", "CNPq", "CNPq")
+        marca_cnpq = estilo.marca("cnpq.png", "CNPq", "CNPq")
 
         st.markdown(
             '<div class="pandea-brasao">'
