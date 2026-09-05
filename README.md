@@ -54,12 +54,22 @@ terceiro instala as ferramentas, lendo a lista do arquivo `requirements.txt`.
 
 Nas vezes seguintes, basta o `activate`.
 
+Para rodar os **notebooks**, instale também as ferramentas de trabalho:
+
+```
+pip install -r requirements-dev.txt
+```
+
+Elas ficam numa lista separada porque o servidor que publica a tela instala só o
+`requirements.txt`, e não tem uso para o Jupyter.
+
 ## Como usar
 
-Há dois caminhos: a **tela de navegador**, que está sendo construída e ainda não calcula,
-e os **notebooks**, que são o jeito completo hoje.
+Há dois caminhos, e os dois calculam a mesma coisa, pelo mesmo motor: a **tela de
+navegador**, que não exige saber programar, e os **notebooks**, que mostram o caminho
+passo a passo.
 
-### Pela tela (em construção)
+### Pela tela
 
 ```
 .venv\Scripts\activate
@@ -68,22 +78,44 @@ streamlit run streamlit_app.py
 
 O navegador abre sozinho. Para fechar, Ctrl+C no terminal.
 
-O que a tela já faz:
+São quatro páginas, na ordem em que se usa:
+
+**Início** apresenta a ferramenta e diz contra o que cada modelo foi conferido.
+
+**Dados e modelo** é onde o problema é definido:
 
 - carregar a planilha (CSV ou Excel), por upload ou pelo exemplo pronto;
 - mostrar a tabela como foi lida, e permitir ajustar a leitura (pular linhas do topo,
   escolher a aba) depois de você ver o arquivo, e não antes;
-- deixar você dizer o que é cada coluna: identificador da DMU, input, output desejável,
-  output indesejável ou coluna ignorada;
+- dizer o que é cada coluna: identificador da DMU, input, output desejável, output
+  indesejável ou coluna ignorada. São necessárias pelo menos três variáveis;
+- escolher o modelo e o tipo de retorno. Só a DDF calcula hoje; BCC e CCR aparecem
+  desligados, dizendo em que etapa chegam;
 - conferir se isso forma um problema de DEA e dizer, em português, o que ainda falta.
+  Quando não falta nada, o botão **Calcular** liga.
 
-**A tela ainda não calcula.** Quando a configuração está completa ela diz "Pronto para
-calcular", mas o botão continua desligado: ligar o cálculo é o passo seguinte. Quem quer
-resultado hoje usa os notebooks.
+**Resultados** mostra o que saiu:
+
+- o resumo: quantas unidades, quantas na fronteira, o β médio das demais, e a frase que
+  diz como ler o número deste modelo;
+- o gráfico da distância de cada unidade até a fronteira;
+- a tabela dos índices de eficiência, da melhor para a pior;
+- o detalhe de uma DMU por vez, com os alvos, as folgas e as unidades de referência com
+  o λ de cada uma;
+- os botões para baixar o resultado.
+
+**Relatório** ainda é esboço, e diz o que vai conter.
+
+Duas regras atravessam a tela. **Número nenhum aparece sem dizer de onde veio**, porque o
+índice não significa a mesma coisa nos três modelos: na DDF o zero é eficiente, nos
+radiais é o 1. E **enquanto não houver cálculo, a página de resultados fica vazia**, sem
+número de exemplo, para que valor ilustrativo não acabe saindo daqui num print como se
+fosse resultado.
 
 ### Pelos notebooks
 
-É o jeito completo, na pasta `notebooks/`:
+Mesmo motor, na pasta `notebooks/`. Serve para acompanhar o cálculo por dentro e para
+usar o resultado dentro de outra análise:
 
 | Notebook | Para quê |
 |---|---|
@@ -116,6 +148,16 @@ mudar nada. Para usar outra planilha, é nessa célula que se mexe.
 - Uma **planilha de resultados** salva em `outputs/`, juntando seus dados originais com
   os β calculados.
 
+Pela tela, o download traz o mesmo conteúdo em dois formatos:
+
+- **Excel**, com cinco abas: a configuração que gerou os números, os índices de
+  eficiência, as folgas, os alvos e os benchmarks. A aba da configuração existe para que
+  o arquivo diga sozinho de onde veio, meses depois;
+- **CSV**, só com os índices, porque CSV não tem abas.
+
+O nome do arquivo traz o modelo e o tipo de retorno, para que dois downloads da mesma
+tarde não fiquem indistinguíveis na pasta.
+
 ## Estrutura do projeto
 
 ```
@@ -127,15 +169,24 @@ pandea/
 │   ├── core.py          # o cálculo do DDF em si
 │   └── viz.py           # os gráficos
 ├── app/                 # a tela de navegador
-│   ├── principal.py     # monta a página
-│   ├── carregar.py      # subir a planilha e mostrar o que foi lido
-│   ├── classificar.py   # dizer o que é cada coluna
-│   └── conferir.py      # ver se forma um problema de DEA
+│   ├── principal.py     # monta a navegação e as quatro páginas
+│   ├── inicio.py        # página 1: o que a ferramenta faz
+│   ├── dados.py         # página 2: encadeia as quatro etapas abaixo
+│   ├── carregar.py      #   subir a planilha e mostrar o que foi lido
+│   ├── classificar.py   #   dizer o que é cada coluna
+│   ├── conferir.py      #   ver se forma um problema de DEA, e escolher o modelo
+│   ├── calculo.py       #   o botão que roda, e o resultado que fica guardado
+│   ├── resultados.py    # página 3: o que saiu do cálculo
+│   ├── relatorio.py     # página 4: esboço
+│   ├── estilo.py        # as peças visuais repetidas
+│   └── navegacao.py     # como uma página leva para outra
 ├── streamlit_app.py     # a porta de entrada da tela
 ├── .streamlit/          # configuração e cores da tela
 ├── notebooks/           # onde você trabalha
 ├── data/                # as planilhas de entrada
+├── gabaritos/           # resultados conferidos, que provam que o motor não mudou
 ├── outputs/             # os resultados gerados
+├── docs/design.md       # as regras visuais da tela
 └── CLAUDE.md            # histórico de decisões do projeto
 ```
 

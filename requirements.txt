@@ -1,8 +1,13 @@
-# Bibliotecas que o PANDEA usa. Para montar o ambiente:
+# Bibliotecas que o PANDEA usa para calcular e para desenhar a tela.
+# Para montar o ambiente:
 #
 #     python -m venv .venv
 #     .venv\Scripts\activate
 #     pip install -r requirements.txt
+#
+# Esta é também a lista que o servidor instala ao publicar a tela, e por isso
+# traz só o que a tela precisa para funcionar. As ferramentas de trabalho,
+# Jupyter incluído, moram em requirements-dev.txt e ficam fora do servidor.
 #
 # As versões abaixo são mínimas, não travadas — versões mais novas devem
 # funcionar. Entre parênteses, a versão em que o projeto foi testado
@@ -13,4 +18,3 @@ pulp>=2.7          # resolve a programação linear do DDF (testado: 3.3.2)
 plotly>=5.0        # gráficos interativos                (testado: 6.9.0)
 openpyxl>=3.1      # permite ao pandas ler/escrever .xlsx (testado: 3.1.5)
 streamlit>=1.30    # transforma o programa em tela de navegador
-jupyter>=1.0       # para rodar os notebooks             (testado: 1.1.1)

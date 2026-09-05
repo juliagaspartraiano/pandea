@@ -101,7 +101,8 @@ Regra de ouro: **se eu quiser trocar o notebook por um app web amanhã, nenhuma 
 ```
 pandea/
 ├── CLAUDE.md                 # este arquivo
-├── requirements.txt          # dependências (ver Seção 26)
+├── requirements.txt          # dependências da tela e do cálculo (ver Seção 26)
+├── requirements-dev.txt      # ferramentas de trabalho, fora do servidor
 ├── README.md                 # como usar, em linguagem leiga
 │
 ├── src/
