@@ -83,7 +83,8 @@ def _barra_lateral(paginas):
         estilo.assinatura()
 
         for secao, lista in paginas.items():
-            estilo.olho(secao)
+            if secao:  # seção sem nome não ganha rótulo
+                estilo.olho(secao)
             for pagina in lista:
                 st.page_link(pagina, use_container_width=True)
 
@@ -155,8 +156,13 @@ def montar_tela():
     # primeiras páginas são os passos de uma análise, em ordem; "Saiba mais"
     # não é passo nenhum. Numa lista só, ela apareceria como um quinto passo,
     # e quem chegasse de fora leria o fluxo errado.
+    #
+    # A primeira seção não tem título, e isso é o desenho, não esquecimento:
+    # o que separa "Saiba mais" do resto é ele ter um rótulo e o resto não.
+    # Escrever "A ferramenta" em cima dos quatro passos era nomear o óbvio, e
+    # ainda empurrava o primeiro passo para baixo.
     paginas = {
-        "A ferramenta": [
+        "": [
             st.Page(
                 pagina_inicio,
                 title="Início",
