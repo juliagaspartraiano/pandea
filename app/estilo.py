@@ -91,36 +91,21 @@ CSS = """
 }
 
 /* ==========================================================================
-   A assinatura da barra lateral.
-   Nome em serifada, e abaixo dele um fio curto de latão, não uma linha
-   inteira. O fio curto é assinatura; a linha inteira seria separador.
+   A assinatura da barra lateral: a sigla por extenso, abaixo do menu.
 
-   O símbolo entra à esquerda do nome, e nunca sozinho: fora da aba do
-   navegador e do avatar do repositório, o bicho anda acompanhado do nome.
+   O nome e o bicho ficam acima do menu, no bloco compacto do `st.logo`, que
+   é o único lugar da barra lateral que fica acima da navegação. Aqui sobra o
+   que não cabe naqueles 32px de altura.
+
+   O fio curto de latão é o que liga os dois blocos, e continua sendo fio
+   curto e não linha inteira: fio curto é assinatura, linha inteira seria
+   separador.
    ========================================================================== */
-.pandea-assinatura {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.pandea-assinatura .simbolo {
-  width: 50px; height: 50px; flex: none;
-  display: block;
-}
-.pandea-assinatura b {
-  display: block;
-  font-family: var(--p-serif);
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: .015em;
-  line-height: 1;
-  color: var(--p-ink);
-}
 .pandea-assinatura .fio {
   height: 2px;
   width: 34px;
   background: var(--p-brass);
-  margin: 9px 0 7px;
+  margin: 2px 0 7px;
 }
 .pandea-assinatura span {
   display: block;
@@ -526,16 +511,48 @@ def simbolo(alternativo: str = "") -> str:
     )
 
 
+def logo():
+    """
+    O bloco compacto no alto da barra lateral, acima do menu.
+
+    Este é o único lugar acima da navegação, e ele é do Streamlit: o menu fica
+    sempre no topo da barra lateral, independentemente da ordem em que a página
+    escreve. Escrever a assinatura antes de `st.navigation` não a levava para
+    cima, ao contrário do que o código dizia até 06/09/2026.
+
+    O slot tem 32px de altura no máximo, e é por isso que sobe o bloco
+    compacto, com o bicho e o nome, e não a assinatura inteira: a sigla por
+    extenso sairia com 4px de altura. Ela fica logo abaixo do menu, em texto.
+
+    `icon_image` é o que aparece no alto da página quando alguém recolhe a
+    barra lateral. Ali não cabe nome nenhum, então vai o bicho sozinho.
+
+    Sem os arquivos, não sobe nada. O nome continua escrito na abertura da
+    página inicial, que é onde ele importa.
+    """
+    topo = PASTA_DA_MARCA / "pandea-topo.svg"
+    icone = PASTA_DA_MARCA / "pandea-icone.svg"
+    if not topo.exists():
+        return
+    st.logo(
+        str(topo),
+        size="large",
+        icon_image=str(icone) if icone.exists() else None,
+    )
+
+
 def assinatura():
-    """O nome PANDEA na barra lateral, em serifada, com o fio de latão."""
+    """
+    A sigla por extenso, logo abaixo do menu, com o fio de latão.
+
+    O nome e o bicho subiram para o `logo()`, no alto da barra lateral. Aqui
+    fica só o que não cabe em 32px de altura, e o fio, que é o que liga um ao
+    outro: a mesma linha de latão aparece nos dois.
+    """
     st.markdown(
         '<div class="pandea-assinatura">'
-        f"{simbolo()}"
-        '<div class="texto">'
-        "<b>PANDEA</b>"
         '<div class="fio"></div>'
         "<span>Plataforma Aberta<br>de Análise DEA</span>"
-        "</div>"
         "</div>",
         unsafe_allow_html=True,
     )

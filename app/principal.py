@@ -106,7 +106,12 @@ def montar_tela():
     _configurar_pagina()
     estilo.aplicar()
 
-    # A assinatura vem antes da navegação, para ficar acima dela.
+    # O bloco compacto com o bicho e o nome, no alto da barra lateral. É o
+    # único jeito de pôr alguma coisa acima do menu: o Streamlit desenha a
+    # navegação no topo da barra lateral, venha ela antes ou depois no código.
+    estilo.logo()
+
+    # A sigla por extenso, que aparece logo abaixo do menu.
     with st.sidebar:
         estilo.assinatura()
 

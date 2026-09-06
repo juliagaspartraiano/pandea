@@ -36,11 +36,20 @@ fora da moldura.
 | `pandea-16.png` | Aba do navegador em tela antiga, favoritos. |
 | `pandea-horizontal.svg` | O bloco com o nome, para fundo claro. Cabeçalho, capa, rodapé de slide. |
 | `pandea-horizontal-claro.svg` | O mesmo bloco com o nome em letra clara, para fundo escuro. |
+| `pandea-topo.svg` | O bloco compacto, só bicho e nome, para o alto da barra lateral. |
 | `marca.py` | O desenho em si, e o gerador de todos os arquivos acima. |
 
 **Por que dois quadros.** Numa aba de navegador o quadrado tem 16 px e não há
 layout nenhum. A folga do quadro cheio come um quarto da largura e a cabeça
 vira um borrão cinza. O recorte de ícone não muda uma curva: só aproxima.
+
+**Por que existe o bloco compacto.** O alto da barra lateral, acima do menu, é um
+slot do próprio Streamlit (`st.logo`) com **32px de altura, no máximo**. Ali cabem
+o bicho e o nome; a sigla por extenso sairia com 4px e por isso fica abaixo do
+menu, em texto. É também o único arquivo da marca com CSS dentro: o nome muda de
+cor entre os modos, e como o Streamlit mostra o logo dentro de uma tag `img`,
+nenhuma regra da página alcança o desenho. A consulta de mídia mora no arquivo, e
+responde ao tema do sistema, não ao menu do Streamlit.
 
 **Por que três desenhos e não um reduzido.** Abaixo de 64 px o detalhe some
 antes de ajudar. Em 32 px caem o brilho do olho e a boca. Em 16 px caem também
