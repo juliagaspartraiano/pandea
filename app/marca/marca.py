@@ -299,45 +299,6 @@ def para_horizontal(cor_nome=TINTA, cor_apoio="#657892"):
     return "\n".join(corpo) + "\n"
 
 
-def para_topo():
-    """O bloco compacto que vai acima do menu, no `st.logo` do Streamlit.
-
-    Aquele slot tem **32 px de altura, no máximo**, e é isso que decide o que
-    entra: cabem o bicho e o nome, e não cabe a sigla por extenso, que sairia
-    com 4 px de altura. O por extenso continua abaixo do menu, em texto.
-
-    **Por que este arquivo tem CSS dentro.** É o único da marca cuja cor
-    depende do tema, porque o nome é tinta sobre a barra lateral, e a barra
-    lateral troca de cor. Como o Streamlit mostra o logo dentro de uma tag
-    `img`, nenhuma regra da página alcança o desenho: a única forma de ele
-    saber em que modo está é trazer a própria consulta de mídia.
-
-    Isso tem o limite que a seção 9 do docs/design.md já descreve: a consulta
-    responde ao tema do **sistema**, e não ao que o usuário escolheu no menu do
-    Streamlit. Quem forçar um tema contrário ao do seu sistema vê o nome na cor
-    do outro modo. O desenho do panda não sofre disso, porque as cores dele são
-    fixas.
-    """
-    x0, y0, w, h = ICONE
-    corpo = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 44" '
-        'width="176" height="44" role="img" '
-        'aria-label="PANDEA, Plataforma Aberta de Analise DEA">',
-        "  <style>",
-        f"    .nome {{ fill: {TINTA}; }}",
-        "    @media (prefers-color-scheme: dark) { .nome { fill: #E9EFF5; } }",
-        "  </style>",
-        f'  <svg x="0" y="0" width="44" height="44" '
-        f'viewBox="{x0:g} {y0:g} {w:g} {h:g}">',
-        *_elementos("cheia", recuo="    "),
-        "  </svg>",
-        f'  <text class="nome" x="54" y="31" font-family="{SERIFADA}" '
-        'font-size="26" font-weight="700" letter-spacing="0.4">PANDEA</text>',
-        "</svg>",
-    ]
-    return "\n".join(corpo) + "\n"
-
-
 # --------------------------------------------------------------- saida PNG
 
 
@@ -472,8 +433,6 @@ def main():
             para_horizontal(cor_nome, cor_apoio), encoding="utf-8"
         )
         print(f"gravado: {nome}")
-    (aqui / "pandea-topo.svg").write_text(para_topo(), encoding="utf-8")
-    print("gravado: pandea-topo.svg")
 
 
 if __name__ == "__main__":

@@ -64,15 +64,29 @@ def _configurar_pagina():
     )
 
 
-def _barra_lateral():
+def _barra_lateral(paginas):
     """
-    A coluna da esquerda: assinatura, estado e filiação.
+    A coluna da esquerda inteira, na ordem: assinatura, menu, estado, filiação.
 
-    A navegação entra entre a assinatura e o estado, e quem a desenha é o
-    próprio Streamlit, a partir da lista de páginas. Por isso a assinatura é
-    escrita antes de `st.navigation` e o resto, depois.
+    **Por que o menu é desenhado aqui, e não pelo Streamlit.** O widget de
+    navegação dele fica sempre no topo da barra lateral, venha ele antes ou
+    depois no código, e não há como pôr nada acima. O único lugar acima é o
+    `st.logo`, que tem 32px de altura: cabe o bicho e o nome, e não cabe a
+    sigla por extenso, que sairia com 4px e ainda viraria imagem.
+
+    Como a assinatura tem que ficar em cima, e inteira, a navegação passou a
+    ser nossa. `st.navigation` continua fazendo o trabalho dele, que é rotear e
+    dizer qual página roda; só o desenho da lista é que mudou de mão, e ele sai
+    de `st.page_link`, que marca sozinho a página atual.
     """
     with st.sidebar:
+        estilo.assinatura()
+
+        for secao, lista in paginas.items():
+            estilo.olho(secao)
+            for pagina in lista:
+                st.page_link(pagina, use_container_width=True)
+
         st.divider()
         estilo.olho("Estado")
 
@@ -105,15 +119,6 @@ def montar_tela():
     """Monta a tela inteira. É a única função que o `streamlit_app.py` chama."""
     _configurar_pagina()
     estilo.aplicar()
-
-    # O bloco compacto com o bicho e o nome, no alto da barra lateral. É o
-    # único jeito de pôr alguma coisa acima do menu: o Streamlit desenha a
-    # navegação no topo da barra lateral, venha ela antes ou depois no código.
-    estilo.logo()
-
-    # A sigla por extenso, que aparece logo abaixo do menu.
-    with st.sidebar:
-        estilo.assinatura()
 
     pagina_de_dados = st.Page(
         pagina_dados, title="Dados e modelo", icon=":material/table_chart:",
@@ -169,9 +174,11 @@ def montar_tela():
         "Saiba mais": [pagina_de_sobre],
     }
 
-    menu = st.navigation(paginas)
+    # O widget do Streamlit fica escondido, e não a navegação: `st.navigation`
+    # continua roteando e dizendo qual página roda. Só a lista de links mudou
+    # de mão, e o motivo está em `_barra_lateral`.
+    menu = st.navigation(paginas, position="hidden")
 
-    # O resto da barra lateral vem depois, para ficar abaixo da navegação.
-    _barra_lateral()
+    _barra_lateral(paginas)
 
     menu.run()

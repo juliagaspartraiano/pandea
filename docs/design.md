@@ -165,6 +165,7 @@ Monoespaçada para código e nome de coluna:
 | Linha de olho | 10.5px, caixa alta, espaçamento .14em | 700 | `ink-3` |
 | Cabeçalho de tabela | 10.5px, caixa alta, espaçamento .07em | 700 | `ink-3` |
 | Nome PANDEA, na abertura | 40px serifada, espaçamento .01em | 700 | `ink` |
+| Assinatura PANDEA, na barra lateral | 25px serifada, espaçamento .015em | 700 | `ink` |
 
 O limite de 62 caracteres por linha na abertura não é capricho: linha longa demais
 faz o olho perder o começo da linha seguinte.
@@ -308,18 +309,14 @@ página inicial ele entra à esquerda do nome. Sozinho, ele só aparece onde nã
 texto: a aba do navegador, o avatar do repositório, e o canto da página quando
 alguém recolhe a barra lateral.
 
-**O alto da barra lateral é do Streamlit, e tem 32px.** O menu da navegação fica
-sempre no topo, venha ele antes ou depois no código, e o único jeito de pôr algo
-acima dele é o `st.logo`. Como ali cabem 32px de altura, sobe o bloco compacto
-(`pandea-topo.svg`), com o bicho e o nome; a sigla por extenso sairia com 4px e
-por isso fica abaixo do menu, em texto.
-
-**O bloco compacto é o único arquivo da marca com CSS dentro.** O nome nele é
-tinta sobre a barra lateral, e a barra lateral troca de cor entre os modos. O
-Streamlit mostra o logo dentro de uma tag `img`, onde nenhuma regra da página
-alcança o desenho, então o arquivo traz a própria consulta de mídia. Isso herda o
-limite da seção 9: a consulta responde ao tema do sistema, e não ao que o usuário
-escolheu no menu do Streamlit.
+**A assinatura fica no alto da barra lateral, acima do menu**, e é por causa dela
+que o menu passou a ser desenhado pela tela. O widget de navegação do Streamlit
+fica sempre no topo da barra lateral, venha ele antes ou depois no código, e o
+único lugar acima dele é o `st.logo`, que tem 32px de altura: ali a sigla por
+extenso sairia com 4px, e o texto ainda viraria imagem. Com
+`st.navigation(position="hidden")`, o roteamento continua sendo do Streamlit e só
+a lista de links mudou de mão, para `st.page_link`. O que se ganha é a ordem da
+coluna; o que se paga é que a lista agora é nossa para manter.
 
 **A serifada continua sendo só do nome.** A marca não muda a regra da seção 4: o
 bicho não substitui a palavra PANDEA, ele acompanha.
