@@ -103,9 +103,14 @@ def _abertura():
         estilo.olho("Iniciação Científica · Engenharia de Produção · UFF")
         st.markdown(
             '<div class="pandea-abertura">'
+            '<div class="titulo">'
+            f"{estilo.simbolo()}"
+            "<div>"
             '<div class="nome">PANDEA</div>'
             '<div class="extenso">Plataforma Aberta de Análise por Envoltória '
             "de Dados</div>"
+            "</div>"
+            "</div>"
             '<div class="fio"></div>'
             '<p class="lede">Calcula eficiência por DEA a partir de uma planilha '
             "comum, no navegador, sem instalar nada e sem escrever uma linha de "

@@ -101,6 +101,12 @@ punha branco sobre `#E9EFF5`, contraste de 1,1:1.
 E é a única regra do arquivo que **não** lê os tokens, escrevendo os dois valores
 à mão dentro de `light-dark()`. O motivo está na seção 9.
 
+### A exceção da marca
+
+Tudo nesta seção inverte junto entre os dois modos. **A marca é a única coisa da
+tela que não inverte**, e as quatro cores dela são fixas. O porquê está na
+seção 10.
+
 ---
 
 ## 3. As caixas de aviso, e por que são três
@@ -274,3 +280,32 @@ O caminho que parece óbvio e não serve é `st.context.theme.type`, do lado do
 Python: a documentação do Streamlit avisa que ele erra justamente na primeira
 carga da sessão e quando o usuário troca o tema no menu, que são os dois momentos
 que importam (issue [#11920](https://github.com/streamlit/streamlit/issues/11920)).
+
+---
+
+## 10. A marca
+
+O desenho, os arquivos e as regras de uso estão em
+[`app/marca/LEIA-ME.md`](../app/marca/LEIA-ME.md). Aqui fica só o que a marca
+impõe ao resto da tela.
+
+**As quatro cores dela são fixas**, e não tokens: papel `#F7FAFC`, tinta
+`#101E2B`, bambu `#B07C22`, nó `#F0E4CB`. É a única exceção do projeto à regra da
+seção 2 de que tudo inverte junto, e ela é deliberada. A interface é tinta sobre
+papel, e inverter os dois é o certo lá. A marca tem cor própria: invertida, o
+panda vira um urso preto de mancha branca, que é o negativo de um panda e não um
+panda.
+
+Duas consequências, que já estão dentro do desenho e não precisam de CSS:
+
+1. A orelha e a pata têm uma linha clara em volta. Sem ela, tinta sobre o fundo
+   escuro some, e o bicho fica sem orelha no modo escuro.
+2. O bambu não é nem o `brass` claro nem o escuro. É um meio termo, escolhido
+   para passar em contraste nos dois fundos: 3,7:1 no claro e 5,1:1 no escuro.
+
+**O símbolo não anda sozinho na tela.** Na barra lateral e na abertura ele entra
+à esquerda do nome, que continua sendo a assinatura. Sozinho, ele só aparece onde
+não cabe texto: a aba do navegador e o avatar do repositório.
+
+**A serifada continua sendo só do nome.** A marca não muda a regra da seção 4: o
+bicho não substitui a palavra PANDEA, ele acompanha.

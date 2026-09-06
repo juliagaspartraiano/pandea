@@ -23,6 +23,8 @@ Estado do trabalho: quinzena 1 fechada, e a quinzena 2 ligou a tela ao cálculo
 da DDF. O relatório entra na quinzena 6.
 """
 
+from pathlib import Path
+
 import streamlit as st
 
 from pandea import __version__ as versao_biblioteca
@@ -41,10 +43,22 @@ from app.sobre import pagina_sobre
 # ===========================================================================
 
 def _configurar_pagina():
-    """Define título da aba do navegador, ícone e largura da página."""
+    """
+    Define título da aba do navegador, ícone e largura da página.
+
+    O ícone é a marca, e não mais o emoji de esquadro. Vai o arquivo de 180
+    px, e não o de 16: o Streamlit aceita uma imagem só, e em tela de alta
+    densidade a aba pede 32 px de verdade, que o navegador tira melhor de uma
+    imagem grande. O de 16, desenhado à parte, continua na pasta para quem
+    precisar dele.
+
+    Se o arquivo sumir, volta o emoji. Uma tela que não abre por causa de um
+    desenho seria pior que uma aba com o ícone errado.
+    """
+    icone = Path(__file__).resolve().parent / "marca" / "pandea-180.png"
     st.set_page_config(
         page_title="PANDEA",
-        page_icon="📐",
+        page_icon=str(icone) if icone.exists() else "📐",
         layout="wide",
         initial_sidebar_state="expanded",
     )

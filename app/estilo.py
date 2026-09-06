@@ -31,6 +31,11 @@ import streamlit as st
 # que registra de onde veio cada um e que regra do manual manda nele.
 PASTA_DAS_MARCAS = Path(__file__).resolve().parent / "marcas"
 
+# A nossa marca mora em pasta separada, no singular. A distinção não é
+# capricho: em `marcas/` valem manuais de terceiro, e aqui valem as nossas
+# regras, que estão em `marca/LEIA-ME.md`.
+PASTA_DA_MARCA = Path(__file__).resolve().parent / "marca"
+
 # Formatos aceitos para uma marca. Vetor primeiro, que é o que se pede a
 # uma instituição; PNG entra porque nem toda uma publica a marca em vetor.
 TIPOS_DE_MARCA = {
@@ -89,7 +94,19 @@ CSS = """
    A assinatura da barra lateral.
    Nome em serifada, e abaixo dele um fio curto de latão, não uma linha
    inteira. O fio curto é assinatura; a linha inteira seria separador.
+
+   O símbolo entra à esquerda do nome, e nunca sozinho: fora da aba do
+   navegador e do avatar do repositório, o bicho anda acompanhado do nome.
    ========================================================================== */
+.pandea-assinatura {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.pandea-assinatura .simbolo {
+  width: 50px; height: 50px; flex: none;
+  display: block;
+}
 .pandea-assinatura b {
   display: block;
   font-family: var(--p-serif);
@@ -131,7 +148,20 @@ CSS = """
 
 /* ==========================================================================
    A abertura da página inicial.
+
+   O símbolo fica na altura do nome mais a linha de baixo, que é a proporção
+   registrada no LEIA-ME da marca. A folga em volta dele já vem dentro do
+   próprio arquivo, e é por isso que aqui não há margem nenhuma somada.
    ========================================================================== */
+.pandea-abertura .titulo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pandea-abertura .simbolo {
+  width: 78px; height: 78px; flex: none;
+  display: block;
+}
 .pandea-abertura .nome {
   font-family: var(--p-serif);
   font-size: 40px;
@@ -469,13 +499,43 @@ def aplicar():
 # Peças reaproveitáveis
 # ===========================================================================
 
+@lru_cache(maxsize=None)
+def simbolo(alternativo: str = "") -> str:
+    """
+    O panda no bambu, embutido em `data:`, para ficar ao lado do nome.
+
+    Mesmo caminho da `marca()` institucional, e pelo mesmo motivo: sai junto
+    com o HTML, sem depender de `enableStaticServing` nem do endereço em que a
+    tela está publicada.
+
+    O texto alternativo é vazio por padrão, e isso é de propósito. Onde o
+    símbolo aparece, o nome PANDEA está escrito ao lado, em texto de verdade.
+    Um leitor de tela que anunciasse os dois leria a mesma coisa duas vezes.
+
+    Sem o arquivo, devolve string vazia: o nome sozinho continua sendo a
+    assinatura, e um quadro vazio no lugar do bicho seria pior que nada.
+    """
+    caminho = PASTA_DA_MARCA / "pandea-simbolo.svg"
+    try:
+        dados = b64encode(caminho.read_bytes()).decode("ascii")
+    except OSError:
+        return ""
+    return (
+        f'<img class="simbolo" src="data:image/svg+xml;base64,{dados}" '
+        f'alt="{alternativo}">'
+    )
+
+
 def assinatura():
     """O nome PANDEA na barra lateral, em serifada, com o fio de latão."""
     st.markdown(
         '<div class="pandea-assinatura">'
+        f"{simbolo()}"
+        '<div class="texto">'
         "<b>PANDEA</b>"
         '<div class="fio"></div>'
         "<span>Plataforma Aberta<br>de Análise DEA</span>"
+        "</div>"
         "</div>",
         unsafe_allow_html=True,
     )
