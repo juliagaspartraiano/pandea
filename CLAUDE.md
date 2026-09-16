@@ -629,12 +629,19 @@ diferentes:
 
 - **`tests/test_gabaritos_ddf.py`**: os 23 índices da base de navios, em CRS e em VRS,
   contra os arquivos de `gabaritos/`, pelas duas portas do cálculo (`calcular_ddf`, que os
-  notebooks usam, e `calcular`, que a tela usa). Exigência de diferença zero. Isso prova
-  **correção**, porque os gabaritos reproduzem um trabalho publicado.
+  notebooks usam, e `calcular`, que a tela usa). Exigência de diferença zero.
 - **`tests/test_instantaneo_ddf.py`**: folgas, alvos e benchmarks contra a pasta nova
-  `instantaneos/`, gravada hoje. Isso prova só **ausência de mudança**, porque ninguém
-  conferiu essas folgas contra resultado publicado. O nome é diferente de propósito, e o
-  `instantaneos/README.md` explica a diferença.
+  `instantaneos/`, gravada hoje.
+
+**Correção feita em 16/09/2026, no mesmo dia.** Os dois testes provam a mesma coisa, que é
+**ausência de mudança**, e não correção. O plano da quinzena 3 dizia que os gabaritos de
+`gabaritos/` reproduzem um TCC externo, e o registro não sustenta isso: eles reproduzem a
+rodada de 24/08 do próprio notebook, e os β de navios da Seção 23 continuam marcados como
+provisórios, gerados pela própria ferramenta, com a classificação das colunas ainda não
+confirmada. **A DDF não tem gabarito de fonte externa**, e essa é a validação que segue em
+aberto. O BCC e o CCR têm, desde 15/09. A diferença entre as duas pastas, então, é de
+conteúdo e de data: `gabaritos/` guarda os índices desde 01/09, e `instantaneos/` guarda
+folgas, alvos e benchmarks desde hoje.
 
 O instantâneo foi gravado **antes da T4**, que é a tarefa que tira as 700 linhas da DDF de
 `core.py`. Gravado depois, ele concordaria com o código por construção e não vigiaria nada.

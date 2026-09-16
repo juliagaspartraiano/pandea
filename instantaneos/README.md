@@ -3,11 +3,15 @@
 Fotografia do que o motor devolve além do índice: **folgas, alvos e benchmarks**. Existe
 para acusar mudança quando o cálculo for reorganizado.
 
-**Isto não é gabarito, e a diferença importa.** Um gabarito, na pasta `gabaritos/`, prova
-correção: os números dele reproduzem um trabalho publicado por outra pessoa. Um instantâneo
-prova apenas que nada mudou desde o dia em que foi gravado. Ninguém conferiu estas folgas
-contra resultado publicado, e chamar os dois pelo mesmo nome faria alguém, daqui a seis
-meses, acreditar que sim.
+**Isto não é gabarito, e a diferença importa.** Gabarito, no vocabulário do projeto, é o
+que prova correção: os números reproduzem um resultado publicado por outra pessoa. Um
+instantâneo prova apenas que nada mudou desde o dia em que foi gravado.
+
+**Ressalva registrada em 16/09/2026**, para ninguém se enganar: os arquivos de `gabaritos/`
+também são, hoje, instantâneos. Eles guardam a rodada de 24/08 do próprio notebook, e não um
+resultado externo. A DDF ainda não foi conferida contra trabalho publicado; o BCC e o CCR já
+foram. Os nomes das duas pastas ficam como estão, porque `gabaritos/` é o lugar onde o
+resultado externo da DDF vai entrar quando existir.
 
 **A regra desta pasta é a mesma da outra: arquivo gravado não se regenera.** Se o motor
 mudar e o instantâneo for regravado junto, ele passa a concordar com o código por

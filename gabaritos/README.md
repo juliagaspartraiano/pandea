@@ -62,9 +62,14 @@ duas portas do cálculo. Um comando roda tudo:
 pytest
 ```
 
-A pasta `instantaneos/`, criada no mesmo dia, guarda folgas, alvos e benchmarks. Ela responde
-a outra pergunta: os arquivos daqui provam correção contra trabalho publicado, e os de lá
-provam apenas que nada mudou desde o dia em que foram gravados.
+A pasta `instantaneos/`, criada no mesmo dia, guarda folgas, alvos e benchmarks, e vale para
+ela a mesma regra de não regenerar.
+
+**Ressalva registrada em 16/09/2026:** os arquivos desta pasta guardam a rodada de 24/08 do
+próprio notebook, e não um resultado publicado por outra pessoa. Eles provam que o motor não
+mudou, e não que o número está certo. A conferência da DDF contra fonte externa continua em
+aberto, e o BCC e o CCR já têm a sua. O nome da pasta fica, porque é aqui que o resultado
+externo da DDF entra quando existir.
 
 ## Tolerância: dois critérios, e o motivo de serem dois
 

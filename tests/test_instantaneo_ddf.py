@@ -4,14 +4,14 @@ test_instantaneo_ddf.py: o vigia das folgas, dos alvos e dos benchmarks
 Este arquivo faz parte das FERRAMENTAS DE TRABALHO, e não do sistema.
 Lugar definitivo dele no projeto: tests/test_instantaneo_ddf.py
 
-**Este teste prova outra coisa que o `test_gabaritos_ddf.py`, e a diferença é o
-motivo de serem dois arquivos.** O outro compara os 23 índices com gabaritos,
-que reproduzem um trabalho publicado, e por isso prova CORREÇÃO. Este compara
-folgas, alvos e benchmarks com um instantâneo do próprio motor, gravado em
-16/09/2026, e por isso prova só AUSÊNCIA DE MUDANÇA.
+**Este teste cobre outra parte do resultado que o `test_gabaritos_ddf.py`, e
+é esse o motivo de serem dois arquivos.** O outro compara os 23 índices; este
+compara folgas, alvos e benchmarks, contra um instantâneo gravado em 16/09/2026.
 
-Ninguém conferiu essas folgas contra resultado publicado. O instantâneo não diz
-que elas estão certas; diz que elas continuam as mesmas. É o suficiente para o
+Os dois provam a mesma coisa: AUSÊNCIA DE MUDANÇA. Nenhum dos dois prova que o
+número está certo, porque a DDF ainda não foi conferida contra trabalho
+publicado, e o BCC e o CCR já foram, em 15/09/2026. O instantâneo não diz que
+estas folgas estão certas; diz que continuam as mesmas. É o suficiente para o
 que ele vigia, que é a T4 da quinzena 3: mover 700 linhas de lugar sem mexer em
 número.
 

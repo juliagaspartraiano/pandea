@@ -9,8 +9,9 @@ Sobe a planilha, marca o papel de cada coluna, escolhe o tipo de retorno, clica 
 calcular e recebe índice de eficiência, folgas, benchmarks e alvos, com o resultado pronto
 para baixar em Excel ou CSV.
 
-Os 23 índices da base de referência batem com o gabarito conferido, dentro da tolerância
-declarada de 0,010.
+Os 23 índices da base de referência batem com os guardados da rodada anterior, em VRS e em
+CRS. Isso mostra que o cálculo não mudou ao virar tela. Conferência contra resultado
+publicado por outra pessoa a DDF ainda não tem, e é o que fica em aberto.
 
 ### 24/08/2026 · A tela lê a planilha
 
