@@ -51,7 +51,45 @@ não pode acontecer.
 ## Para que servem
 
 Na quinzena 2, à mão: a tela precisa devolver estes mesmos betas, em VRS e em CRS, com
-diferença zero. É a conferência de fechamento do Marco 1.
+diferença zero. Foi a conferência de fechamento do Marco 1.
 
-Na quinzena 3, sozinhos: estes arquivos viram o primeiro caso da conferência automática, que
-roda a cada alteração no programa. A quinzena 5 completa o conjunto para os três modelos.
+**Desde 16/09/2026 eles rodam sozinhos.** São o primeiro caso da conferência automática, em
+`tests/test_gabaritos_ddf.py`, que confere os 23 índices nos dois tipos de retorno e pelas
+duas portas do cálculo. Um comando roda tudo:
+
+```
+.venv\Scripts\activate
+pytest
+```
+
+A pasta `instantaneos/`, criada no mesmo dia, guarda folgas, alvos e benchmarks. Ela responde
+a outra pergunta: os arquivos daqui provam correção contra trabalho publicado, e os de lá
+provam apenas que nada mudou desde o dia em que foram gravados.
+
+## Tolerância: dois critérios, e o motivo de serem dois
+
+Os arquivos desta pasta exigem **diferença zero**, e isso vale enquanto eles vierem do
+próprio motor, gravados de notebook, com todas as casas decimais. Aí qualquer diferença é
+mudança de comportamento, e arredondamento não entra na conversa.
+
+**Os gabaritos do BCC e do CCR, que chegam nas quinzenas 4 e 5, não vão poder exigir isso.**
+Eles vêm de Projetos Finais publicados, cujas tabelas trazem porcentagem com duas casas. O
+critério ali é outro: o número calculado, arredondado para duas casas, tem de dar o mesmo
+número publicado. Exigir diferença zero contra uma fonte de duas casas é exigir o
+impossível, e afrouxar a exigência dos arquivos daqui por causa disso seria jogar fora a
+única coisa que eles provam.
+
+Escrito aqui porque é aqui que alguém vai procurar a regra, meses depois, na hora de montar
+a conferência dos outros dois modelos.
+
+**Onde estão esses dois gabaritos**, já conferidos em 15/09/2026, no repositório de trabalho
+(`JuliaOS`) e não neste:
+
+| Modelo | Fonte | Nota de leitura |
+|---|---|---|
+| BCC | Saboia Junior (UFF, 2020), 45 filiais de varejo | `areas/dea/gabarito-bcc-varejo.md` |
+| CCR | Freitas Alves (UFF, 2016), 69 cursos de engenharia | `areas/dea/gabarito-ccr-ies.md` |
+
+As duas notas transcrevem os dados e os resultados publicados, porque os PDFs ficam fora do
+git. O caso do CCR traz também um BCC sobre os mesmos dados, o que dá, de quebra, como
+conferir que o índice do BCC nunca fica abaixo do índice do CCR.

@@ -14,7 +14,13 @@
 # (Python 3.14, em 08/08/2026).
 
 pandas>=2.0        # tabelas de dados                    (testado: 3.0.5)
-pulp>=2.7          # resolve a programação linear do DDF (testado: 3.3.2)
+pulp>=2.7,<4       # resolve a programação linear do DDF (testado: 3.3.2)
+                   # O teto existe: a versão 4 descontinua duas coisas que o
+                   # core.py usa, criar LpVariable direto e o solver
+                   # PULP_CBC_CMD. Sem teto, o servidor instalaria a 4 sozinho
+                   # no dia do lançamento e a tela pararia de calcular sem
+                   # ninguém ter mexido em nada. Migrar é tarefa marcada, e o
+                   # teto sai quando ela for feita.
 plotly>=5.0        # gráficos interativos                (testado: 6.9.0)
 openpyxl>=3.1      # permite ao pandas ler/escrever .xlsx (testado: 3.1.5)
 streamlit>=1.30    # transforma o programa em tela de navegador

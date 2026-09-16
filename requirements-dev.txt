@@ -10,3 +10,4 @@
 # com instalação demorada.
 
 jupyter>=1.0       # para rodar os notebooks             (testado: 1.1.1)
+pytest>=8.0        # para rodar a conferencia automatica  (testado: 9.1.1)

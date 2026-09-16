@@ -54,14 +54,15 @@ terceiro instala as ferramentas, lendo a lista do arquivo `requirements.txt`.
 
 Nas vezes seguintes, basta o `activate`.
 
-Para rodar os **notebooks**, instale também as ferramentas de trabalho:
+Para rodar os **notebooks** e a **conferência automática**, instale também as ferramentas
+de trabalho:
 
 ```
 pip install -r requirements-dev.txt
 ```
 
 Elas ficam numa lista separada porque o servidor que publica a tela instala só o
-`requirements.txt`, e não tem uso para o Jupyter.
+`requirements.txt`, e não tem uso para o Jupyter nem para os testes.
 
 ## Como usar
 
@@ -158,6 +159,28 @@ Pela tela, o download traz o mesmo conteúdo em dois formatos:
 O nome do arquivo traz o modelo e o tipo de retorno, para que dois downloads da mesma
 tarde não fiquem indistinguíveis na pasta.
 
+## A conferência automática
+
+Um comando responde se o motor continua devolvendo os mesmos números de sempre:
+
+```
+.venv\Scripts\activate
+pytest
+```
+
+Ele roda a base de navios de `data/`, em CRS e em VRS, e confere duas coisas. Os 23 índices,
+contra os arquivos de `gabaritos/`, pelas duas portas do cálculo: a que os notebooks usam e a
+que a tela usa. E as folgas, os alvos e os benchmarks, contra os arquivos de `instantaneos/`.
+São dez conferências, e levam meia dúzia de segundos.
+
+**A exigência é diferença zero.** Esses gabaritos saíram do próprio motor, com todas as
+casas decimais, então qualquer diferença é mudança de comportamento e não arredondamento.
+Quando falha, a mensagem diz qual unidade divergiu, o valor guardado, o valor novo e a
+diferença entre os dois.
+
+Rode antes e depois de mexer no cálculo. É o que permite reorganizar o motor sem ficar
+conferindo número a número na mão.
+
 ## Estrutura do projeto
 
 ```
@@ -184,7 +207,10 @@ pandea/
 ├── .streamlit/          # configuração e cores da tela
 ├── notebooks/           # onde você trabalha
 ├── data/                # as planilhas de entrada
-├── gabaritos/           # resultados conferidos, que provam que o motor não mudou
+├── gabaritos/           # resultados conferidos contra trabalho publicado
+├── instantaneos/        # folgas, alvos e benchmarks, para acusar mudança
+├── tests/               # a conferência automática
+├── conftest.py          # diz aos testes onde a biblioteca mora
 ├── outputs/             # os resultados gerados
 ├── docs/design.md       # as regras visuais da tela
 └── CLAUDE.md            # histórico de decisões do projeto
