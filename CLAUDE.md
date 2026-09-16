@@ -633,15 +633,30 @@ diferentes:
 - **`tests/test_instantaneo_ddf.py`**: folgas, alvos e benchmarks contra a pasta nova
   `instantaneos/`, gravada hoje.
 
-**Correção feita em 16/09/2026, no mesmo dia.** Os dois testes provam a mesma coisa, que é
-**ausência de mudança**, e não correção. O plano da quinzena 3 dizia que os gabaritos de
-`gabaritos/` reproduzem um TCC externo, e o registro não sustenta isso: eles reproduzem a
-rodada de 24/08 do próprio notebook, e os β de navios da Seção 23 continuam marcados como
-provisórios, gerados pela própria ferramenta, com a classificação das colunas ainda não
-confirmada. **A DDF não tem gabarito de fonte externa**, e essa é a validação que segue em
-aberto. O BCC e o CCR têm, desde 15/09. A diferença entre as duas pastas, então, é de
-conteúdo e de data: `gabaritos/` guarda os índices desde 01/09, e `instantaneos/` guarda
-folgas, alvos e benchmarks desde hoje.
+**O que estes dois testes provam, escrito com cuidado:** ausência de mudança. Eles comparam
+o motor de hoje com o motor de 24/08 e de hoje de manhã. Quem prova correção é a conferência
+contra fonte externa, que é outra coisa e está registrada logo abaixo.
+
+**A DDF ganhou gabarito de fonte externa em 16/09/2026.** A base de navios saiu do Projeto
+Final de João Pedro de Sousa Soares Castanhola Ferreira (UFF, 2024, orientado pela Profa.
+Lidia), e a Tabela 8 dele é exatamente o `data/DMUs_Inputs_Outputs.xlsx`, com os dados já
+normalizados. Ele roda três modelos, e o que ele chama de **DDF 2**, com direção de aumentar
+os barris e reduzir o gás, é a mesma formulação do PANDEA. Em VRS, **os 23 índices batem nas
+duas casas publicadas** e 22 dos 23 conjuntos de benchmarks são idênticos.
+
+**A conversão de escala é o que escondia isso.** O trabalho publica eficiência entre 0 e 1,
+e não o β. A relação é `eficiência = (1 - β) / (1 + β)`. Sem ela as duas tabelas parecem
+discordar em quase todas as linhas.
+
+A única diferença de benchmark está na DMU O: o motor lista E, T e W, e o trabalho lista E e
+W. O λ de T vale 0,000046, um valor que o SIAD corta e que o PANDEA mantém, porque a
+tolerância daqui é 1e-6. É diferença de corte, e não de solução, e o teste trata disso com um
+corte declarado de 1e-4, em vez de uma exceção para a DMU O.
+
+Essa conferência virou `tests/test_fonte_ddf_navios.py`, com os números publicados em
+`gabaritos/ddf_navios_VRS_ferreira2024.csv`. São três dos treze testes, e os únicos que
+provam correção. A nota de leitura da fonte, com as três tabelas transcritas, está no
+repositório de trabalho, em `areas/dea/gabarito-ddf-navios.md`.
 
 O instantâneo foi gravado **antes da T4**, que é a tarefa que tira as 700 linhas da DDF de
 `core.py`. Gravado depois, ele concordaria com o código por construção e não vigiaria nada.

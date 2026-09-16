@@ -168,13 +168,19 @@ Um comando responde se o motor continua devolvendo os mesmos números de sempre:
 pytest
 ```
 
-Ele roda a base de navios de `data/`, em CRS e em VRS, e confere duas coisas. Os 23 índices,
-contra os arquivos de `gabaritos/`, pelas duas portas do cálculo: a que os notebooks usam e a
-que a tela usa. E as folgas, os alvos e os benchmarks, contra os arquivos de `instantaneos/`.
-São dez conferências, e levam meia dúzia de segundos.
+Ele roda a base de navios de `data/` e confere três coisas. São treze conferências, e levam
+meia dúzia de segundos.
 
-**A exigência é diferença zero.** Esses gabaritos saíram do próprio motor, com todas as
-casas decimais, então qualquer diferença é mudança de comportamento e não arredondamento.
+| O que confere | Contra o quê | O que prova |
+|---|---|---|
+| os 23 índices, em CRS e em VRS, pelas duas portas do cálculo | `gabaritos/`, rodada de 24/08 | que o motor não mudou |
+| folgas, alvos e benchmarks | `instantaneos/`, rodada de 16/09 | que o motor não mudou |
+| os 23 índices, as 8 eficientes e as referências, em VRS | o Projeto Final de onde a base saiu | **que o número está certo** |
+
+**A exigência é diferença zero nas duas primeiras**, porque os arquivos guardados saíram do
+próprio motor, com todas as casas decimais, e ali qualquer diferença é mudança de
+comportamento. **Na terceira é de arredondamento**, porque a fonte publica duas casas.
+
 Quando falha, a mensagem diz qual unidade divergiu, o valor guardado, o valor novo e a
 diferença entre os dois.
 

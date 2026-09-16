@@ -8,10 +8,9 @@ que prova correção: os números reproduzem um resultado publicado por outra pe
 instantâneo prova apenas que nada mudou desde o dia em que foi gravado.
 
 **Ressalva registrada em 16/09/2026**, para ninguém se enganar: os arquivos de `gabaritos/`
-também são, hoje, instantâneos. Eles guardam a rodada de 24/08 do próprio notebook, e não um
-resultado externo. A DDF ainda não foi conferida contra trabalho publicado; o BCC e o CCR já
-foram. Os nomes das duas pastas ficam como estão, porque `gabaritos/` é o lugar onde o
-resultado externo da DDF vai entrar quando existir.
+guardam a rodada de 24/08 do próprio notebook, e não os números publicados. Eles provam que o
+motor não mudou, e quem prova correção é a conferência contra o Projeto Final de onde a base
+de navios saiu, feita em 16/09/2026 e descrita na `gabaritos/README.md`.
 
 **A regra desta pasta é a mesma da outra: arquivo gravado não se regenera.** Se o motor
 mudar e o instantâneo for regravado junto, ele passa a concordar com o código por

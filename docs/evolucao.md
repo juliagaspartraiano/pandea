@@ -10,8 +10,8 @@ calcular e recebe índice de eficiência, folgas, benchmarks e alvos, com o resu
 para baixar em Excel ou CSV.
 
 Os 23 índices da base de referência batem com os guardados da rodada anterior, em VRS e em
-CRS. Isso mostra que o cálculo não mudou ao virar tela. Conferência contra resultado
-publicado por outra pessoa a DDF ainda não tem, e é o que fica em aberto.
+CRS, o que mostra que o cálculo não mudou ao virar tela. Em 16/09/2026 eles foram conferidos
+também contra o Projeto Final de onde a base saiu, e batem nas duas casas publicadas.
 
 ### 24/08/2026 · A tela lê a planilha
 

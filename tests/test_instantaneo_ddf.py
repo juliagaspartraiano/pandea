@@ -8,12 +8,13 @@ Lugar definitivo dele no projeto: tests/test_instantaneo_ddf.py
 é esse o motivo de serem dois arquivos.** O outro compara os 23 índices; este
 compara folgas, alvos e benchmarks, contra um instantâneo gravado em 16/09/2026.
 
-Os dois provam a mesma coisa: AUSÊNCIA DE MUDANÇA. Nenhum dos dois prova que o
-número está certo, porque a DDF ainda não foi conferida contra trabalho
-publicado, e o BCC e o CCR já foram, em 15/09/2026. O instantâneo não diz que
-estas folgas estão certas; diz que continuam as mesmas. É o suficiente para o
-que ele vigia, que é a T4 da quinzena 3: mover 700 linhas de lugar sem mexer em
-número.
+Os dois provam a mesma coisa: AUSÊNCIA DE MUDANÇA. Quem prova que o número está
+certo é a conferência contra o Projeto Final de onde a base de navios saiu,
+feita em 16/09/2026 e descrita na `gabaritos/README.md`: os 23 índices batem nas
+duas casas publicadas. Estas folgas, em particular, não foram conferidas contra
+nada: o instantâneo não diz que estão certas, diz que continuam as mesmas. É o
+suficiente para o que ele vigia, que é a T4 da quinzena 3: mover 700 linhas de
+lugar sem mexer em número.
 
 Por isso ele foi gravado ANTES da T4. Gravado depois, concordaria com o código
 por construção, e não vigiaria nada.
