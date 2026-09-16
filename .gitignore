@@ -15,3 +15,6 @@ outputs/
 
 # Arquivos de trava que o Excel cria enquanto a planilha está aberta
 ~$*
+
+# Cor da janela do VS Code: preferencia desta maquina, nao do projeto.
+.vscode/
