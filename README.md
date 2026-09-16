@@ -213,6 +213,7 @@ pandea/
 ├── conftest.py          # diz aos testes onde a biblioteca mora
 ├── outputs/             # os resultados gerados
 ├── docs/design.md       # as regras visuais da tela
+├── docs/modelo-novo.md  # como um modelo novo entra no motor
 └── CLAUDE.md            # histórico de decisões do projeto
 ```
 

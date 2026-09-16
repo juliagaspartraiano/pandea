@@ -1,0 +1,129 @@
+# Como um modelo novo entra no motor
+
+**O que é isto.** A porta por onde o BCC e o CCR vão entrar, desenhada antes de existir
+código. É a T3 da quinzena 3, escrita em 16/09/2026, com a DDF ainda sendo o único modelo
+que calcula.
+
+**Para que serve.** Em outubro, quem for escrever o BCC precisa saber exatamente o que
+entregar, e o que já vem pronto. Sem isto, o segundo modelo entra empurrando o primeiro de
+lado, e o terceiro empurra os dois.
+
+---
+
+## O caminho comum, em cinco passos
+
+É o que `core.calcular(tabela, config)` faz hoje, e quatro dos cinco passos valem para
+qualquer modelo:
+
+| Passo | O que faz | Comum aos três? |
+|---|---|---|
+| 1 | o motor sabe calcular o modelo pedido? | sim |
+| 2 | organiza as colunas por papel (`classificar_variaveis`) | sim |
+| 3 | decide o tipo de retorno que vai ser usado de verdade | sim |
+| 4 | **calcula** | **não: é aqui que o modelo entra** |
+| 5 | monta o `ResultadoDEA`, no formato do contrato | sim |
+
+**Só o passo 4 é costura.** Hoje ele chama `_rodar_ddf` com o nome do modelo escrito no
+código. Depois da T4, ele pergunta quem resolve o modelo pedido.
+
+## A costura: um registro de funções
+
+Decisão de 05/09/2026, e ela continua de pé:
+
+```python
+RESOLVEDORES = {
+    "ddf": resolver_ddf,
+    # "bcc": resolver_bcc,     quinzena 4
+    # "ccr": resolver_ccr,     quinzena 5
+}
+```
+
+Um dicionário, e não uma classe: os três modelos não compartilham estado, então classe aqui
+seria estrutura sem conteúdo. O passo 4 vira uma linha, `RESOLVEDORES[config.modelo](...)`.
+
+**Uma consequência que vale escrever:** `MODELOS_IMPLEMENTADOS`, hoje escrito à mão no
+`contrato.py`, passa a ser lido das chaves do registro. Senão a mesma informação mora em dois
+lugares, e um dia alguém acrescenta o modelo e esquece a lista, ou o contrário.
+
+## O que o resolvedor recebe
+
+O pacote `DadosDDF` que o passo 2 montou, mais o tipo de retorno que o passo 3 decidiu:
+
+| Gaveta | O que é |
+|---|---|
+| `nomes_dmus` | os nomes das unidades, na ordem |
+| `inputs` | tabela, uma linha por unidade e uma coluna por input |
+| `outputs_bons` | idem, outputs desejáveis |
+| `outputs_indesejaveis` | idem, outputs indesejáveis (pode vir vazia) |
+| `variaveis_transladadas` | quais colunas foram deslocadas por terem valor negativo |
+| `avisos` | o que o caminho até aqui já tem a dizer |
+
+## O que o resolvedor devolve
+
+Uma lista de registros, um por unidade e **na ordem delas**. É o formato que o `_rodar_ddf`
+já usa, e o passo 5 sabe vestir:
+
+```python
+{
+    "dmu":      nome da unidade,
+    "beta":     o índice, na escala do próprio modelo,
+    "situacao": "eficiente", "ineficiente" ou o recado do solver,
+    "lambdas":  {nome da referência: peso},   só os maiores que zero
+    "folgas":   {"inputs": [...], "bons": [...], "ruins": [...]},
+    "alvos":    {"inputs": [...], "bons": [...], "ruins": [...]},
+}
+```
+
+Obrigatórios são `dmu`, `beta` e `situacao`: sem eles não há índice de eficiência. Os outros
+três são o que a tela mostra na página de resultados, então na prática também são esperados.
+
+## O que o modelo **não** precisa fazer
+
+Tudo isto já existe, e refazer é que seria erro:
+
+- **Conferir a configuração.** `ConfiguracaoDEA.__post_init__` recusa tipo de retorno,
+  orientação e tratamento que o modelo não admite, lendo `REGRAS_DO_MODELO`.
+- **Decidir o tipo de retorno.** O passo 3 resolve, inclusive a regra de que translação
+  exige VRS.
+- **Montar o resultado.** O passo 5 monta as quatro gavetas do `ResultadoDEA`.
+- **Saber para que lado corre o índice.** `INDICE_MENOR_E_MELHOR` já diz: na DDF menor é
+  melhor, nos radiais maior é melhor. A coluna `eficiente` do resultado sai daí.
+- **Escolher como se chamar.** `NOME_DO_MODELO` já tem o nome que a tela e a exportação usam.
+
+## Três coisas por resolver antes do BCC
+
+Nenhuma é para agora. Estão aqui porque, quando aparecerem, vão parecer bug e não decisão.
+
+**1. A chave `beta` tem nome de DDF.** No registro acima ela guarda o índice, e na DDF o
+índice é o beta. Num modelo radial esse campo vai guardar o índice radial, e um campo chamado
+`beta` guardando theta é o tipo de coisa que engana quem lê. O momento de renomear para
+`indice` é quando o segundo modelo entrar, e não durante a T4, que move sem melhorar.
+
+**2. O CCR com variável negativa não tem resposta hoje.** O passo 3 troca CRS por VRS quando
+há variável transladada. O CCR só existe em CRS. Hoje isso não acontece porque só a DDF
+calcula, mas no dia em que o CCR entrar, essa troca monta uma configuração que o próprio
+contrato recusa, e o erro estoura no meio do cálculo, com esta mensagem:
+
+```
+ValueError: O modelo CCR não existe com tipo de retorno 'VRS'.
+```
+
+A saída é recusar na entrada, com mensagem que diga o que fazer (trocar o modelo, ou tratar a
+variável negativa antes), em vez de deixar o passo 3 produzir uma configuração impossível.
+
+**3. O tratamento do output indesejável é do modelo, e não do caminho comum.** A DDF trata
+dentro da própria formulação. Os radiais precisam de `tratamento_indesejavel`, que o contrato
+já aceita em duas formas, "input" e "inverso". Quem faz a transformação é o resolvedor
+radial, porque é ele que sabe o que ela significa. O caminho comum só conhece translação, que
+é outra coisa.
+
+## O que fecha a entrada de um modelo novo
+
+1. O resolvedor devolve a lista de registros descrita acima.
+2. Ele está registrado no dicionário, e `MODELOS_IMPLEMENTADOS` passou a enxergá-lo.
+3. `pytest` continua passando: a DDF não pode ter mudado de número por causa dele.
+4. Existe gabarito para o modelo novo, e ele vira mais um caso da conferência. Para o BCC e o
+   CCR, os dois já estão conferidos e transcritos, e ficam no repositório de trabalho
+   (`JuliaOS`), em `areas/dea/gabarito-bcc-varejo.md` e `areas/dea/gabarito-ccr-ies.md`.
+   A tolerância ali é de arredondamento, e não diferença zero. A `gabaritos/README.md`
+   explica por quê.

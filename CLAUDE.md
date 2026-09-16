@@ -618,3 +618,51 @@ rodado direto pelo interpretador do `.venv`, com os 23 β conferidos contra a Se
 > Fica de pé o aviso da Seção 23: esses β continuam **provisórios** enquanto a
 > classificação das colunas não for confirmada com a Profa. Lidia. O projeto rodar não
 > quer dizer que o resultado esteja pronto para o relatório.
+
+---
+
+## 27. Sessão de 16/09/2026: nasce a conferência automática, e a porta dos outros modelos
+
+**T1 e T2 da quinzena 3.** Um comando, `pytest`, responde se o motor continua devolvendo os
+mesmos números. São dez conferências em uns seis segundos, e elas provam duas coisas
+diferentes:
+
+- **`tests/test_gabaritos_ddf.py`**: os 23 índices da base de navios, em CRS e em VRS,
+  contra os arquivos de `gabaritos/`, pelas duas portas do cálculo (`calcular_ddf`, que os
+  notebooks usam, e `calcular`, que a tela usa). Exigência de diferença zero. Isso prova
+  **correção**, porque os gabaritos reproduzem um trabalho publicado.
+- **`tests/test_instantaneo_ddf.py`**: folgas, alvos e benchmarks contra a pasta nova
+  `instantaneos/`, gravada hoje. Isso prova só **ausência de mudança**, porque ninguém
+  conferiu essas folgas contra resultado publicado. O nome é diferente de propósito, e o
+  `instantaneos/README.md` explica a diferença.
+
+O instantâneo foi gravado **antes da T4**, que é a tarefa que tira as 700 linhas da DDF de
+`core.py`. Gravado depois, ele concordaria com o código por construção e não vigiaria nada.
+
+**O teste falha quando deve.** Trocando `(1 - beta)` por `(1 + beta)` na restrição dos
+outputs indesejáveis, 17 das 23 unidades foram acusadas, cada uma com nome, valor guardado,
+valor novo e diferença. O `core.py` foi restaurado em seguida.
+
+**Duas linhas de precisão, que não são detalhe.** O CSV perdia casas decimais nos dois
+sentidos: o pandas grava `9.704618552` para um valor `9.704618552000001`, e o leitor
+rápido dele corta casas mesmo quando o arquivo as tem. Resolvido com `float_format` na
+gravação e `float_precision="round_trip"` na leitura. Sem isso, a conferência acusa
+diferença que o cálculo não tem, e quem investigar vai procurar no motor um erro que está no
+arquivo.
+
+**Teto no PuLP:** `pulp>=2.7,<4` no `requirements.txt`. A versão 4 descontinua a criação
+direta de `LpVariable` e o solver `PULP_CBC_CMD`, e o `core.py` usa os dois. Sem teto, o
+servidor que publica a tela instalaria a versão 4 no dia do lançamento e a tela pararia de
+calcular sem ninguém ter mexido em nada. O teto sai quando a migração for feita, com o teste
+vigiando.
+
+**T3, no papel antes do código:** [docs/modelo-novo.md](docs/modelo-novo.md) descreve o que
+um modelo novo precisa entregar para entrar no motor, o que ele não precisa fazer porque já
+existe, e três coisas por resolver antes do BCC. A mais concreta: o passo 3 de `calcular`
+troca CRS por VRS quando há variável transladada, e o CCR só existe em CRS, então essa troca
+vai montar uma configuração que o próprio contrato recusa. Hoje não acontece porque só a DDF
+calcula.
+
+**Fora do código, no repositório de trabalho:** os gabaritos do BCC e do CCR ficaram
+resolvidos em 15/09/2026, com os índices publicados reproduzidos em PuLP. Notas de leitura
+em `areas/dea/gabarito-bcc-varejo.md` e `areas/dea/gabarito-ccr-ies.md`, no `JuliaOS`.
