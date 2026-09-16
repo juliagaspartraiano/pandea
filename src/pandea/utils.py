@@ -275,3 +275,38 @@ def classificar_variaveis(tabela, coluna_id, inputs,
         avisos=[a.strip() for a in avisos],
     )
     return pacote
+
+
+# ===========================================================================
+# A REGRA DO TIPO DE RETORNO
+# ===========================================================================
+# Morava em core.py até 16/09/2026. Veio para cá na quinzena 3, quando o
+# cálculo da DDF saiu do core: a regra é comum aos três modelos, e deixá-la
+# no core obrigaria o ddf.py a importar o core, que importa o ddf.
+
+
+def tipo_de_retorno_efetivo(dados, tipo_retorno):
+    """
+    Diz qual tipo de retorno o cálculo vai realmente usar, e por quê.
+
+    Existe para que a regra fique escrita num lugar só, e mora aqui porque é
+    esta camada que faz a translação que a obriga. Vale para os três modelos:
+    o core.py a chama no passo 3, e o ddf.py a chama quando o notebook entra
+    pela porta dele. Quem
+    calcula pelo notebook lê o aviso impresso no terminal; quem calcula pela
+    tela precisa do mesmo aviso como texto, porque numa página de navegador o
+    print não vai a lugar nenhum.
+
+    Devolve (tipo_de_retorno, aviso). O aviso vale None quando nada mudou.
+    """
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+
+    if transladadas and tipo_retorno == "CRS":
+        aviso = (
+            f"Há variável(is) transladada(s) por conter valores negativos "
+            f"({', '.join(transladadas)}). A translação exige VRS, então mudei "
+            f"automaticamente de CRS para VRS."
+        )
+        return "VRS", aviso
+
+    return tipo_retorno, None

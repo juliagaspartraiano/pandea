@@ -1,8 +1,8 @@
 # Como um modelo novo entra no motor
 
-**O que é isto.** A porta por onde o BCC e o CCR vão entrar, desenhada antes de existir
-código. É a T3 da quinzena 3, escrita em 16/09/2026, com a DDF ainda sendo o único modelo
-que calcula.
+**O que é isto.** A porta por onde o BCC e o CCR vão entrar. Foi desenhada antes de existir
+código (T3 da quinzena 3, 16/09/2026) e construída no mesmo dia (T4), com a DDF ainda sendo o
+único modelo que calcula.
 
 **Para que serve.** Em outubro, quem for escrever o BCC precisa saber exatamente o que
 entregar, e o que já vem pronto. Sem isto, o segundo modelo entra empurrando o primeiro de
@@ -23,12 +23,11 @@ qualquer modelo:
 | 4 | **calcula** | **não: é aqui que o modelo entra** |
 | 5 | monta o `ResultadoDEA`, no formato do contrato | sim |
 
-**Só o passo 4 é costura.** Hoje ele chama `_rodar_ddf` com o nome do modelo escrito no
-código. Depois da T4, ele pergunta quem resolve o modelo pedido.
+**Só o passo 4 é costura.** Ele pergunta ao registro quem resolve o modelo pedido.
 
 ## A costura: um registro de funções
 
-Decisão de 05/09/2026, e ela continua de pé:
+Decisão de 05/09/2026, construída em 16/09/2026, no alto do `core.py`:
 
 ```python
 RESOLVEDORES = {
@@ -39,15 +38,19 @@ RESOLVEDORES = {
 ```
 
 Um dicionário, e não uma classe: os três modelos não compartilham estado, então classe aqui
-seria estrutura sem conteúdo. O passo 4 vira uma linha, `RESOLVEDORES[config.modelo](...)`.
+seria estrutura sem conteúdo. O passo 4 é uma linha só,
+`RESOLVEDORES[config.modelo](dados, retorno_usado)`.
 
-**Uma consequência que vale escrever:** `MODELOS_IMPLEMENTADOS`, hoje escrito à mão no
-`contrato.py`, passa a ser lido das chaves do registro. Senão a mesma informação mora em dois
-lugares, e um dia alguém acrescenta o modelo e esquece a lista, ou o contrário.
+**As duas listas não podem discordar em silêncio.** `MODELOS_IMPLEMENTADOS`, no `contrato.py`,
+continua sendo escrito à mão, porque é vocabulário e o contrato não deve importar quem
+calcula. O que existe é uma conferência ao lado do registro: se as duas listas divergirem, o
+programa não chega a rodar, e a mensagem diz quais modelos estão de cada lado. Acrescentar um
+modelo é mexer nos dois lugares, e esquecer um deles falha alto.
 
 ## O que o resolvedor recebe
 
-O pacote `DadosDDF` que o passo 2 montou, mais o tipo de retorno que o passo 3 decidiu:
+Assinatura: `resolver(dados, retornos)`. O pacote `DadosDDF` que o passo 2 montou, mais o
+tipo de retorno que o passo 3 decidiu:
 
 | Gaveta | O que é |
 |---|---|
@@ -60,8 +63,8 @@ O pacote `DadosDDF` que o passo 2 montou, mais o tipo de retorno que o passo 3 d
 
 ## O que o resolvedor devolve
 
-Uma lista de registros, um por unidade e **na ordem delas**. É o formato que o `_rodar_ddf`
-já usa, e o passo 5 sabe vestir:
+Uma lista de registros, um por unidade e **na ordem delas**. É o formato que o
+`ddf.resolver_ddf` já usa, e o passo 5 sabe vestir:
 
 ```python
 {
@@ -84,7 +87,8 @@ Tudo isto já existe, e refazer é que seria erro:
 - **Conferir a configuração.** `ConfiguracaoDEA.__post_init__` recusa tipo de retorno,
   orientação e tratamento que o modelo não admite, lendo `REGRAS_DO_MODELO`.
 - **Decidir o tipo de retorno.** O passo 3 resolve, inclusive a regra de que translação
-  exige VRS.
+  exige VRS. Ela mora em `utils.tipo_de_retorno_efetivo`, para que o resolvedor possa
+  chamá-la sozinho quando for usado direto, sem passar pelo `calcular`.
 - **Montar o resultado.** O passo 5 monta as quatro gavetas do `ResultadoDEA`.
 - **Saber para que lado corre o índice.** `INDICE_MENOR_E_MELHOR` já diz: na DDF menor é
   melhor, nos radiais maior é melhor. A coluna `eficiente` do resultado sai daí.
@@ -97,7 +101,8 @@ Nenhuma é para agora. Estão aqui porque, quando aparecerem, vão parecer bug e
 **1. A chave `beta` tem nome de DDF.** No registro acima ela guarda o índice, e na DDF o
 índice é o beta. Num modelo radial esse campo vai guardar o índice radial, e um campo chamado
 `beta` guardando theta é o tipo de coisa que engana quem lê. O momento de renomear para
-`indice` é quando o segundo modelo entrar, e não durante a T4, que move sem melhorar.
+`indice` é quando o segundo modelo entrar: a T4 movia sem melhorar, e renomear campo de
+resultado no meio de uma mudança de lugar é como o número muda sem ninguém ver.
 
 **2. O CCR com variável negativa não tem resposta hoje.** O passo 3 troca CRS por VRS quando
 há variável transladada. O CCR só existe em CRS. Hoje isso não acontece porque só a DDF

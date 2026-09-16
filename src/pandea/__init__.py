@@ -5,8 +5,9 @@ Ele fica praticamente vazio de propósito: o conteúdo está nos módulos.
 
     contrato → o que o cálculo recebe e o que devolve, igual para todo modelo
     io       → ler planilhas (CSV/Excel) e salvar resultados
-    utils    → conferir e organizar as colunas
-    core     → o cálculo do DDF
+    utils    → conferir e organizar as colunas, e a regra do tipo de retorno
+    core     → o caminho comum a todos os modelos, e a porta única
+    ddf      → o cálculo da DDF
     viz      → os gráficos
 
 Uso típico, de dentro de um notebook:

@@ -195,7 +195,8 @@ pandea/
 │   ├── contrato.py      # o que o cálculo recebe e o que devolve
 │   ├── io.py            # ler planilhas e salvar resultados
 │   ├── utils.py         # conferir e organizar as colunas
-│   ├── core.py          # o cálculo do DDF em si
+│   ├── core.py          # o caminho comum aos modelos, e a porta única
+│   ├── ddf.py           # o cálculo do DDF em si
 │   └── viz.py           # os gráficos
 ├── app/                 # a tela de navegador
 │   ├── principal.py     # monta a navegação e as quatro páginas
