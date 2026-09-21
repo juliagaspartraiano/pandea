@@ -16,7 +16,7 @@ Dos cinco passos de `calcular`, quatro são comuns e um é costura:
 
     1. o motor sabe calcular o modelo pedido?      comum
     2. organizar as colunas por papel              comum
-    3. qual tipo de retorno vai ser usado          comum
+    3. as regras da translação, e o tipo de retorno  comum
     4. CALCULAR                                    é aqui que o modelo entra
     5. montar o ResultadoDEA                       comum
 
@@ -32,8 +32,18 @@ from dataclasses import replace
 
 import pandas as pd
 
-from pandea.contrato import MODELOS_IMPLEMENTADOS, NOME_DO_MODELO, ResultadoDEA
-from pandea.utils import classificar_variaveis, tipo_de_retorno_efetivo
+from pandea.contrato import (
+    MODELOS_IMPLEMENTADOS,
+    NOME_DO_MODELO,
+    REGRAS_DO_MODELO,
+    ResultadoDEA,
+)
+from pandea.utils import (
+    classificar_variaveis,
+    conferir_modelo_diante_da_translacao,
+    direcao_efetiva,
+    tipo_de_retorno_efetivo,
+)
 
 # `calcular_ddf` é reexportado de propósito: os notebooks fazem
 # `from pandea.core import calcular_ddf` desde julho, e a quinzena 3 prometeu
@@ -119,6 +129,15 @@ def calcular(tabela, config):
         já estão no cronograma; quem ainda não sabe calculá-los é o motor, e é
         aqui que isso se diz, em vez de a tela ter de saber sozinha.
 
+        ValueError quando a tabela tem variável negativa e o modelo pedido só
+        existe com retornos constantes de escala, que é o caso do CCR. A
+        translação que trata o negativo exige VRS, e as duas coisas não cabem
+        juntas: a regra é da Profa. Lidia, de 21/09/2026, e a mensagem diz
+        para qual modelo ir.
+
+        ValueError quando a direção escolhida inclui variável transladada, que
+        é a outra metade da mesma regra.
+
     Exemplo:
         config = ConfiguracaoDEA(
             coluna_id="DMU",
@@ -153,7 +172,15 @@ def calcular(tabela, config):
     )
     avisos = list(dados.avisos)
 
-    # --- Passo 3: qual tipo de retorno vai ser usado de verdade ------------
+    # --- Passo 3: as regras da translação, e o tipo de retorno -------------
+    # Primeiro a recusa, e só depois o ajuste. A ordem tem motivo: havendo
+    # variável transladada e sendo o modelo de retornos constantes apenas, a
+    # troca automática logo abaixo montaria um CCR em VRS, que é uma
+    # combinação que o próprio contrato recusa, e o erro sairia falando de
+    # tipo de retorno em vez de falar de valor negativo. Regra da Profa.
+    # Lidia, 21/09/2026.
+    conferir_modelo_diante_da_translacao(dados, config)
+
     # Havendo variável transladada, a translação exige VRS. Se o resultado
     # guardasse a configuração pedida em vez da usada, ele diria CRS tendo
     # sido calculado em VRS, e quem lesse o arquivo meses depois não teria
@@ -163,8 +190,25 @@ def calcular(tabela, config):
         avisos.append(aviso)
         config = replace(config, tipo_retorno=retorno_usado)
 
+    # Havendo variável transladada dentro da direção padrão, ela sai: não
+    # recebe melhoria. Quando isso acontece, a configuração guardada passa a
+    # ser a direção USADA, pelo mesmo motivo do tipo de retorno logo acima. Um
+    # resultado que dissesse "orientada a todos os outputs" tendo deixado um
+    # deles parado descreveria um cálculo que não foi feito.
+    if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+        direcao = direcao_efetiva(dados, config.variaveis_orientadas)
+        if config.variaveis_orientadas is None and direcao != (
+            list(dados.outputs_bons.columns)
+            + list(dados.outputs_indesejaveis.columns)
+        ):
+            config = replace(config, variaveis_orientadas=direcao)
+
     # --- Passo 4: calcular -------------------------------------------------
-    registros = RESOLVEDORES[config.modelo](dados, retorno_usado)
+    # O resolvedor recebe a configuração inteira, e não só o tipo de retorno.
+    # É o que a DDF precisa desde 21/09/2026, para saber a que variáveis foi
+    # orientada, e é o que um modelo radial vai precisar para saber a
+    # orientação e o tratamento do output indesejável.
+    registros = RESOLVEDORES[config.modelo](dados, retorno_usado, config)
 
     # --- Passo 5: vestir o resultado com o formato do contrato -------------
     # A coluna identificadora sai com o nome que tem na planilha. O motor a

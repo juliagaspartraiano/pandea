@@ -68,6 +68,9 @@ def _assinatura(config):
         config.tipo_retorno,
         config.orientacao,
         config.tratamento_indesejavel,
+        tuple(config.variaveis_orientadas)
+        if config.variaveis_orientadas is not None
+        else None,
     )
 
 

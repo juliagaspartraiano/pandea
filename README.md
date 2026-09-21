@@ -91,7 +91,13 @@ São quatro páginas, na ordem em que se usa:
 - dizer o que é cada coluna: identificador da DMU, input, output desejável, output
   indesejável ou coluna ignorada. São necessárias pelo menos três variáveis;
 - escolher o modelo e o tipo de retorno. Só a DDF calcula hoje; BCC e CCR aparecem
-  desligados, dizendo em que etapa chegam;
+  desligados, dizendo em que etapa chegam. Um modelo que a sua tabela não admite aparece
+  bloqueado, com o motivo escrito e a indicação de qual usar no lugar;
+- escolher **a que variáveis o modelo é orientado**, quando ele for a DDF. Pode ser
+  qualquer combinação, de qualquer papel: todos os outputs (que é como a tela começa e
+  como a conferência dos 23 navios foi feita), só um output, um input e um output. Uma
+  variável com valor negativo não aparece na lista, porque ela é transladada e variável
+  transladada não recebe melhoria;
 - conferir se isso forma um problema de DEA e dizer, em português, o que ainda falta.
   Quando não falta nada, o botão **Calcular** liga.
 
@@ -263,12 +269,17 @@ três.
 
 ## Detalhes do modelo
 
-- **Orientação C**: melhora os outputs desejáveis e os indesejáveis ao mesmo tempo.
+- **Orientação escolhida por variável**: a DDF melhora as variáveis que você marcar, em
+  qualquer combinação de inputs e outputs. A direção padrão é a **orientação C**, que
+  melhora os outputs desejáveis e os indesejáveis ao mesmo tempo, e é a que o gabarito dos
+  23 navios guarda.
 - **Retornos de escala configuráveis**: `VRS` (padrão) ou `CRS`. O CRS é mais exigente e
   costuma apontar menos unidades como eficientes.
 - **Valores negativos** são tratados por **translação de eixos** (soma-se uma constante à
-  variável inteira). Isso força o modelo a VRS e tira aquela variável da direção de
-  melhoria — o sistema avisa quando acontece.
+  variável inteira). Disso vêm três consequências, e o sistema avisa em todas: o cálculo
+  passa a ser em VRS; a variável transladada não recebe melhoria, e por isso não pode ser
+  orientada; e um modelo que só existe em CRS, como o CCR, fica bloqueado para aquela
+  tabela, com a indicação de qual modelo usar no lugar.
 - **Zeros** são aceitos normalmente.
 - O solver usado é o **PuLP**, escolhido por deixar o código parecido com as fórmulas do
   modelo, o que facilita conferir se a implementação bate com a teoria.

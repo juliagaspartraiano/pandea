@@ -25,7 +25,6 @@ from io import BytesIO  # um "arquivo" que existe só na memória, sem tocar o d
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
 
 from pandea.contrato import (
-    NOME_DA_ORIENTACAO,
     NOME_DO_MODELO,
     NOME_DO_TIPO_RETORNO,
     NOME_DO_TRATAMENTO,
@@ -352,7 +351,7 @@ def _tabela_da_configuracao(resultado):
     linhas = [
         ("Modelo", NOME_DO_MODELO[config.modelo]),
         ("Tipo de retorno", NOME_DO_TIPO_RETORNO[config.tipo_retorno]),
-        ("Orientação", NOME_DA_ORIENTACAO[config.orientacao]),
+        ("Orientação", config.descricao_da_orientacao()),
         ("Identificador da DMU", config.coluna_id),
         ("Inputs", ", ".join(config.inputs)),
         ("Outputs desejáveis", ", ".join(config.outputs_bons)),

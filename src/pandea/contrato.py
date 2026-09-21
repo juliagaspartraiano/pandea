@@ -133,29 +133,43 @@ NOME_DO_TRATAMENTO = {
 # notebook. A tela não precisa saber teoria de DEA para não oferecer uma
 # combinação que não existe.
 
-# PENDENTE, de 04/09/2026: a professora avisou que a DDF também admite
-# orientação, e não só a simultânea. Ela vai passar as instruções depois. Até
-# lá a tupla abaixo fica com uma orientação só, que é o que o motor sabe
-# resolver; quando as instruções chegarem, muda aqui, muda o vetor direcional
-# em core.py (que hoje pede crescer o desejável e cortar o indesejável, sem
-# pedir nada do input) e a tela passa a oferecer a escolha. O gabarito da
-# orientação simultânea continua valendo como está: orientação nova entra como
-# caso novo, e não regravando o que já foi conferido.
+# A orientação da DDF é POR VARIÁVEL, e foi decidida em 21/09/2026. A pendência
+# aberta em 04/09 se fechou nesta reunião: a Profa. Lidia disse que a DDF pode
+# ser orientada a quantas variáveis o usuário quiser, em qualquer combinação
+# (só um output, um input e um output, todos os outputs), com uma única
+# restrição, que é a de 21/09 também: variável transladada não pode ser
+# orientada.
+#
+# Por isso a DDF tem uma chave a mais, `orienta_variaveis`. Quem a tem não
+# escolhe entre "inputs" e "outputs": escolhe o conjunto de variáveis que
+# recebe melhoria, e esse conjunto viaja na ConfiguracaoDEA, no campo
+# `variaveis_orientadas`. Os modelos radiais continuam escolhendo um lado.
+#
+# A orientação registrada para a DDF continua sendo "simultanea", que é o nome
+# da formulação dela (aumenta o desejável e reduz o indesejável na mesma
+# conta), e não a direção escolhida. Quem quer saber a direção lê
+# `variaveis_orientadas`.
+#
+# O gabarito de 16/09 continua valendo sem ser regravado: a lista vazia (None)
+# quer dizer a orientação C de sempre, todos os outputs e nenhum input.
 
 REGRAS_DO_MODELO = {
     "ddf": {
         "tipos_retorno": ("CRS", "VRS"),
-        "orientacoes": ("simultanea",),   # ver PENDENTE acima
+        "orientacoes": ("simultanea",),
+        "orienta_variaveis": True,   # a direção é um conjunto de variáveis
         "trata_indesejavel": True,   # trata dentro da própria formulação
     },
     "bcc": {
         "tipos_retorno": ("VRS",),
         "orientacoes": ("inputs", "outputs"),
+        "orienta_variaveis": False,
         "trata_indesejavel": False,
     },
     "ccr": {
         "tipos_retorno": ("CRS",),
         "orientacoes": ("inputs", "outputs"),
+        "orienta_variaveis": False,
         "trata_indesejavel": False,
     },
 }
@@ -193,6 +207,23 @@ class ConfiguracaoDEA:
         tratamento_indesejavel (texto ou None):
             Só se aplica a modelo radial (BCC ou CCR) que tenha output
             indesejável. "input" ou "inverso". None quando não se aplica.
+        variaveis_orientadas (lista de textos ou None):
+            A DIREÇÃO da DDF: quais variáveis recebem melhoria, isto é, quais
+            entram no vetor direcional com o fator (1 ± beta). Pode ser
+            qualquer combinação de inputs e de outputs dos dois tipos, e não
+            precisa ser um lado inteiro: um output e um input é uma escolha
+            válida. É a instrução da Profa. Lidia de 21/09/2026.
+
+            None quer dizer a direção clássica da DDF, a orientação C: todos
+            os outputs, desejáveis e indesejáveis, e nenhum input. É o que o
+            gabarito dos 23 navios guarda, e por isso o padrão é este.
+
+            Só se aplica a modelo que orienta por variável, hoje a DDF. Para
+            os radiais, a direção é o campo `orientacao`, e este fica None.
+
+            Variável transladada não pode entrar aqui. A conferência dessa
+            regra não é deste arquivo, porque ela depende dos dados e a
+            configuração não os conhece: mora em `utils.conferir_orientacao`.
 
     Repare no que NÃO está aqui: as colunas ignoradas. Uma planilha real tem
     colunas que não são variável nenhuma (na base de navios, "Navio" e "Ano"),
@@ -219,6 +250,7 @@ class ConfiguracaoDEA:
     tipo_retorno: str = "VRS"
     orientacao: str = "simultanea"
     tratamento_indesejavel: Optional[str] = None
+    variaveis_orientadas: Optional[List[str]] = None
 
     # -- Conferência automática ---------------------------------------------
     # O método __post_init__ é chamado pelo Python logo depois que o pacote é
@@ -230,6 +262,7 @@ class ConfiguracaoDEA:
         self._conferir_colunas()
         self._conferir_coerencia_com_o_modelo()
         self._conferir_tratamento_do_indesejavel()
+        self._conferir_variaveis_orientadas()
 
     def _conferir_escolhas_conhecidas(self):
         """As três escolhas são valores que o sistema conhece?"""
@@ -404,7 +437,127 @@ class ConfiguracaoDEA:
                     f"escolhida por padrão."
                 )
 
+    def _conferir_variaveis_orientadas(self):
+        """
+        A direção escolhida existe, e é deste modelo?
+
+        A regra da Profa. Lidia, de 21/09/2026: na DDF a pessoa orienta a
+        quantas variáveis quiser, em qualquer combinação. O que este porteiro
+        confere é só que as variáveis citadas são variáveis deste problema, e
+        que quem as citou é um modelo que orienta por variável.
+
+        O que ele NÃO confere é a segunda metade da regra, a de que variável
+        transladada não pode ser orientada. Essa depende de olhar os dados, e
+        a configuração não os conhece: mora em `utils.conferir_orientacao`,
+        que tem a tabela e a configuração na mão ao mesmo tempo.
+        """
+        orienta_por_variavel = REGRAS_DO_MODELO[self.modelo]["orienta_variaveis"]
+        nome_modelo = NOME_DO_MODELO[self.modelo]
+
+        # Modelo radial não tem direção por variável: a dele é o lado inteiro.
+        if not orienta_por_variavel:
+            if self.variaveis_orientadas is not None:
+                raise ValueError(
+                    f"O modelo {nome_modelo} não se orienta a variáveis "
+                    f"escolhidas uma a uma: ele se orienta a um lado inteiro, "
+                    f"a inputs ou a outputs.\n"
+                    f"Deixe 'variaveis_orientadas' como None e use o campo "
+                    f"'orientacao'."
+                )
+            return
+
+        # A DDF sem lista pedida usa a direção clássica, a orientação C.
+        if self.variaveis_orientadas is None:
+            return
+
+        pedidas = list(self.variaveis_orientadas)
+
+        if not pedidas:
+            raise ValueError(
+                "A lista de variáveis orientadas está vazia.\n"
+                "É preciso orientar a pelo menos uma variável, senão não há "
+                "direção em que medir a melhoria. Deixe 'variaveis_orientadas' "
+                "como None para usar a direção clássica da DDF (todos os "
+                "outputs), ou escolha as variáveis que quer orientar."
+            )
+
+        vistas, repetidas = set(), set()
+        for nome in pedidas:
+            if nome in vistas:
+                repetidas.add(nome)
+            vistas.add(nome)
+        if repetidas:
+            raise ValueError(
+                f"Estas variáveis foram citadas mais de uma vez na "
+                f"orientação: {sorted(repetidas)}.\n"
+                f"Cada variável entra na direção uma vez só."
+            )
+
+        conhecidas = self.variaveis()
+        desconhecidas = [nome for nome in pedidas if nome not in conhecidas]
+        if desconhecidas:
+            raise ValueError(
+                f"Estas variáveis foram pedidas na orientação mas não são "
+                f"variáveis deste problema: {desconhecidas}.\n"
+                f"As variáveis disponíveis são: {conhecidas}.\n"
+                f"A coluna identificadora e as colunas ignoradas não entram "
+                f"na conta, então também não podem ser orientadas."
+            )
+
     # -- Consultas ----------------------------------------------------------
+
+    def variaveis(self):
+        """
+        Todas as variáveis do modelo, na ordem dos papéis: inputs, outputs
+        desejáveis e outputs indesejáveis.
+
+        Sem a coluna identificadora, que não é variável: ela nomeia a unidade,
+        não mede nada dela. É por isso que esta consulta existe ao lado de
+        `colunas_usadas`, que inclui o identificador.
+        """
+        return (
+            list(self.inputs)
+            + list(self.outputs_bons)
+            + list(self.outputs_indesejaveis)
+        )
+
+    def orientadas_efetivas(self):
+        """
+        As variáveis que recebem melhoria neste cálculo, já resolvido o padrão.
+
+        Devolve lista vazia para os modelos radiais, que não se orientam por
+        variável. Para a DDF sem lista pedida, devolve a direção clássica:
+        todos os outputs, desejáveis e indesejáveis.
+
+        É o PEDIDO, e não necessariamente o que a programação linear vai
+        montar: se houver variável transladada dentro da direção clássica, o
+        cálculo a deixa de fora, porque transladada não recebe melhoria. Na
+        direção pedida à mão isso não acontece, porque transladada ali é erro,
+        e não ajuste silencioso.
+        """
+        if not REGRAS_DO_MODELO[self.modelo]["orienta_variaveis"]:
+            return []
+        if self.variaveis_orientadas is None:
+            return list(self.outputs_bons) + list(self.outputs_indesejaveis)
+        return list(self.variaveis_orientadas)
+
+    def descricao_da_orientacao(self):
+        """
+        A orientação em palavras, para a tela, a exportação e o relatório.
+
+        Existe porque a orientação de um modelo radial e a de um modelo
+        direcional não se dizem do mesmo jeito. O radial tem um lado, e o
+        NOME_DA_ORIENTACAO basta. A DDF tem um conjunto de variáveis, e dizer
+        "orientação simultânea" quando a pessoa escolheu um input só seria
+        escrever ao lado do número uma coisa que o número não fez.
+        """
+        if not REGRAS_DO_MODELO[self.modelo]["orienta_variaveis"]:
+            return NOME_DA_ORIENTACAO[self.orientacao]
+
+        orientadas = ", ".join(self.orientadas_efetivas())
+        if self.variaveis_orientadas is None:
+            return f"orientada a todos os outputs ({orientadas})"
+        return f"orientada a {orientadas}"
 
     def colunas_usadas(self):
         """
@@ -436,7 +589,7 @@ class ConfiguracaoDEA:
         partes = [
             NOME_DO_MODELO[self.modelo],
             NOME_DO_TIPO_RETORNO[self.tipo_retorno],
-            NOME_DA_ORIENTACAO[self.orientacao],
+            self.descricao_da_orientacao(),
         ]
         if self.tratamento_indesejavel is not None:
             partes.append(NOME_DO_TRATAMENTO[self.tratamento_indesejavel])

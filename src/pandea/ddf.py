@@ -15,11 +15,24 @@ sem alteração de fórmula**, e os treze testes de `tests/` provam isso: os mes
 mudança de escrita foi o nome de `_rodar_ddf`, que virou `resolver_ddf`, porque
 deixou de ser detalhe interno de um arquivo e passou a ser a porta deste módulo.
 
-Esta versão implementa a ORIENTAÇÃO C dos slides da Profa. Lidia: melhorar os
-outputs desejáveis (aumentar) E os indesejáveis (reduzir) ao mesmo tempo, com a
-restrição clássica de inputs (a "opção ii" combinada em 24/08). Em 16/09/2026
-ela foi conferida contra a fonte de onde a base de navios saiu, e reproduz os 23
-índices publicados. Ver `gabaritos/README.md`.
+A DIREÇÃO É ESCOLHIDA, desde 21/09/2026. A Profa. Lidia instruiu que a DDF
+pode ser orientada a quantas variáveis o usuário quiser, em qualquer
+combinação: só um output, um input e um output, todos os outputs. Quem recebe
+o fator (1 ± beta) é a variável orientada; quem fica de fora entra na
+restrição com o próprio valor observado, como referência.
+
+A direção padrão continua sendo a ORIENTAÇÃO C dos slides da Profa. Lidia:
+melhorar os outputs desejáveis (aumentar) E os indesejáveis (reduzir) ao mesmo
+tempo, com a restrição clássica de inputs (a "opção ii" combinada em 24/08). É
+o que sai quando ninguém escolhe direção, e é por isso que a conferência de
+16/09/2026 contra a fonte da base de navios continua valendo sem ser
+regravada: os 23 índices publicados são os da direção padrão. Ver
+`gabaritos/README.md`.
+
+A segunda regra de 21/09 também é aplicada aqui: variável transladada não
+recebe melhoria. Ela já não recebia, e o que mudou é que agora pedi-la na
+direção é erro, e não ajuste silencioso. Quem escreve as duas regras é
+`utils.direcao_efetiva`.
 
 Para cada unidade resolvemos UM problema de programação linear com o PuLP.
 
@@ -27,7 +40,8 @@ Duas portas:
 
     calcular_ddf(dados, retornos)   devolve a tabela de DMU, beta e situação,
                                     que é o que os notebooks usam
-    resolver_ddf(dados, retornos)   devolve os registros completos, com folgas,
+    resolver_ddf(dados, retornos, config)
+                                    devolve os registros completos, com folgas,
                                     alvos e lambdas, que é o que o core.py pede
                                     quando monta o ResultadoDEA
 """
@@ -35,7 +49,7 @@ Duas portas:
 import pandas as pd
 import pulp     # "PuLP": ferramenta que resolve programação linear (otimização)
 
-from pandea.utils import tipo_de_retorno_efetivo
+from pandea.utils import direcao_efetiva, tipo_de_retorno_efetivo
 
 
 
@@ -45,13 +59,14 @@ from pandea.utils import tipo_de_retorno_efetivo
 TOLERANCIA = 1e-6
 
 
-def calcular_ddf(dados, retornos="VRS"):
+def calcular_ddf(dados, retornos="VRS", variaveis_orientadas=None):
     """
     Calcula o beta (grau de ineficiência) de cada unidade pela DDF.
 
-    Orientação desta versão: C (outputs desejáveis E indesejáveis ao mesmo
-    tempo) — aumentar produção/vendas e reduzir emissões simultaneamente,
-    sem usar mais inputs do que a própria unidade já usa.
+    Orientação padrão: C (outputs desejáveis E indesejáveis ao mesmo
+    tempo), aumentar produção/vendas e reduzir emissões simultaneamente,
+    sem usar mais inputs do que a própria unidade já usa. É o que sai quando
+    `variaveis_orientadas` fica em None.
 
     O que faz:
         Para cada unidade (DMU), monta e resolve um problema de programação
@@ -67,6 +82,11 @@ def calcular_ddf(dados, retornos="VRS"):
             - "CRS": escala neutra (dobrar inputs dobra produtos).
             - "VRS": admite que unidades grandes e pequenas operam diferente
                      (acrescenta a restrição de que os lambdas somam 1).
+        variaveis_orientadas (lista de textos ou None, padrão None):
+            A direção: quais variáveis recebem melhoria. Aceita qualquer
+            combinação de inputs e de outputs dos dois tipos. None quer dizer
+            a direção clássica, todos os outputs e nenhum input.
+            Variável transladada não pode entrar aqui.
 
     O que devolve:
         Uma tabela (DataFrame) com uma linha por unidade e as colunas:
@@ -108,7 +128,9 @@ def calcular_ddf(dados, retornos="VRS"):
     # `detalhar=False` pula a segunda fase, que é o dobro do trabalho e serve
     # só para folgas e alvos, que esta função não devolve. Quem quiser o
     # detalhe entra pela porta única.
-    registros = resolver_ddf(dados, retornos, detalhar=False)
+    registros = resolver_ddf(
+        dados, retornos, detalhar=False, variaveis_orientadas=variaveis_orientadas
+    )
 
     return pd.DataFrame([
         {"DMU": r["dmu"], "beta": r["beta"], "situacao": r["situacao"]}
@@ -206,22 +228,24 @@ def _resolver_folgas(dados_pl, o, valor_beta, folga_no_beta):
     # variável, para o solver poder maximizá-la. O que era "menor ou igual"
     # vira "igual, mais a folga".
     for j in range(n_bons):
-        fator = 1 if j in dados_pl["bons_transladados"] else (1 + beta)
+        fator = (1 + beta) if j in dados_pl["bons_orientados"] else 1
         prob += (
             pulp.lpSum(z[k] * Yb[k, j] for k in range(K)) - folga_bons[j]
             == fator * Yb[o, j]
         )
 
     for j in range(n_ruins):
-        fator = 1 if j in dados_pl["ruins_transladados"] else (1 - beta)
+        fator = (1 - beta) if j in dados_pl["ruins_orientados"] else 1
         prob += (
             pulp.lpSum(z[k] * Ym[k, j] for k in range(K)) + folga_ruins[j]
             == fator * Ym[o, j]
         )
 
     for i in range(n_ins):
+        fator = (1 - beta) if i in dados_pl["ins_orientados"] else 1
         prob += (
-            pulp.lpSum(z[k] * X[k, i] for k in range(K)) + folga_ins[i] == X[o, i]
+            pulp.lpSum(z[k] * X[k, i] for k in range(K)) + folga_ins[i]
+            == fator * X[o, i]
         )
 
     if dados_pl["retornos"] == "VRS":
@@ -263,12 +287,26 @@ def _folga_e_alvo(projetado, alvo, folga_positiva_quando_alvo_maior):
     return folga, alvo
 
 
-def resolver_ddf(dados, retornos, detalhar=True):
+def resolver_ddf(dados, retornos, config=None, detalhar=True,
+                 variaveis_orientadas=None):
     """
     Resolve a DDF para todas as unidades e devolve tudo o que a PL sabe.
 
     Uso interno, e é aqui que o cálculo mora de verdade. O `retornos` já chega
     conferido por quem chamou.
+
+    A DIREÇÃO chega por uma de duas portas, e cada quem usa a sua:
+
+        config                   é como o `core` chama. O registro de
+                                 resolvedores passa a configuração inteira,
+                                 porque um modelo radial vai precisar da
+                                 orientação e do tratamento do indesejável
+                                 que estão lá dentro.
+        variaveis_orientadas     é o atalho de quem chama sem configuração
+                                 nenhuma, pelo notebook, via `calcular_ddf`.
+
+    Vindo os dois, vale a configuração. Vindo nenhum, vale a direção clássica:
+    todos os outputs e nenhum input.
 
     Com `detalhar=False`, roda só a primeira fase e devolve o beta, deixando
     lambdas, folgas e alvos vazios. É o que basta a quem só quer o índice de
@@ -307,23 +345,34 @@ def resolver_ddf(dados, retornos, detalhar=True):
     n_bons = Yb.shape[1]           # quantos outputs bons
     n_ruins = Ym.shape[1]          # quantos outputs ruins
 
-    # Descobrimos quais colunas (por posição) foram transladadas em cada grupo.
-    # Variável transladada NÃO recebe melhoria (sai do vetor direcional): o
-    # termo (1±beta) dela vira apenas 1 (entra como valor fixo na restrição).
+    # --- O VETOR DIRECIONAL -----------------------------------------------
+    # Quem recebe melhoria é a variável orientada: é dela o fator (1 ± beta).
+    # Quem não foi orientada entra na restrição com o próprio valor observado,
+    # servindo de referência sem se mover. Variável transladada nunca recebe
+    # melhoria, e quem aplica essa regra, junto com a recusa de orientá-la de
+    # propósito, é `direcao_efetiva`, no utils.
     transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
     nomes_ins = list(dados.inputs.columns)
     nomes_bons = list(dados.outputs_bons.columns)
     nomes_ruins = list(dados.outputs_indesejaveis.columns)
-    bons_transladados = {j for j, nome in enumerate(nomes_bons) if nome in transladadas}
-    ruins_transladados = {j for j, nome in enumerate(nomes_ruins) if nome in transladadas}
+
+    if config is not None:
+        variaveis_orientadas = config.variaveis_orientadas
+    direcao = direcao_efetiva(dados, variaveis_orientadas)
+
+    # A direção vem por nome, e a PL trabalha por posição dentro de cada grupo.
+    ins_orientados = {i for i, nome in enumerate(nomes_ins) if nome in direcao}
+    bons_orientados = {j for j, nome in enumerate(nomes_bons) if nome in direcao}
+    ruins_orientados = {j for j, nome in enumerate(nomes_ruins) if nome in direcao}
 
     # Tudo o que as duas fases precisam saber sobre o problema, num pacote só,
     # para não repetir dez argumentos em cada chamada.
     dados_pl = {
         "X": X, "Yb": Yb, "Ym": Ym, "K": K,
         "n_ins": n_ins, "n_bons": n_bons, "n_ruins": n_ruins,
-        "bons_transladados": bons_transladados,
-        "ruins_transladados": ruins_transladados,
+        "ins_orientados": ins_orientados,
+        "bons_orientados": bons_orientados,
+        "ruins_orientados": ruins_orientados,
         "retornos": retornos,
     }
 
@@ -356,33 +405,41 @@ def resolver_ddf(dados, retornos, detalhar=True):
         prob += beta
 
         # --- Restrição dos OUTPUTS BONS ------------------------------------
-        # Para cada output bom j:  (1 + beta) * y_o  <=  soma_k z_k * y_k
+        # Para cada output bom j ORIENTADO:
+        #     (1 + beta) * y_o  <=  soma_k z_k * y_k
         # Ou seja: a produção AUMENTADA precisa ser alcançável pela mistura.
-        # EXCEÇÃO: se a variável foi transladada, ela não recebe melhoria —
-        # o fator (1+beta) vira apenas 1 (valor fixo, sem beta).
+        # Não sendo orientado, o fator vira 1: a produção observada precisa ser
+        # alcançável, e aquela variável não puxa o beta.
         for j in range(n_bons):
-            fator = 1 if j in bons_transladados else (1 + beta)
+            fator = (1 + beta) if j in bons_orientados else 1
             prob += (
                 fator * Yb[o, j] <= pulp.lpSum(z[k] * Yb[k, j] for k in range(K))
             )
 
         # --- Restrição dos OUTPUTS RUINS (indesejáveis) --------------------
-        # Para cada output ruim j:  (1 - beta) * p_o  >=  soma_k z_k * p_k
+        # Para cada output ruim j ORIENTADO:
+        #     (1 - beta) * p_o  >=  soma_k z_k * p_k
         # Ou seja: a emissão REDUZIDA precisa ser compatível com a mistura.
-        # EXCEÇÃO: se a variável foi transladada, ela não recebe melhoria —
-        # o fator (1-beta) vira apenas 1 (valor fixo, sem beta).
+        # Não sendo orientado, o fator vira 1.
         for j in range(n_ruins):
-            fator = 1 if j in ruins_transladados else (1 - beta)
+            fator = (1 - beta) if j in ruins_orientados else 1
             prob += (
                 fator * Ym[o, j] >= pulp.lpSum(z[k] * Ym[k, j] for k in range(K))
             )
 
-        # --- Restrição dos INPUTS (a "opção ii" que escolhemos) -----------
-        # Para cada input i:  soma_k z_k * x_k  <=  x_o
-        # Ou seja: a unidade-modelo não pode gastar MAIS input que a avaliada.
+        # --- Restrição dos INPUTS ------------------------------------------
+        # Input ORIENTADO entra com  soma_k z_k * x_k  <=  (1 - beta) * x_o:
+        # a unidade-modelo gasta uma fração menor do que a avaliada gasta, e
+        # essa fração é o próprio beta.
+        # Input NÃO orientado mantém a "opção ii" combinada em 24/08:
+        #     soma_k z_k * x_k  <=  x_o
+        # a unidade-modelo não pode gastar MAIS input que a avaliada, e o input
+        # não participa da melhoria. É o caso da direção clássica, em que
+        # nenhum input é orientado.
         for i in range(n_ins):
+            fator = (1 - beta) if i in ins_orientados else 1
             prob += (
-                pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= X[o, i]
+                pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= fator * X[o, i]
             )
 
         # --- Restrição de escala (só no VRS) -------------------------------
@@ -460,16 +517,17 @@ def resolver_ddf(dados, retornos, detalhar=True):
         # elas discordavam na sexta casa.
         alvos_ins, folgas_ins = [], []
         for i in range(n_ins):
+            fator = (1 - beta_do_alvo) if i in ins_orientados else 1
             alvo = sum(lambdas_z[k] * X[k, i] for k in range(K))
             folga, alvo = _folga_e_alvo(
-                X[o, i], alvo, folga_positiva_quando_alvo_maior=False
+                fator * X[o, i], alvo, folga_positiva_quando_alvo_maior=False
             )
             alvos_ins.append(alvo)
             folgas_ins.append(folga)
 
         alvos_bons, folgas_bons = [], []
         for j in range(n_bons):
-            fator = 1 if j in bons_transladados else (1 + beta_do_alvo)
+            fator = (1 + beta_do_alvo) if j in bons_orientados else 1
             alvo = sum(lambdas_z[k] * Yb[k, j] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator * Yb[o, j], alvo, folga_positiva_quando_alvo_maior=True
@@ -479,7 +537,7 @@ def resolver_ddf(dados, retornos, detalhar=True):
 
         alvos_ruins, folgas_ruins = [], []
         for j in range(n_ruins):
-            fator = 1 if j in ruins_transladados else (1 - beta_do_alvo)
+            fator = (1 - beta_do_alvo) if j in ruins_orientados else 1
             alvo = sum(lambdas_z[k] * Ym[k, j] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator * Ym[o, j], alvo, folga_positiva_quando_alvo_maior=False

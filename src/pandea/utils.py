@@ -14,6 +14,12 @@ import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um
 from dataclasses import dataclass, field   # forma enxuta de criar um "molde de pacote" com gavetas fixas
 from typing import List                     # só para documentar os tipos das gavetas
 
+from pandea.contrato import (
+    MODELOS_IMPLEMENTADOS,
+    NOME_DO_MODELO,
+    REGRAS_DO_MODELO,
+)
+
 
 def limpar_nomes_colunas(tabela):
     """
@@ -61,6 +67,32 @@ def limpar_nomes_colunas(tabela):
     # Aplicamos os nomes já limpos de volta à tabela.
     tabela.columns = nomes_limpos
     return tabela
+
+
+def colunas_com_negativos(tabela, colunas):
+    """
+    Quais das colunas citadas têm pelo menos um valor negativo.
+
+    Uma linha de conta, mas mora aqui por ser a definição de "variável que vai
+    ser transladada", e três lugares precisam dela: a classificação, que faz a
+    translação; a tela, que precisa saber ANTES de calcular quais variáveis
+    não podem ser orientadas e qual modelo não pode ser oferecido; e as
+    conferências logo abaixo. Escrita em três lugares, uma hora as três
+    versões discordariam.
+
+    Colunas que não forem numéricas são ignoradas em silêncio: quem reclama
+    delas é a conferência de tipo da `classificar_variaveis`, e não esta.
+
+    Devolve a lista dos nomes, na ordem em que foram citados.
+    """
+    negativas = []
+    for nome in colunas:
+        if nome not in tabela.columns:
+            continue
+        numeros = pd.to_numeric(tabela[nome], errors="coerce")
+        if numeros.notna().any() and numeros.min() < 0:
+            negativas.append(nome)
+    return negativas
 
 
 # ===========================================================================
@@ -220,27 +252,26 @@ def classificar_variaveis(tabela, coluna_id, inputs,
     variaveis_transladadas = {}            # registro: {nome_coluna: constante}
     avisos = []
 
-    for nome in colunas_numericas:
+    for nome in colunas_com_negativos(tabela, colunas_numericas):
         coluna = tabela[nome].to_numpy(dtype=float)
         minimo = coluna.min()
-        if minimo < 0:
-            # constante = |mínimo| + 1  ->  o menor valor passa a ser +1
-            constante = abs(minimo) + 1
-            tabela[nome] = coluna + constante
-            variaveis_transladadas[nome] = float(constante)
-            unidades_neg = [
-                str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] < 0
-            ]
-            avisos.append(
-                f"  - A variável '{nome}' tinha valores negativos "
-                f"(unidade(s): {', '.join(unidades_neg)}). Foi aplicada uma "
-                f"TRANSLAÇÃO: somei {constante:g} a todos os valores dela para "
-                f"torná-los positivos.\n"
-                f"    Consequências (conforme a orientação do trabalho): o cálculo "
-                f"usará VRS, e esta variável NÃO receberá melhoria (β) — ela entra "
-                f"apenas como referência. A interpretação do β passa a se referir "
-                f"às demais variáveis."
-            )
+        # constante = |mínimo| + 1  ->  o menor valor passa a ser +1
+        constante = abs(minimo) + 1
+        tabela[nome] = coluna + constante
+        variaveis_transladadas[nome] = float(constante)
+        unidades_neg = [
+            str(nomes_unidades[i]) for i in range(len(coluna)) if coluna[i] < 0
+        ]
+        avisos.append(
+            f"  - A variável '{nome}' tinha valores negativos "
+            f"(unidade(s): {', '.join(unidades_neg)}). Foi aplicada uma "
+            f"TRANSLAÇÃO: somei {constante:g} a todos os valores dela para "
+            f"torná-los positivos.\n"
+            f"    Consequências (conforme a orientação do trabalho): o cálculo "
+            f"usará VRS, e esta variável NÃO receberá melhoria (β) — ela entra "
+            f"apenas como referência. A interpretação do β passa a se referir "
+            f"às demais variáveis."
+        )
 
     # (Zeros não geram aviso: conforme a professora, "não tem problema, pode deixar".)
 
@@ -310,3 +341,181 @@ def tipo_de_retorno_efetivo(dados, tipo_retorno):
         return "VRS", aviso
 
     return tipo_retorno, None
+
+
+# ===========================================================================
+# AS DUAS REGRAS DA TRANSLAÇÃO, DECIDIDAS EM 21/09/2026
+# ===========================================================================
+# A translação de eixos existe desde 27/06/2026: variável com valor negativo
+# recebe uma constante somada a ela inteira, e passa a ser positiva. O que a
+# reunião de 21/09 acrescentou foram os dois limites dela, que as funções
+# abaixo aplicam.
+#
+# Elas moram aqui, e não na tela, porque valem também para quem chama a
+# biblioteca de um notebook. E moram aqui, e não no contrato, porque dependem
+# de olhar os dados: só depois de classificar as variáveis se sabe quais
+# foram transladadas.
+
+
+def motivo_do_bloqueio_por_negativos(modelo, variaveis_negativas):
+    """
+    Por que este modelo não pode rodar com estas variáveis negativas.
+
+    Devolve o texto pronto, ou None quando não há bloqueio nenhum.
+
+    Existe separado da conferência logo abaixo porque os dois lados precisam
+    da MESMA frase em momentos diferentes. O motor a usa para recusar, depois
+    de classificar as variáveis. A tela a usa antes disso, para desligar o
+    cartão do modelo e dizer ali mesmo por que ele está desligado, sem esperar
+    a pessoa apertar calcular para descobrir. Escrita duas vezes, a tela e o
+    motor acabariam explicando a mesma recusa de dois jeitos.
+
+    A regra é lida de REGRAS_DO_MODELO, e não escrita com o nome "ccr": o que
+    a torna verdadeira é o modelo não admitir VRS, e não a sigla dele.
+    """
+    if not variaveis_negativas:
+        return None
+    if "VRS" in REGRAS_DO_MODELO[modelo]["tipos_retorno"]:
+        return None
+
+    nome_modelo = NOME_DO_MODELO[modelo]
+    lista = ", ".join(f"'{c}'" for c in variaveis_negativas)
+
+    alternativos = [
+        NOME_DO_MODELO[m]
+        for m, regras in REGRAS_DO_MODELO.items()
+        if "VRS" in regras["tipos_retorno"] and m in MODELOS_IMPLEMENTADOS
+    ]
+    if not alternativos:
+        alternativos = [
+            NOME_DO_MODELO[m]
+            for m, regras in REGRAS_DO_MODELO.items()
+            if "VRS" in regras["tipos_retorno"]
+        ]
+
+    return (
+        f"O modelo {nome_modelo} não pode ser usado com esta tabela.\n"
+        f"Por que: {lista} tem valor negativo. O tratamento de valor negativo "
+        f"é a translação de eixos, que soma uma constante à variável inteira, "
+        f"e a translação só é válida com retornos variáveis de escala (VRS), "
+        f"porque se apoia na restrição de convexidade. O {nome_modelo} existe "
+        f"apenas com retornos constantes de escala (CRS), então as duas coisas "
+        f"não cabem juntas.\n"
+        f"O que fazer: escolher um modelo que calcule em VRS "
+        f"({', '.join(alternativos)}); ou tirar a variável negativa do modelo, "
+        f"marcando a coluna como ignorada."
+    )
+
+
+def conferir_modelo_diante_da_translacao(dados, config):
+    """
+    Regra 1: modelo que só existe em CRS não roda com variável transladada.
+
+    Instrução da Profa. Lidia em 21/09/2026, e é a resposta à pergunta que
+    estava aberta desde 16/09. A translação exige retornos variáveis de escala
+    (VRS), porque se apoia na restrição de convexidade. O CCR existe apenas
+    com retornos constantes (CRS). Uma tabela com valor negativo e um pedido
+    de CCR são, portanto, duas coisas que não cabem juntas, e a saída é
+    recusar na entrada, dizendo por que e para qual modelo ir.
+
+    Sem esta conferência, o que aconteceria é pior que um erro: o passo 3 do
+    `calcular` trocaria CRS por VRS sozinho, montaria um CCR em VRS, que o
+    próprio contrato recusa, e o cálculo pararia no meio com uma mensagem
+    sobre tipo de retorno, que não é o assunto.
+
+    A regra é lida de REGRAS_DO_MODELO, e não escrita com o nome "ccr": o que
+    a torna verdadeira é o modelo não admitir VRS, e não a sigla dele.
+
+    Não devolve nada. Levanta ValueError quando a combinação é impossível.
+    """
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+    motivo = motivo_do_bloqueio_por_negativos(config.modelo, list(transladadas))
+    if motivo is not None:
+        raise ValueError(motivo)
+
+
+def direcao_efetiva(dados, variaveis_orientadas=None):
+    """
+    Regra 2: quais variáveis recebem melhoria, e a recusa de orientar
+    variável transladada.
+
+    Instrução da Profa. Lidia em 21/09/2026. Uma variável transladada entra no
+    cálculo como referência e não recebe melhoria: a origem dela deixou de ser
+    o zero da planilha, e o fator (1 ± beta), que é proporcional ao próprio
+    valor da unidade, passaria a medir proporção de um número escolhido por
+    nós, e não do dado.
+
+    O que recebe:
+        dados (DadosDDF):
+            O pacote já classificado, de onde sai quem foi transladada.
+        variaveis_orientadas (lista de textos ou None):
+            A direção pedida. None quer dizer a direção clássica da DDF, a
+            orientação C: todos os outputs, dos dois tipos, e nenhum input.
+
+    O que devolve:
+        A lista dos nomes que de fato recebem o fator (1 ± beta), na ordem dos
+        papéis.
+
+    As duas listas são tratadas de modos diferentes, de propósito:
+
+        pedida à mão   variável transladada ali dentro é ERRO, porque foi uma
+                       escolha, e corrigir por baixo do pano seria calcular
+                       uma coisa diferente da que a pessoa pediu;
+        padrão (None)  variável transladada sai em silêncio, que é o que o
+                       motor sempre fez e o que o gabarito dos navios guarda.
+                       O aviso da translação já diz que ela não recebe
+                       melhoria.
+
+    Erros:
+        ValueError quando a direção pedida inclui variável transladada, e
+        ValueError quando a direção fica vazia. Direção vazia não é detalhe:
+        sem nenhuma variável recebendo (1 ± beta), o beta desaparece das
+        restrições e a programação linear fica ilimitada, devolvendo um número
+        sem sentido em vez de recusar.
+    """
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+
+    if variaveis_orientadas is None:
+        padrao = (
+            list(dados.outputs_bons.columns)
+            + list(dados.outputs_indesejaveis.columns)
+        )
+        direcao = [nome for nome in padrao if nome not in transladadas]
+
+        if not direcao:
+            raise ValueError(
+                "Não sobrou nenhuma variável para orientar.\n"
+                "A direção padrão da DDF é a dos outputs, e todos os outputs "
+                "deste problema foram transladados por terem valor negativo. "
+                "Variável transladada não recebe melhoria, então não sobra "
+                "direção em que medir a ineficiência.\n"
+                "O que fazer: escolher à mão a orientação, incluindo alguma "
+                "variável que não tenha sido transladada (um input, por "
+                "exemplo); ou tirar do modelo a coluna negativa."
+            )
+        return direcao
+
+    pedidas = list(variaveis_orientadas)
+
+    if not pedidas:
+        raise ValueError(
+            "A orientação está vazia: é preciso orientar a pelo menos uma "
+            "variável, senão não há direção em que medir a melhoria."
+        )
+
+    proibidas = [nome for nome in pedidas if nome in transladadas]
+    if proibidas:
+        lista = ", ".join(f"'{c}'" for c in proibidas)
+        raise ValueError(
+            f"Não é possível orientar a {lista}.\n"
+            f"Por que: essa(s) variável(is) tinha(m) valor negativo e foi(ram) "
+            f"transladada(s), isto é, deslocada(s) para o positivo por uma "
+            f"constante somada à coluna inteira. Uma variável deslocada entra "
+            f"no cálculo como referência e não recebe melhoria: o zero dela "
+            f"passou a ser um ponto escolhido por nós, e a melhoria da DDF é "
+            f"proporcional ao valor da própria unidade.\n"
+            f"O que fazer: tirar {lista} da orientação e deixar na direção as "
+            f"variáveis que não foram transladadas."
+        )
+
+    return pedidas

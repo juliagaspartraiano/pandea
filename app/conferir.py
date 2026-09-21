@@ -39,7 +39,13 @@ from pandea.contrato import (
     REGRAS_DO_MODELO,
     ConfiguracaoDEA,
 )
-from pandea.utils import classificar_variaveis
+from pandea.utils import (
+    classificar_variaveis,
+    colunas_com_negativos,
+    conferir_modelo_diante_da_translacao,
+    direcao_efetiva,
+    motivo_do_bloqueio_por_negativos,
+)
 
 from app import estilo
 from app.classificar import PAPEIS, _e_numerica
@@ -54,6 +60,55 @@ PAPEIS_DE_VARIAVEL = ("input", "desejavel", "indesejavel")
 # de calendário, e por isso mora aqui e não na biblioteca: o motor sabe o que
 # calcula, não sabe quando vai passar a calcular.
 QUINZENA_DO_MODELO = {"bcc": 4, "ccr": 5}
+
+
+# Onde fica guardada a orientação da DDF, e a assinatura que diz se ela ainda
+# é deste problema. Mesma ideia da assinatura das colunas em classificar.py:
+# mudou a lista de variáveis, a escolha anterior era de outro problema.
+CHAVE_ORIENTACAO = "orientacao_por_variavel"
+CHAVE_ASSINATURA_ORIENTACAO = "assinatura_da_orientacao"
+
+
+# ===========================================================================
+# O que esta tabela impede
+# ===========================================================================
+
+def _variaveis_marcadas(classificacao: dict):
+    """As colunas que entram na conta, na ordem dos papéis do modelo."""
+    return (
+        _colunas_com(classificacao, "input")
+        + _colunas_com(classificacao, "desejavel")
+        + _colunas_com(classificacao, "indesejavel")
+    )
+
+
+def _variaveis_negativas(tabela: pd.DataFrame, classificacao: dict):
+    """
+    Quais variáveis marcadas têm valor negativo, e por isso serão transladadas.
+
+    A conta é da biblioteca, e não desta tela: é a mesma função que decide, lá
+    dentro, quem recebe a constante somada. A tela precisa da resposta ANTES
+    de calcular, para desligar o cartão do modelo que não pode rodar e para
+    tirar essas variáveis da lista de orientação.
+    """
+    return colunas_com_negativos(tabela, _variaveis_marcadas(classificacao))
+
+
+def _modelos_bloqueados(negativas):
+    """
+    Quais modelos esta tabela impede, e o texto que explica cada bloqueio.
+
+    Devolve {modelo: motivo}. Hoje há um motivo só, o da reunião de
+    21/09/2026: variável negativa exige translação, translação exige VRS, e o
+    CCR existe apenas em CRS. Quem escreve o motivo é a biblioteca, para que a
+    frase do cartão e a frase da recusa do cálculo sejam a mesma.
+    """
+    bloqueados = {}
+    for modelo in MODELOS:
+        motivo = motivo_do_bloqueio_por_negativos(modelo, negativas)
+        if motivo is not None:
+            bloqueados[modelo] = motivo
+    return bloqueados
 
 
 # ===========================================================================
@@ -213,14 +268,16 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
 # ===========================================================================
 
 def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
-                         orientacao: str) -> ConfiguracaoDEA:
+                         orientacao: str,
+                         variaveis_orientadas=None) -> ConfiguracaoDEA:
     """
     Traduz a classificação da tela mais as escolhas de modelo para o contrato.
 
-    A orientação vem escolhida de cima, mesmo tendo hoje um valor só: a DDF
-    melhora outputs desejáveis e indesejáveis ao mesmo tempo, e a dela é sempre
-    a simultânea. Quando os modelos radiais entrarem, eles pedem inputs ou
-    outputs, e o caminho já estará aberto.
+    As duas orientações viajam em campos diferentes, porque são duas coisas
+    diferentes. Um modelo radial se orienta a um lado inteiro, e isso é o
+    `orientacao`. A DDF se orienta a um conjunto de variáveis, decidido pela
+    pessoa, e isso é o `variaveis_orientadas`. É a instrução da Profa. Lidia
+    de 21/09/2026.
     """
     return ConfiguracaoDEA(
         coluna_id=_colunas_com(classificacao, "id")[0],
@@ -230,6 +287,7 @@ def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
         modelo=modelo,
         tipo_retorno=tipo_retorno,
         orientacao=orientacao,
+        variaveis_orientadas=variaveis_orientadas,
     )
 
 
@@ -248,6 +306,12 @@ def _perguntar_ao_motor(tabela: pd.DataFrame, config: ConfiguracaoDEA):
             outputs_bons=config.outputs_bons,
             outputs_indesejaveis=config.outputs_indesejaveis,
         )
+        # As duas regras de 21/09/2026, perguntadas antes de calcular e não
+        # descobertas no meio do cálculo: o modelo aguenta a translação, e a
+        # direção escolhida não inclui variável transladada.
+        conferir_modelo_diante_da_translacao(dados, config)
+        if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+            direcao_efetiva(dados, config.variaveis_orientadas)
     except ValueError as erro:
         return False, [], str(erro)
 
@@ -295,7 +359,7 @@ FICHA_DO_MODELO = {
 CHAVE_MODELO = "escolha_do_modelo"
 
 
-def _cartoes_de_modelo():
+def _cartoes_de_modelo(bloqueados: dict):
     """
     Os três modelos lado a lado, como no mockup. Devolve o escolhido.
 
@@ -303,6 +367,13 @@ def _cartoes_de_modelo():
     páginas que ficam visíveis e vazias: esconder faria a ferramenta parecer
     menor do que o projeto é, e quem procura o BCC prefere achar o nome com a
     data ao lado a não achar nada.
+
+    `bloqueados` é {modelo: motivo}, e vale para esta tabela. O cartão de um
+    modelo bloqueado fica com o botão desligado e a etiqueta trocada. O motivo
+    por extenso não cabe no cartão, que tem três linhas: ele aparece embaixo,
+    em `_secao_modelo`, para o modelo que estiver escolhido. Escondê-lo faria
+    a tela recusar sem dizer por quê, que é exatamente o que a instrução de
+    21/09/2026 manda não fazer.
     """
     if CHAVE_MODELO not in st.session_state:
         st.session_state[CHAVE_MODELO] = MODELOS_IMPLEMENTADOS[0]
@@ -313,7 +384,9 @@ def _cartoes_de_modelo():
     for coluna, modelo in zip(colunas, MODELOS):
         sigla, descricao, medida, indesejaveis = FICHA_DO_MODELO[modelo]
 
-        if modelo in MODELOS_IMPLEMENTADOS:
+        if modelo in bloqueados:
+            estado = estilo.etiqueta("Bloqueado nesta tabela", "parado")
+        elif modelo in MODELOS_IMPLEMENTADOS:
             estado = estilo.etiqueta("Conferida", "conferido")
         else:
             estado = estilo.etiqueta(
@@ -338,6 +411,13 @@ def _cartoes_de_modelo():
                     "Escolhido", key=f"escolher_{modelo}",
                     disabled=True, width="stretch",
                 )
+            elif modelo in bloqueados:
+                st.button(
+                    "Bloqueado", key=f"escolher_{modelo}",
+                    disabled=True, width="stretch",
+                    help="Esta tabela tem variável negativa. Veja a explicação "
+                         "abaixo dos cartões.",
+                )
             elif st.button(
                 "Escolher", key=f"escolher_{modelo}", width="stretch"
             ):
@@ -348,7 +428,7 @@ def _cartoes_de_modelo():
     return escolhido
 
 
-def _parametros(modelo: str, classificacao: dict):
+def _parametros(tabela: pd.DataFrame, modelo: str, classificacao: dict):
     """
     Os três parâmetros do modelo, em linha, como no mockup.
 
@@ -358,10 +438,16 @@ def _parametros(modelo: str, classificacao: dict):
     possível, o campo aparece desligado, mostrando qual é: some da tela seria
     esconder uma escolha que foi feita.
 
-    Devolve (tipo_retorno, orientacao).
+    O campo do meio muda de natureza conforme o modelo, e é a novidade de
+    21/09/2026. Modelo radial escolhe um lado, e uma lista suspensa basta. A
+    DDF escolhe um conjunto de variáveis, e aí a lista é de marcar várias.
+
+    Devolve (tipo_retorno, orientacao, variaveis_orientadas). A última vale
+    None para os modelos que não se orientam por variável.
     """
     tipos = REGRAS_DO_MODELO[modelo]["tipos_retorno"]
     orientacoes = REGRAS_DO_MODELO[modelo]["orientacoes"]
+    orienta_variaveis = REGRAS_DO_MODELO[modelo]["orienta_variaveis"]
     disponivel = modelo in MODELOS_IMPLEMENTADOS
 
     uma, duas, tres = st.columns(3, gap="medium")
@@ -382,26 +468,97 @@ def _parametros(modelo: str, classificacao: dict):
             else "Retornos variáveis (VRS) ou constantes (CRS) de escala."
         )
 
+    orientacao = orientacoes[0]
+    variaveis_orientadas = None
+
     with duas:
-        orientacao = st.selectbox(
-            "Orientação",
-            options=orientacoes,
-            format_func=lambda o: NOME_DA_ORIENTACAO[o]
-            .replace("orientação ", "")
-            .capitalize(),
-            key=f"orientacao_{modelo}",
-            disabled=(len(orientacoes) == 1 or not disponivel),
-        )
-        st.caption(
-            "A DDF ajusta inputs e outputs ao mesmo tempo."
-            if modelo == "ddf"
-            else "O que a unidade ajusta para chegar à fronteira."
-        )
+        if orienta_variaveis:
+            variaveis_orientadas = _campo_da_orientacao_por_variavel(
+                tabela, classificacao, modelo, disponivel
+            )
+        else:
+            orientacao = st.selectbox(
+                "Orientação",
+                options=orientacoes,
+                format_func=lambda o: NOME_DA_ORIENTACAO[o]
+                .replace("orientação ", "")
+                .capitalize(),
+                key=f"orientacao_{modelo}",
+                disabled=(len(orientacoes) == 1 or not disponivel),
+            )
+            st.caption("O que a unidade ajusta para chegar à fronteira.")
 
     with tres:
         _campo_do_indesejavel(modelo, classificacao)
 
-    return tipo_retorno, orientacao
+    return tipo_retorno, orientacao, variaveis_orientadas
+
+
+def _campo_da_orientacao_por_variavel(tabela: pd.DataFrame, classificacao: dict,
+                                      modelo: str, disponivel: bool):
+    """
+    A que variáveis a DDF vai ser orientada. Devolve a lista escolhida.
+
+    A instrução da Profa. Lidia, de 21/09/2026: pode ser qualquer combinação,
+    quantas variáveis a pessoa quiser, de qualquer papel. Um output e um
+    input é uma escolha válida, e todos os outputs é a de sempre.
+
+    Começa marcada a direção clássica da DDF, todos os outputs, que é a
+    orientação C do trabalho de referência e a que o gabarito dos 23 navios
+    guarda. Quem não quiser escolher nada recebe o cálculo que a ferramenta
+    sempre fez.
+
+    Variável transladada não entra na lista, e a linha de baixo diz por quê. É
+    a segunda metade da mesma instrução: uma variável deslocada para o
+    positivo entra no cálculo como referência e não recebe melhoria. Deixá-la
+    na lista desligada seria mais confuso que não a mostrar, porque a pessoa
+    tentaria marcar e não entenderia a recusa.
+    """
+    inputs = _colunas_com(classificacao, "input")
+    desejaveis = _colunas_com(classificacao, "desejavel")
+    indesejaveis = _colunas_com(classificacao, "indesejavel")
+
+    negativas = _variaveis_negativas(tabela, classificacao)
+    disponiveis = [
+        nome for nome in inputs + desejaveis + indesejaveis
+        if nome not in negativas
+    ]
+    padrao = [
+        nome for nome in desejaveis + indesejaveis if nome not in negativas
+    ]
+
+    # A escolha guardada tem de ser deste problema. Mudou a lista de
+    # variáveis, a anterior era de outra classificação, e o Streamlit recusa
+    # um valor que não está mais entre as opções.
+    assinatura = tuple(disponiveis)
+    if st.session_state.get(CHAVE_ASSINATURA_ORIENTACAO) != assinatura:
+        st.session_state[CHAVE_ORIENTACAO] = list(padrao)
+        st.session_state[CHAVE_ASSINATURA_ORIENTACAO] = assinatura
+
+    escolhidas = st.multiselect(
+        "Orientação",
+        options=disponiveis,
+        key=CHAVE_ORIENTACAO,
+        disabled=(not disponivel or not disponiveis),
+        placeholder="Escolha as variáveis",
+    )
+
+    if negativas:
+        fora = ", ".join(f"`{c}`" for c in negativas)
+        st.caption(
+            f"Quais variáveis recebem melhoria. Pode ser qualquer combinação. "
+            f"{fora} não aparece na lista: tem valor negativo, vai ser "
+            f"transladada, e variável transladada entra como referência, sem "
+            f"receber melhoria."
+        )
+    else:
+        st.caption(
+            "Quais variáveis recebem melhoria. Pode ser qualquer combinação, "
+            "de qualquer papel. Começa com todos os outputs, que é a "
+            "orientação do trabalho de referência."
+        )
+
+    return list(escolhidas)
 
 
 def _campo_do_indesejavel(modelo: str, classificacao: dict):
@@ -442,22 +599,36 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict):
         st.caption(f"Nenhuma coluna marcada como indesejável. {nota}")
 
 
-def _secao_modelo(classificacao: dict):
+def _secao_modelo(tabela: pd.DataFrame, classificacao: dict):
     """
     A escolha do modelo e dos seus parâmetros.
 
-    Devolve (modelo, tipo_retorno, orientacao). Os dois últimos voltam None
-    quando o modelo escolhido ainda não calcula.
+    Devolve (modelo, tipo_retorno, orientacao, variaveis_orientadas). Os três
+    últimos voltam None quando o modelo escolhido não pode produzir cálculo,
+    seja porque ainda não foi implementado, seja porque esta tabela o bloqueia.
     """
     st.caption(
         "Os três resolvem a mesma tabela e devolvem a mesma estrutura de "
         "resultado. O que muda é a formulação."
     )
 
-    modelo = _cartoes_de_modelo()
+    negativas = _variaveis_negativas(tabela, classificacao)
+    bloqueados = _modelos_bloqueados(negativas)
+
+    modelo = _cartoes_de_modelo(bloqueados)
+
+    # O bloqueio é dito por extenso, e antes dos parâmetros: quem escolheu um
+    # modelo que esta tabela não admite precisa ler o motivo antes de mexer em
+    # tipo de retorno e orientação. A frase é a da biblioteca, a mesma que o
+    # cálculo usaria para recusar.
+    if modelo in bloqueados:
+        st.error(bloqueados[modelo], icon="⛔")
+        return modelo, None, None, None
 
     st.write("")
-    tipo_retorno, orientacao = _parametros(modelo, classificacao)
+    tipo_retorno, orientacao, variaveis_orientadas = _parametros(
+        tabela, modelo, classificacao
+    )
 
     if modelo not in MODELOS_IMPLEMENTADOS:
         st.info(
@@ -466,9 +637,24 @@ def _secao_modelo(classificacao: dict):
             f"modelo disponível é a DDF.",
             icon="🚧",
         )
-        return modelo, None, None
+        return modelo, None, None, None
 
-    return modelo, tipo_retorno, orientacao
+    # Bloqueio que não é deste modelo, mas vale ser dito: a pessoa pode estar
+    # procurando o CCR e não entender por que ele está desligado.
+    if bloqueados:
+        siglas = ", ".join(FICHA_DO_MODELO[m][0] for m in bloqueados)
+        colunas = ", ".join(f"`{c}`" for c in negativas)
+        st.info(
+            f"**{siglas} está bloqueado para esta tabela**, porque {colunas} "
+            f"tem valor negativo. O tratamento de valor negativo exige "
+            f"retornos variáveis de escala (VRS), e o {siglas} existe apenas "
+            f"com retornos constantes (CRS). O modelo escolhido, "
+            f"{FICHA_DO_MODELO[modelo][0]}, calcula em VRS e não tem esse "
+            f"impedimento.",
+            icon="ℹ️",
+        )
+
+    return modelo, tipo_retorno, orientacao, variaveis_orientadas
 
 
 def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
@@ -481,10 +667,25 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
     """
     st.subheader("Modelo")
 
-    modelo, tipo_retorno, orientacao = _secao_modelo(classificacao)
+    modelo, tipo_retorno, orientacao, variaveis_orientadas = _secao_modelo(
+        tabela, classificacao
+    )
 
     st.write("")
     pendencias = _conferir_estrutura(tabela, classificacao)
+
+    # A orientação vazia é pendência, e não erro de biblioteca: a pessoa
+    # desmarcou tudo e o que falta é remarcar alguma coisa.
+    if (
+        tipo_retorno is not None
+        and REGRAS_DO_MODELO[modelo]["orienta_variaveis"]
+        and not variaveis_orientadas
+    ):
+        pendencias.append(
+            "Falta dizer **a que variáveis o modelo é orientado**. A direção é "
+            "o que o cálculo mede: sem nenhuma variável marcada, não há em que "
+            "medir a melhoria. Marque pelo menos uma no campo **Orientação**."
+        )
 
     if pendencias:
         _mostrar_pendencias(pendencias)
@@ -498,7 +699,7 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
     # classificação confere se os dados servem para ela.
     try:
         config = _montar_configuracao(
-            classificacao, modelo, tipo_retorno, orientacao
+            classificacao, modelo, tipo_retorno, orientacao, variaveis_orientadas
         )
     except ValueError as erro:
         st.error(
@@ -535,7 +736,7 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
             )
             + f"\n- **Modelo:** {NOME_DO_MODELO[config.modelo]}"
             + f"\n- **Tipo de retorno:** {NOME_DO_TIPO_RETORNO[config.tipo_retorno]}"
-            + f"\n- **Orientação:** {NOME_DA_ORIENTACAO[config.orientacao]}"
+            + f"\n- **Orientação:** {config.descricao_da_orientacao()}"
             + f"\n- **DMUs:** {len(tabela)}"
         )
 

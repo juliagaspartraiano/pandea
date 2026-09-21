@@ -49,8 +49,18 @@ modelo é mexer nos dois lugares, e esquecer um deles falha alto.
 
 ## O que o resolvedor recebe
 
-Assinatura: `resolver(dados, retornos)`. O pacote `DadosDDF` que o passo 2 montou, mais o
-tipo de retorno que o passo 3 decidiu:
+Assinatura: `resolver(dados, retornos, config)`. O pacote `DadosDDF` que o passo 2 montou,
+o tipo de retorno que o passo 3 decidiu, e a configuração inteira.
+
+**A configuração entrou em 21/09/2026**, e antes disso a assinatura tinha dois argumentos.
+O motivo imediato foi a DDF, que passou a ser orientada a um conjunto de variáveis
+escolhido pelo usuário, e esse conjunto mora em `config.variaveis_orientadas`. O motivo
+que vale para os próximos é outro: um modelo radial precisa saber a orientação e o
+tratamento do output indesejável, que também moram lá, e com dois argumentos ele não teria
+como saber nenhum dos dois. A mudança aconteceu antes do BCC de propósito, para não
+acontecer no meio dele.
+
+O que o resolvedor recebe no pacote de dados:
 
 | Gaveta | O que é |
 |---|---|
@@ -104,17 +114,22 @@ Nenhuma é para agora. Estão aqui porque, quando aparecerem, vão parecer bug e
 `indice` é quando o segundo modelo entrar: a T4 movia sem melhorar, e renomear campo de
 resultado no meio de uma mudança de lugar é como o número muda sem ninguém ver.
 
-**2. O CCR com variável negativa não tem resposta hoje.** O passo 3 troca CRS por VRS quando
-há variável transladada. O CCR só existe em CRS. Hoje isso não acontece porque só a DDF
-calcula, mas no dia em que o CCR entrar, essa troca monta uma configuração que o próprio
-contrato recusa, e o erro estoura no meio do cálculo, com esta mensagem:
+**2. O CCR com variável negativa: resolvido em 21/09/2026.** Ficou como estava previsto
+aqui: recusar na entrada. A Profa. Lidia confirmou que o CCR não deve ser oferecido quando
+houver variável negativa, e que a recusa precisa dizer o motivo e indicar outro modelo.
 
-```
-ValueError: O modelo CCR não existe com tipo de retorno 'VRS'.
-```
+Quem aplica é `utils.conferir_modelo_diante_da_translacao`, chamada no passo 3 do
+`calcular`, **antes** da troca automática de CRS para VRS. A ordem importa: fosse depois,
+o passo 3 montaria um CCR em VRS, que o próprio contrato recusa, e o erro sairia falando de
+tipo de retorno em vez de falar de valor negativo.
 
-A saída é recusar na entrada, com mensagem que diga o que fazer (trocar o modelo, ou tratar a
-variável negativa antes), em vez de deixar o passo 3 produzir uma configuração impossível.
+A regra é lida de `REGRAS_DO_MODELO`, e não escrita com o nome "ccr": o que a torna
+verdadeira é o modelo não admitir VRS. O texto da recusa mora em
+`utils.motivo_do_bloqueio_por_negativos`, separado, porque a tela precisa da mesma frase
+antes do cálculo, para desligar o cartão do modelo e dizer ali por que ele está desligado.
+
+**Quando o CCR entrar, na quinzena 5, não há nada a fazer por conta disso.** A conferência
+já está no caminho comum e os testes já estão em `tests/test_orientacao_e_negativos.py`.
 
 **3. O tratamento do output indesejável é do modelo, e não do caminho comum.** A DDF trata
 dentro da própria formulação. Os radiais precisam de `tratamento_indesejavel`, que o contrato
