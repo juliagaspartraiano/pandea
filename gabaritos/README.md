@@ -15,6 +15,13 @@ a data e o motivo, e o antigo fica.
 | `ddf_navios_VRS.csv` | rodada do motor, 24/08 | DDF, orientação simultânea | VRS | 23 | 8 |
 | `ddf_navios_CRS.csv` | rodada do motor, 24/08 | DDF, orientação simultânea | CRS | 23 | 6 |
 | `ddf_navios_VRS_ferreira2024.csv` | **fonte publicada**, Tabela 19 | DDF 2, a mesma formulação | VRS | 23 | 8 |
+| `bcc_varejo_VRS_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 2 | BCC orientado a outputs | VRS | 45 | 12 |
+| `bcc_varejo_grupo2_VRS_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 4 | BCC orientado a outputs | VRS | 34 | 9 |
+| `bcc_varejo_grupo2_alvos_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 5 | alvos do anterior | VRS | 25 | |
+| `bcc_ies_VRS_freitasalves2016.csv` | **fonte publicada**, Freitas Alves (2016), Tabela 9 e Anexo II | BCC orientado a outputs | VRS | 69 | 6 |
+| `bcc_navios_VRS_ferreira2024.csv` | **fonte publicada**, Ferreira (2024), Tabela 11 | BCC orientado a outputs | VRS | 23 | 8 |
+
+Os quatro casos do BCC estão descritos na seção "Os gabaritos do BCC", no fim deste arquivo.
 
 Os dois primeiros guardam β, com todas as casas. O terceiro guarda o que a fonte publica:
 eficiência entre 0 e 1, com duas casas, e o conjunto de referências de cada unidade. As
@@ -122,8 +129,8 @@ impossível, e afrouxar a exigência dos arquivos daqui por causa disso seria jo
 Escrito aqui porque é aqui que alguém vai procurar a regra, meses depois, na hora de montar
 a conferência dos outros dois modelos.
 
-**Onde estão esses dois gabaritos**, já conferidos em 15/09/2026, no repositório de trabalho
-(`JuliaOS`) e não neste:
+**De onde esses gabaritos saíram**, conferidos em 15/09/2026 no repositório de trabalho
+(`JuliaOS`). Os do BCC entraram aqui em 24/09/2026; os do CCR entram na quinzena 5.
 
 | Modelo | Fonte | Nota de leitura |
 |---|---|---|
@@ -133,3 +140,83 @@ a conferência dos outros dois modelos.
 As duas notas transcrevem os dados e os resultados publicados, porque os PDFs ficam fora do
 git. O caso do CCR traz também um BCC sobre os mesmos dados, o que dá, de quebra, como
 conferir que o índice do BCC nunca fica abaixo do índice do CCR.
+
+## Os gabaritos do BCC, 24/09/2026
+
+Quatro casos, todos de Projetos Finais da UFF orientados pela Profa. Lidia e calculados no
+SIAD. Entraram antes do código do BCC, pelo mesmo motivo da DDF: gabarito escrito depois do
+modelo concorda com ele por construção.
+
+| Caso | Dados | Gabarito | O que ele prova que os outros não provam |
+|---|---|---|---|
+| 1. Varejo, geral | `data/bcc_varejo_saboia2020.xlsx` | `bcc_varejo_VRS_saboia2020.csv` | o caso maior, e o único com output indesejável tratado fora do modelo |
+| 2. Varejo, agrupamento 2 | `data/bcc_varejo_grupo2_saboia2020.xlsx` | `bcc_varejo_grupo2_VRS_saboia2020.csv` e `bcc_varejo_grupo2_alvos_saboia2020.csv` | a fronteira muda quando o conjunto de DMUs muda, e é a única tabela de alvos inteira |
+| 3. IES | `data/ccr_bcc_ies_freitasalves2016.xlsx` | `bcc_ies_VRS_freitasalves2016.csv` | outro setor, sem indesejável nenhum, e o único com lambda publicado |
+| 4. Navios | `data/DMUs_Inputs_Outputs.xlsx`, a base de sempre | `bcc_navios_VRS_ferreira2024.csv` | roda na base que a ferramenta já carrega, a mesma da DDF |
+
+As planilhas novas têm uma segunda aba, "Fonte", com a referência completa, a tabela de
+onde os dados saíram e o modelo que o trabalho rodou. A tela lê a primeira aba, e a
+segunda não atrapalha.
+
+**Como ler os arquivos.** As colunas `modelo`, `tipo_retorno`, `orientacao` e `fonte` se
+repetem em toda linha, como nos arquivos da DDF. A eficiência fica como a fonte publica: em
+porcentagem com duas casas no varejo e nas IES (coluna `eficiencia_publicada_pct`), e entre
+0 e 1 com duas casas nos navios (coluna `eficiencia_publicada`). Os benchmarks vêm separados
+por ponto e vírgula, porque há nomes de IES com espaço, e a unidade eficiente tem a si
+mesma como referência. No caso 3, a coluna `lambdas_publicados` traz os pesos na mesma ordem
+das referências, com quatro casas.
+
+**Os três cuidados, um por fonte:**
+
+- **Varejo:** as devoluções são output indesejável, e o trabalho as tratou pelo método MLT,
+  fora do modelo: o inverso vezes 1000 entra como output desejável. A planilha traz as duas
+  colunas, a original e o inverso. Para reproduzir a fonte, o inverso entra como output e a
+  original fica de fora. Nos alvos da Tabela 5, as devoluções aparecem na escala original,
+  desinvertidas pelo autor.
+- **Navios:** o gás queimado entra como **input**, e não como indesejável. É o que Ferreira
+  fez na Tabela 11, e é o que permite conferir o BCC antes de o tratamento do indesejável
+  existir, na quinzena 5.
+- **IES:** é o único caso com lambda publicado, então é ele que confere o peso de cada
+  referência, e não só o conjunto.
+
+**Os quatro casos publicam só a orientação a outputs.** Nenhum dos três trabalhos rodou o
+BCC orientado a inputs. A consequência para a conferência dessa orientação fica escrita
+junto com ela, na T4 da quinzena 4.
+
+### A conferência independente, 24/09/2026
+
+Antes de entrar aqui, os arquivos foram lidos por um BCC orientado a outputs, em duas fases,
+montado em PuLP fora do pandea. É a mesma conferência de 15/09, agora feita sobre os
+arquivos desta pasta e não sobre as notas de leitura, e estendida ao caso dos navios, que
+não tinha sido refeito até hoje.
+
+| Caso | Resultado |
+|---|---|
+| 1. Varejo, geral | 45 índices e 33 conjuntos de benchmarks, todos iguais |
+| 2. Varejo, agrupamento 2 | 34 índices e os benchmarks, todos iguais; alvos, ver abaixo |
+| 3. IES | 69 índices, 69 conjuntos de referências e todos os lambdas, com diferença máxima de 0,0001 |
+| 4. Navios | 23 índices e 23 conjuntos de benchmarks, todos iguais |
+
+**O inverso das devoluções está gravado com três casas, e isso é inferência.** Com o inverso
+em precisão total, 78 dos 79 índices do varejo batem, e a filial 005 da avaliação geral
+calcula 95,20496%, que arredonda para 95,20, contra 95,21 publicado. Com o inverso arredondado
+para três casas, batem os 79. Com duas casas ou com uma, passam a divergir de seis a
+quatorze. O trabalho diz que o inverso foi multiplicado por 1000, mas não diz com quantas
+casas; a conclusão de que foram três vem só dessa conta.
+
+**Os alvos do agrupamento 2 batem em 123 das 125 células.** As duas que sobram são
+devoluções, na escala original: a filial 022 calcula 85,236 contra 85,23 publicado, e a 028
+calcula 138,622 contra 138,63. É a única coluna que o SIAD não publica diretamente. O autor
+desinverteu o alvo à mão, e cada passo a mais é mais um arredondamento. A tolerância dessa
+coluna precisa ser de 0,01, e não de meia unidade da última casa.
+
+**Um detalhe para quem escrever o teste.** Três alvos caem exatamente no meio da última casa,
+como 59,555 publicado como 59,56. O `round` do Python arredonda esses casos para o par, e o
+número em ponto flutuante nem sempre é o que parece, então o teste deve comparar a diferença
+com 0,005 mais uma folga pequena, e não comparar o arredondado com o publicado.
+
+**E outro, do mesmo tipo.** As filiais do varejo se chamam 001 a 048, e a planilha guarda
+esse código como texto. O `ler_dados` devolve o número 1, e não "001", porque o
+`pd.read_excel` converte em número o texto que parece número. Os gabaritos guardam "001",
+como a fonte publica, então o teste precisa completar os zeros antes de comparar. O motor
+não foi mexido na T2; a conversão fica anotada para quando o leitor for revisto.
