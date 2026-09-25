@@ -49,6 +49,7 @@ from pandea.utils import (
 # `from pandea.core import calcular_ddf` desde julho, e a quinzena 3 prometeu
 # que a assinatura de antes continuaria valendo.
 from pandea.ddf import calcular_ddf, resolver_ddf     # noqa: F401
+from pandea.bcc import resolver_bcc
 
 
 # ===========================================================================
@@ -58,13 +59,15 @@ from pandea.ddf import calcular_ddf, resolver_ddf     # noqa: F401
 # não uma classe, porque os três modelos não compartilham estado: classe aqui
 # seria estrutura sem conteúdo (decisão de 05/09/2026).
 #
-# Quando o BCC entrar, ele acrescenta uma linha aqui e outra em
-# MODELOS_IMPLEMENTADOS, no contrato.py. A conferência logo abaixo existe para
+# O BCC entrou assim em 25/09/2026: uma linha aqui e outra em
+# MODELOS_IMPLEMENTADOS, no contrato.py. O CCR entra do mesmo jeito. A
+# conferência logo abaixo existe para
 # que essas duas listas não possam discordar em silêncio: se uma for mexida sem
 # a outra, o programa não chega a rodar.
 
 RESOLVEDORES = {
     "ddf": resolver_ddf,
+    "bcc": resolver_bcc,
 }
 
 if set(RESOLVEDORES) != set(MODELOS_IMPLEMENTADOS):
@@ -125,8 +128,8 @@ def calcular(tabela, config):
 
     Erros:
         NotImplementedError quando o modelo pedido ainda não existe no motor.
-        A ConfiguracaoDEA aceita "bcc" e "ccr" porque são modelos legítimos e
-        já estão no cronograma; quem ainda não sabe calculá-los é o motor, e é
+        A ConfiguracaoDEA aceita "ccr" porque é um modelo legítimo e já
+        está no cronograma; quem ainda não sabe calculá-lo é o motor, e é
         aqui que isso se diz, em vez de a tela ter de saber sozinha.
 
         ValueError quando a tabela tem variável negativa e o modelo pedido só
@@ -157,7 +160,8 @@ def calcular(tabela, config):
         raise NotImplementedError(
             f"O modelo {NOME_DO_MODELO[config.modelo]} ainda não está "
             f"implementado neste sistema.\n"
-            f"Por enquanto, só a {NOME_DO_MODELO['ddf']} calcula."
+            f"Por enquanto, calculam: "
+            f"{', '.join(NOME_DO_MODELO[m] for m in MODELOS_IMPLEMENTADOS)}."
         )
 
     # --- Passo 2: organizar as colunas por papel ---------------------------
