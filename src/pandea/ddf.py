@@ -133,7 +133,7 @@ def calcular_ddf(dados, retornos="VRS", variaveis_orientadas=None):
     )
 
     return pd.DataFrame([
-        {"DMU": r["dmu"], "beta": r["beta"], "situacao": r["situacao"]}
+        {"DMU": r["dmu"], "beta": r["indice_eficiencia"], "situacao": r["situacao"]}
         for r in registros
     ])
 
@@ -316,7 +316,10 @@ def resolver_ddf(dados, retornos, config=None, detalhar=True,
 
         {
             "dmu":      o nome da unidade,
-            "beta":     o grau de ineficiência, ou None se não resolveu,
+            "indice_eficiencia":
+                        o beta, que é o grau de ineficiência, ou None se não
+                        resolveu. A chave tem o nome genérico porque é a mesma
+                        nos três modelos; na DDF o que ela guarda é o beta,
             "situacao": "eficiente", "ineficiente" ou o recado do solver,
             "lambdas":  {nome da unidade de referência: λ}, só os maiores
                         que zero, que é o que se chama de benchmark,
@@ -469,7 +472,7 @@ def resolver_ddf(dados, retornos, config=None, detalhar=True,
         if valor_beta is None:
             registros.append({
                 "dmu": nomes[o],
-                "beta": None,
+                "indice_eficiencia": None,
                 "situacao": situacao,
                 "lambdas": {},
                 "folgas": {
@@ -489,7 +492,7 @@ def resolver_ddf(dados, retornos, config=None, detalhar=True,
         if not detalhar:
             registros.append({
                 "dmu": nomes[o],
-                "beta": valor_beta,
+                "indice_eficiencia": valor_beta,
                 "situacao": situacao,
                 "lambdas": {},
                 "folgas": {"inputs": [], "bons": [], "ruins": []},
@@ -555,7 +558,7 @@ def resolver_ddf(dados, retornos, config=None, detalhar=True,
 
         registros.append({
             "dmu": nomes[o],
-            "beta": valor_beta,
+            "indice_eficiencia": valor_beta,
             "situacao": situacao,
             "lambdas": lambdas,
             "folgas": {

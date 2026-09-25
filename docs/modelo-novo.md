@@ -79,7 +79,7 @@ Uma lista de registros, um por unidade e **na ordem delas**. É o formato que o
 ```python
 {
     "dmu":      nome da unidade,
-    "beta":     o índice, na escala do próprio modelo,
+    "indice_eficiencia": o índice, na escala do próprio modelo,
     "situacao": "eficiente", "ineficiente" ou o recado do solver,
     "lambdas":  {nome da referência: peso},   só os maiores que zero
     "folgas":   {"inputs": [...], "bons": [...], "ruins": [...]},
@@ -87,7 +87,7 @@ Uma lista de registros, um por unidade e **na ordem delas**. É o formato que o
 }
 ```
 
-Obrigatórios são `dmu`, `beta` e `situacao`: sem eles não há índice de eficiência. Os outros
+Obrigatórios são `dmu`, `indice_eficiencia` e `situacao`: sem eles não há índice de eficiência. Os outros
 três são o que a tela mostra na página de resultados, então na prática também são esperados.
 
 ## O que o modelo **não** precisa fazer
@@ -108,11 +108,16 @@ Tudo isto já existe, e refazer é que seria erro:
 
 Nenhuma é para agora. Estão aqui porque, quando aparecerem, vão parecer bug e não decisão.
 
-**1. A chave `beta` tem nome de DDF.** No registro acima ela guarda o índice, e na DDF o
-índice é o beta. Num modelo radial esse campo vai guardar o índice radial, e um campo chamado
-`beta` guardando theta é o tipo de coisa que engana quem lê. O momento de renomear para
-`indice` é quando o segundo modelo entrar: a T4 movia sem melhorar, e renomear campo de
-resultado no meio de uma mudança de lugar é como o número muda sem ninguém ver.
+**1. A chave `beta` tinha nome de DDF: resolvido em 25/09/2026, na T1 da quinzena 4.** No
+registro ela guardava o índice, e na DDF o índice é o beta. Num modelo radial esse campo
+guardaria theta, e um campo chamado `beta` guardando theta engana quem lê. Virou
+`indice_eficiencia`, que é o nome que a coluna do `ResultadoDEA.indices` já usava: o mesmo
+número tem agora um nome só, do resolvedor à tela.
+
+A troca foi só na chave do registro. Continuam com `beta` a coluna da tabela de
+`calcular_ddf`, que os notebooks, o `viz.plotar_betas` e o `io.salvar_resultados` consomem,
+os CSVs de `gabaritos/` e as variáveis da PL dentro do `ddf.py`: nesses lugares o assunto é
+a DDF, e beta é a palavra certa.
 
 **2. O CCR com variável negativa: resolvido em 21/09/2026.** Ficou como estava previsto
 aqui: recusar na entrada. A Profa. Lidia confirmou que o CCR não deve ser oferecido quando

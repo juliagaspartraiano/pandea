@@ -221,7 +221,7 @@ def calcular(tabela, config):
     indices = pd.DataFrame([
         {
             config.coluna_id: r["dmu"],
-            "indice_eficiencia": r["beta"],
+            "indice_eficiencia": r["indice_eficiencia"],
             "eficiente": r["situacao"] == "eficiente",
             "situacao": r["situacao"],
         }
