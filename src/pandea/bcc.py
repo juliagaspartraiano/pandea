@@ -13,29 +13,36 @@ devolve os registros no formato de `docs/modelo-novo.md`.
 pela porta que a quinzena 3 deixou pronta: uma linha em `core.RESOLVEDORES` e
 outra em `contrato.MODELOS_IMPLEMENTADOS`, sem que `calcular` fosse reescrito.
 
-ORIENTAÇÃO A OUTPUTS, o modelo do envelope, para cada unidade "o":
+O modelo do envelope, para cada unidade "o", nas duas orientações:
 
-    fase 1   max  phi
-             s.a. soma_k (lambda_k * x_ik) <= x_io         para cada input
-                  soma_k (lambda_k * y_rk) >= phi * y_ro   para cada output
-                  soma_k lambda_k = 1                      é isto que faz o BCC
-                  lambda_k >= 0
+    ORIENTAÇÃO A OUTPUTS                    ORIENTAÇÃO A INPUTS
+    max  phi                                min  theta
+    s.a. soma_k λ_k x_ik <= x_io            s.a. soma_k λ_k x_ik <= theta x_io
+         soma_k λ_k y_rk >= phi y_ro             soma_k λ_k y_rk >= y_ro
+         soma_k λ_k = 1                          soma_k λ_k = 1
+         λ_k >= 0                                λ_k >= 0
+    índice = 1/phi                          índice = theta
 
-    fase 2   com o phi cravado, a maior soma de folgas
+A linha da soma dos lambdas é o que faz o BCC; sem ela seria o CCR. Nas duas
+orientações há uma segunda fase: com o fator cravado, a maior soma de folgas.
 
-O ÍNDICE GUARDADO É 1/phi, na convenção do SIAD: vai de 0 a 1, e 1 é
-eficiente. É o que o contrato promete em `INDICE_MENOR_E_MELHOR["bcc"]` e em
-`ResultadoDEA.como_ler_o_indice`, e é a escala em que os quatro gabaritos de
-`gabaritos/` foram publicados. O phi em si não sai daqui: ele diz quanto os
-outputs poderiam crescer (phi = 1,25 é crescer 25%), e o alvo já mostra isso
-em unidade de gente.
+O ÍNDICE GUARDADO VAI DE 0 A 1, e 1 é eficiente, nas duas orientações: 1/phi a
+outputs, na convenção do SIAD, e theta a inputs. É o que o contrato promete em
+`INDICE_MENOR_E_MELHOR["bcc"]` e em `ResultadoDEA.como_ler_o_indice`. No BCC o
+índice muda com a orientação, porque a fronteira é a mesma mas a direção do
+movimento até ela não é. O conjunto de eficientes é o mesmo nas duas.
 
-A orientação a inputs é a T4, e até lá o pedido é recusado com mensagem. O
-tratamento do output indesejável é a quinzena 5, e até lá também.
+O código chama os dois de FATOR RADIAL: o número que multiplica o lado que se
+move. A outputs ele é o phi, maior ou igual a 1; a inputs é o theta, menor ou
+igual a 1.
 
-Conferido contra quatro casos publicados, todos calculados no SIAD em trabalhos
-orientados pela Profa. Lidia. Ver `gabaritos/README.md` e
-`tests/test_fonte_bcc.py`.
+O tratamento do output indesejável é a quinzena 5, e até lá o pedido é
+recusado com mensagem.
+
+A orientação a outputs foi conferida contra quatro casos publicados, todos
+calculados no SIAD em trabalhos orientados pela Profa. Lidia. A orientação a
+inputs não tem caso publicado, e é conferida por propriedade. Ver
+`gabaritos/README.md` e `tests/test_fonte_bcc.py`.
 """
 
 import pulp     # "PuLP": ferramenta que resolve programação linear (otimização)
@@ -45,9 +52,9 @@ import pulp     # "PuLP": ferramenta que resolve programação linear (otimizaç
 # a mesma unidade apareceria eficiente num e com folga de 0,000001 no outro.
 from pandea.ddf import TOLERANCIA, _folga_e_alvo
 
-# O quanto o phi pode recuar na segunda fase, em tentativas crescentes. Ver
-# _segunda_fase.
-RECUOS_DO_PHI = (0.0, 1e-9, 1e-8, 1e-7, TOLERANCIA)
+# O quanto o fator radial pode recuar na segunda fase, em tentativas
+# crescentes. Ver _segunda_fase.
+RECUOS_DO_FATOR = (0.0, 1e-9, 1e-8, 1e-7, TOLERANCIA)
 
 
 def resolver_bcc(dados, retornos, config):
@@ -63,7 +70,8 @@ def resolver_bcc(dados, retornos, config):
         {
             "dmu":      o nome da unidade,
             "indice_eficiencia":
-                        1/phi, entre 0 e 1, ou None se não resolveu,
+                        entre 0 e 1, ou None se não resolveu: 1/phi a
+                        outputs, theta a inputs,
             "situacao": "eficiente", "ineficiente" ou o recado do solver,
             "lambdas":  {nome da unidade de referência: λ}, só os maiores
                         que zero,
@@ -74,11 +82,7 @@ def resolver_bcc(dados, retornos, config):
     A gaveta "ruins" sai sempre vazia: enquanto o tratamento do indesejável não
     existir, o BCC não recebe coluna indesejável.
     """
-    if config.orientacao != "outputs":
-        raise NotImplementedError(
-            "O BCC orientado a inputs ainda não está implementado. "
-            "Por enquanto, use a orientação a outputs."
-        )
+    a_outputs = config.orientacao == "outputs"
 
     if len(dados.outputs_indesejaveis.columns) > 0:
         raise NotImplementedError(
@@ -108,9 +112,9 @@ def resolver_bcc(dados, retornos, config):
     registros = []
 
     for o in range(K):
-        valor_phi, situacao, lambdas_da_primeira = _primeira_fase(X, Y, K, o)
+        fator, situacao, lambdas_da_primeira = _primeira_fase(X, Y, K, o, a_outputs)
 
-        if valor_phi is None:
+        if fator is None:
             registros.append({
                 "dmu": nomes[o],
                 "indice_eficiencia": None,
@@ -123,19 +127,25 @@ def resolver_bcc(dados, retornos, config):
 
         # Se a segunda fase não fechar, ficam os lambdas da primeira, sem folga
         # maximizada. É a informação menos boa, mas é verdadeira.
-        detalhe = _segunda_fase(X, Y, K, o, valor_phi)
+        detalhe = _segunda_fase(X, Y, K, o, a_outputs, fator)
         if detalhe is None:
-            lambdas_z, phi_do_alvo = lambdas_da_primeira, valor_phi
+            lambdas_z, fator_do_alvo = lambdas_da_primeira, fator
         else:
-            lambdas_z, phi_do_alvo = detalhe
+            lambdas_z, fator_do_alvo = detalhe
 
         # O alvo é a mistura das referências; a folga é a distância entre onde
-        # o phi sozinho levaria a unidade e onde essa mistura está. Os inputs
-        # não se movem radialmente na orientação a outputs: só a folga os move.
+        # o fator radial sozinho levaria a unidade e onde essa mistura está. O
+        # lado que não é o da orientação não se move radialmente: só a folga
+        # o move.
+        fator_ins = 1.0 if a_outputs else fator_do_alvo
+        fator_bons = fator_do_alvo if a_outputs else 1.0
+
         alvos_ins, folgas_ins = [], []
         for i in range(n_ins):
             alvo = sum(lambdas_z[k] * X[k, i] for k in range(K))
-            folga, alvo = _folga_e_alvo(X[o, i], alvo, folga_positiva_quando_alvo_maior=False)
+            folga, alvo = _folga_e_alvo(
+                fator_ins * X[o, i], alvo, folga_positiva_quando_alvo_maior=False
+            )
             alvos_ins.append(alvo)
             folgas_ins.append(folga)
 
@@ -143,14 +153,14 @@ def resolver_bcc(dados, retornos, config):
         for r in range(n_bons):
             alvo = sum(lambdas_z[k] * Y[k, r] for k in range(K))
             folga, alvo = _folga_e_alvo(
-                phi_do_alvo * Y[o, r], alvo, folga_positiva_quando_alvo_maior=True
+                fator_bons * Y[o, r], alvo, folga_positiva_quando_alvo_maior=True
             )
             alvos_bons.append(alvo)
             folgas_bons.append(folga)
 
         registros.append({
             "dmu": nomes[o],
-            "indice_eficiencia": 1.0 / valor_phi,
+            "indice_eficiencia": 1.0 / fator if a_outputs else fator,
             "situacao": situacao,
             "lambdas": {
                 nomes[k]: float(lambdas_z[k]) for k in range(K) if lambdas_z[k] > TOLERANCIA
@@ -170,26 +180,33 @@ def resolver_bcc(dados, retornos, config):
     return registros
 
 
-def _primeira_fase(X, Y, K, o):
+def _primeira_fase(X, Y, K, o, a_outputs):
     """
-    O maior phi que a mistura de referências alcança. Uso interno.
+    O fator radial ótimo: o maior phi a outputs, o menor theta a inputs.
 
-    Devolve (phi, situacao, lambdas). Os lambdas desta fase servem de reserva
-    se a segunda falhar. Sem o solver fechar, phi é None, a situação é o recado
-    dele e os lambdas vêm vazios.
+    Uso interno. Devolve (fator, situacao, lambdas). Os lambdas desta fase
+    servem de reserva se a segunda falhar. Sem o solver fechar, o fator é None,
+    a situação é o recado dele e os lambdas vêm vazios.
     """
-    prob = pulp.LpProblem("BCC_outputs", pulp.LpMaximize)
-    phi = pulp.LpVariable("phi", lowBound=1)
+    # O fator vale 1 quando a própria unidade é a referência: com lambda 1
+    # nela e zero nas outras, todas as restrições fecham. Daí o piso de 1 no
+    # phi e o teto de 1 no theta.
+    if a_outputs:
+        prob = pulp.LpProblem("BCC_outputs", pulp.LpMaximize)
+        fator = pulp.LpVariable("fator", lowBound=1)
+    else:
+        prob = pulp.LpProblem("BCC_inputs", pulp.LpMinimize)
+        fator = pulp.LpVariable("fator", lowBound=0, upBound=1)
     z = [pulp.LpVariable(f"z_{k}", lowBound=0) for k in range(K)]
 
-    prob += phi
+    prob += fator
 
-    # O phi tem piso 1 porque a própria unidade está entre as referências: com
-    # lambda 1 nela e zero nas outras, todas as restrições fecham com phi = 1.
+    fator_ins = 1 if a_outputs else fator
+    fator_bons = fator if a_outputs else 1
     for i in range(X.shape[1]):
-        prob += pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= X[o, i]
+        prob += pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= fator_ins * X[o, i]
     for r in range(Y.shape[1]):
-        prob += pulp.lpSum(z[k] * Y[k, r] for k in range(K)) >= phi * Y[o, r]
+        prob += pulp.lpSum(z[k] * Y[k, r] for k in range(K)) >= fator_bons * Y[o, r]
     prob += pulp.lpSum(z) == 1
 
     prob.solve(pulp.PULP_CBC_CMD(msg=0))
@@ -198,38 +215,43 @@ def _primeira_fase(X, Y, K, o):
     if estado != "Optimal":
         return None, f"não resolvido ({estado})", []
 
-    valor_phi = float(phi.value())
-    # Um phi praticamente 1 significa unidade na fronteira.
-    if valor_phi - 1 < TOLERANCIA:
-        valor_phi, situacao = 1.0, "eficiente"
+    valor = float(fator.value())
+    # Um fator praticamente 1 significa unidade na fronteira.
+    if abs(valor - 1) < TOLERANCIA:
+        valor, situacao = 1.0, "eficiente"
     else:
         situacao = "ineficiente"
 
-    return valor_phi, situacao, [float(v.value() or 0.0) for v in z]
+    return valor, situacao, [float(v.value() or 0.0) for v in z]
 
 
-def _segunda_fase(X, Y, K, o, valor_phi):
+def _segunda_fase(X, Y, K, o, a_outputs, valor):
     """
-    Com o phi já alcançado, a mistura de referências de maior folga.
+    Com o fator radial já alcançado, a mistura de referências de maior folga.
 
-    Uso interno. Devolve (lambdas, phi_usado), ou None se o solver não fechar.
+    Uso interno. Devolve (lambdas, fator_usado), ou None se o solver não fechar.
 
     Existe pelo mesmo motivo da segunda fase da DDF: quando há mais de uma
-    mistura que alcança o mesmo phi, a primeira fase devolve qualquer uma, e a
-    folga e os lambdas que saem junto dependeriam da escolha do solver. Os
+    mistura que alcança o mesmo fator, a primeira fase devolve qualquer uma, e
+    a folga e os lambdas que saem junto dependeriam da escolha do solver. Os
     lambdas desta fase são os que a tela mostra como benchmark.
 
-    Cravado no valor exato, o phi pode deixar a PL sem saída por um fio de
+    Cravado no valor exato, o fator pode deixar a PL sem saída por um fio de
     tolerância do solver, como na DDF. Aqui isso acontece muito mais: em quase
     um terço das unidades das IES. Por isso o recuo cresce aos poucos, de 1e-9
     até a tolerância, em vez de saltar direto para ela. Recuo grande demais
     abre espaço para uma mistura um pouco diferente, e com 1e-6 de uma vez
     apareciam referências de lambda 0,0006 que o SIAD não lista. O alvo vem do
-    phi recuado, para que a folga não saia negativa por causa da diferença.
+    fator recuado, para que a folga não saia negativa por causa da diferença.
+
+    Recuar é ir para o lado mais fácil: o phi desce, o theta sobe.
     """
-    for recuo in RECUOS_DO_PHI:
+    for recuo in RECUOS_DO_FATOR:
         prob = pulp.LpProblem("BCC_folgas", pulp.LpMaximize)
-        phi = pulp.LpVariable("phi", lowBound=valor_phi - recuo)
+        if a_outputs:
+            fator = pulp.LpVariable("fator", lowBound=valor - recuo)
+        else:
+            fator = pulp.LpVariable("fator", lowBound=0, upBound=valor + recuo)
         z = [pulp.LpVariable(f"z_{k}", lowBound=0) for k in range(K)]
         folga_ins = [pulp.LpVariable(f"si_{i}", lowBound=0) for i in range(X.shape[1])]
         folga_bons = [pulp.LpVariable(f"sb_{r}", lowBound=0) for r in range(Y.shape[1])]
@@ -238,14 +260,22 @@ def _segunda_fase(X, Y, K, o, valor_phi):
         # DDF: o número da soma em si não quer dizer nada.
         prob += pulp.lpSum(folga_ins) + pulp.lpSum(folga_bons)
 
+        fator_ins = 1 if a_outputs else fator
+        fator_bons = fator if a_outputs else 1
         for i in range(X.shape[1]):
-            prob += pulp.lpSum(z[k] * X[k, i] for k in range(K)) + folga_ins[i] == X[o, i]
+            prob += (
+                pulp.lpSum(z[k] * X[k, i] for k in range(K)) + folga_ins[i]
+                == fator_ins * X[o, i]
+            )
         for r in range(Y.shape[1]):
-            prob += pulp.lpSum(z[k] * Y[k, r] for k in range(K)) - folga_bons[r] == phi * Y[o, r]
+            prob += (
+                pulp.lpSum(z[k] * Y[k, r] for k in range(K)) - folga_bons[r]
+                == fator_bons * Y[o, r]
+            )
         prob += pulp.lpSum(z) == 1
 
         prob.solve(pulp.PULP_CBC_CMD(msg=0))
         if pulp.LpStatus[prob.status] == "Optimal":
-            return [float(v.value() or 0.0) for v in z], float(phi.value())
+            return [float(v.value() or 0.0) for v in z], float(fator.value())
 
     return None

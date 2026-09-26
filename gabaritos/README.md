@@ -180,8 +180,35 @@ das referências, com quatro casas.
   referência, e não só o conjunto.
 
 **Os quatro casos publicam só a orientação a outputs.** Nenhum dos três trabalhos rodou o
-BCC orientado a inputs. A consequência para a conferência dessa orientação fica escrita
-junto com ela, na T4 da quinzena 4.
+BCC orientado a inputs. A consequência está na seção seguinte.
+
+### A orientação a inputs não tem gabarito externo, 25/09/2026
+
+**O BCC orientado a inputs NÃO foi validado contra número publicado.** Quem escrever que
+"o BCC foi validado" precisa dizer que isso vale para a orientação a outputs. No BCC o
+índice muda com a orientação, então os números dos quatro casos não servem para a outra.
+Em 21/09/2026 a Profa. Lidia disse que a conferência sai desses mesmos trabalhos, sem
+dizer como. A pergunta está nas pendências do `briefing.md` da IC: se é conferir por
+propriedade, que é o que está feito, ou rodar os mesmos dados no SIAD orientados a inputs.
+
+O que está conferido, nas quatro bases, em `tests/test_fonte_bcc.py`:
+
+| O que | Vale porque |
+|---|---|
+| o conjunto de eficientes sem folga é o mesmo nas duas orientações | a fronteira é a mesma; a orientação escolhe a direção do movimento até ela |
+| o índice fica entre 0 e 1, e vale 1 exatamente para as que o índice diz eficientes | é a definição do índice radial |
+| os alvos das eficientes sem folga são os valores observados | uma unidade que já está na fronteira não se move |
+
+E, fora dos testes, os thetas das quatro bases foram comparados com uma PL montada à parte,
+fora do pandea, com diferença zero. Isso confere que o código resolve a PL que diz
+resolver, e não que a PL é a que o SIAD resolveria.
+
+**A eficiência fraca aparece nestas bases.** No agrupamento 2 do varejo, as filiais 039,
+044 e 048 têm 15 funcionários, o menor número do grupo. Orientadas a inputs, não há como
+usar menos, e o índice sai 1; mas elas têm folga nos outputs, e orientadas a outputs o
+índice fica entre 81% e 85%. A coluna "eficiente" do resultado as marca como eficientes,
+como o contrato avisa que faz, e a folga aparece ao lado. Por isso a primeira propriedade
+da tabela fala em eficientes sem folga: com a coluna "eficiente" sozinha, ela não vale.
 
 ### A conferência independente, 24/09/2026
 

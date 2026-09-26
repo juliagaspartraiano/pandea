@@ -124,7 +124,7 @@ def nome_da_dmu(valor, coluna_id):
     return str(valor)
 
 
-def rodar(caso):
+def rodar(caso, orientacao="outputs"):
     tabela = limpar_nomes_colunas(ler_dados(RAIZ / "data" / caso["base"]))
     config = ConfiguracaoDEA(
         coluna_id=caso["coluna_id"],
@@ -133,7 +133,7 @@ def rodar(caso):
         outputs_indesejaveis=[],
         modelo="bcc",
         tipo_retorno="VRS",
-        orientacao="outputs",
+        orientacao=orientacao,
     )
     return calcular(tabela, config)
 
@@ -270,14 +270,100 @@ def test_alvos_do_agrupamento_2_batem_com_a_tabela_5():
     )
 
 
-def test_bcc_orientado_a_inputs_ainda_e_recusado():
-    """Até a T4, o pedido sai com mensagem, e não com número inventado."""
-    dados = CASOS["ies"]
-    tabela = limpar_nomes_colunas(ler_dados(RAIZ / "data" / dados["base"]))
-    config = ConfiguracaoDEA(
-        coluna_id=dados["coluna_id"], inputs=dados["inputs"],
-        outputs_bons=dados["outputs"], outputs_indesejaveis=[],
-        modelo="bcc", tipo_retorno="VRS", orientacao="inputs",
+# ===========================================================================
+# A ORIENTAÇÃO A INPUTS: conferida por propriedade, e não por número
+# ===========================================================================
+# Nenhuma das três fontes publica o BCC orientado a inputs, e no BCC o índice
+# muda com a orientação. Em 21/09/2026 a Profa. Lidia disse que a conferência
+# sai desses mesmos trabalhos, sem dizer como, e a pergunta está nas
+# pendências do briefing. Enquanto isso, o que se confere são três
+# propriedades que a teoria garante, nas quatro bases. Ver `gabaritos/README.md`.
+
+
+@pytest.fixture(scope="module", params=list(CASOS))
+def duas_orientacoes(request):
+    dados = CASOS[request.param]
+    return request.param, dados, rodar(dados, "outputs"), rodar(dados, "inputs")
+
+
+def fortemente_eficientes(resultado, coluna):
+    """
+    As unidades com índice 1 e nenhuma folga.
+
+    A coluna "eficiente" do resultado olha só para o índice, e o contrato avisa
+    disso: uma unidade pode ter índice 1 e ainda ter folga, o que se chama
+    eficiência fraca. A propriedade de o conjunto não mudar com a orientação
+    vale para as eficientes sem folga, e é com elas que os testes abaixo
+    trabalham.
+
+    O caso existe nas bases daqui. No agrupamento 2 do varejo, as filiais 039,
+    044 e 048 têm 15 funcionários, o menor número do grupo. Orientadas a
+    inputs, não há como usar menos, e o índice sai 1; mas elas têm folga nos
+    outputs, e orientadas a outputs o índice fica entre 81% e 85%.
+    """
+    folgas = resultado.folgas.set_index(coluna)
+    sem_folga = (folgas.abs() == 0).all(axis=1)
+    eficientes = resultado.indices.set_index(coluna)["eficiente"]
+    return set(eficientes[eficientes & sem_folga.reindex(eficientes.index)].index)
+
+
+def test_a_eficiencia_fraca_do_agrupamento_2_aparece():
+    """O caso das filiais 039, 044 e 048, descrito em fortemente_eficientes."""
+    a_inputs = rodar(CASOS["varejo_grupo2"], "inputs")
+    indices = a_inputs.indices.set_index("Filial")
+    fracas = {39, 44, 48}
+
+    assert indices.loc[list(fracas), "eficiente"].all()
+    assert not fracas & fortemente_eficientes(a_inputs, "Filial")
+
+
+def test_eficientes_sao_os_mesmos_nas_duas_orientacoes(duas_orientacoes):
+    """A fronteira é a mesma; a orientação escolhe só a direção até ela."""
+    nome, dados, a_outputs, a_inputs = duas_orientacoes
+    coluna = dados["coluna_id"]
+
+    def eficientes(resultado):
+        return fortemente_eficientes(resultado, coluna)
+
+    assert eficientes(a_inputs) == eficientes(a_outputs), (
+        f"{nome}: eficientes diferentes entre as orientações.\n"
+        f"só a inputs:  {sorted(eficientes(a_inputs) - eficientes(a_outputs))}\n"
+        f"só a outputs: {sorted(eficientes(a_outputs) - eficientes(a_inputs))}"
     )
-    with pytest.raises(NotImplementedError, match="inputs"):
-        calcular(tabela, config)
+
+
+def test_indice_a_inputs_fica_entre_0_e_1(duas_orientacoes):
+    """E vale 1 exatamente para as que o índice diz eficientes."""
+    nome, _, _, a_inputs = duas_orientacoes
+    indices = a_inputs.indices
+
+    assert indices["indice_eficiencia"].notna().all(), f"{nome}: unidade sem índice"
+    assert ((indices["indice_eficiencia"] > 0) & (indices["indice_eficiencia"] <= 1)).all()
+    assert (indices.loc[indices["eficiente"], "indice_eficiencia"] == 1.0).all()
+    assert (indices.loc[~indices["eficiente"], "indice_eficiencia"] < 1.0).all()
+
+
+def test_alvos_das_eficientes_sao_os_valores_observados(duas_orientacoes):
+    """
+    Uma unidade que já está na fronteira não se move.
+
+    Parece dizer o mesmo que a definição de "sem folga", e quase diz: o que
+    este teste confere a mais é que o alvo, que sai da mistura das referências,
+    fecha com o valor da planilha. Um lambda errado na eficiente apareceria
+    aqui.
+    """
+    nome, dados, _, a_inputs = duas_orientacoes
+    coluna = dados["coluna_id"]
+    tabela = limpar_nomes_colunas(ler_dados(RAIZ / "data" / dados["base"]))
+    variaveis = dados["inputs"] + dados["outputs"]
+    observados = tabela.set_index(coluna)[variaveis]
+
+    eficientes = sorted(fortemente_eficientes(a_inputs, coluna))
+    alvos = a_inputs.alvos.set_index(coluna).loc[list(eficientes), variaveis]
+
+    diferenca = (alvos - observados.loc[list(eficientes)]).abs()
+    tolerancia = 1e-6 * observados.loc[list(eficientes)].abs().clip(lower=1)
+    assert (diferenca <= tolerancia).all().all(), (
+        f"{nome}: eficiente com alvo diferente do observado:\n"
+        f"{diferenca[(diferenca > tolerancia).any(axis=1)]}"
+    )
