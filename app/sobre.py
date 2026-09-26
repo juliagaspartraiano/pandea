@@ -35,9 +35,10 @@ CAMINHO_DA_EVOLUCAO = Path(__file__).resolve().parent.parent / "docs" / "evoluca
 # Mexer aqui quando um modelo mudar de situação, junto com a tabela VALIDACAO
 # em inicio.py e com docs/evolucao.md.
 RESUMO_DA_SITUACAO = (
-    "**Ferramenta em construção.** A DDF já calcula e está conferida contra "
-    "gabarito. O BCC e o CCR ainda não entraram, e o relatório em arquivo "
-    "também não."
+    "**Ferramenta em construção.** A DDF e o BCC já calculam e estão "
+    "conferidos contra gabarito publicado; no BCC, a orientação a inputs não "
+    "tem número publicado e é conferida por propriedade. O CCR ainda não "
+    "entrou, e o relatório em arquivo também não."
 )
 
 

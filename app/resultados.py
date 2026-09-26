@@ -33,8 +33,9 @@ erro sairia daqui em um print, numa apresentação, num relatório.
 import pandas as pd
 import streamlit as st
 
+from pandea.contrato import NOME_DO_INDICE, REGRAS_DO_MODELO
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
-from pandea.viz import plotar_betas
+from pandea.viz import plotar_betas, plotar_indices_radiais
 
 from app import calculo, estilo, navegacao
 
@@ -70,15 +71,16 @@ def _bloco_resumo(resultado):
     indices = resultado.indices
     fora = indices.loc[~indices["eficiente"], "indice_eficiencia"].dropna()
 
-    # O rótulo do terceiro número traz o β porque na DDF o índice é o próprio
-    # beta. Nos radiais não vai ser: cada modelo ganha o nome do seu índice
-    # quando o BCC e o CCR chegarem, e é aqui que a troca acontece. Combinado
-    # com a orientadora em 04/09/2026.
+    # O rótulo do terceiro número traz o nome do índice do modelo que rodou:
+    # o β na DDF, a eficiência nos radiais. O nome mora em
+    # contrato.NOME_DO_INDICE, e não aqui. Combinado com a orientadora em
+    # 04/09/2026.
+    nome_do_indice = NOME_DO_INDICE[resultado.configuracao.modelo]
     primeira, segunda, terceira = st.columns(3)
     primeira.metric("Unidades avaliadas", resumo["dmus"])
     segunda.metric("Na fronteira", resumo["eficientes"])
     terceira.metric(
-        "Beta (β) médio das demais",
+        f"{nome_do_indice[0].upper()}{nome_do_indice[1:]}, média das demais",
         f"{fora.mean():.3f}" if len(fora) else "não se aplica",
     )
 
@@ -104,23 +106,33 @@ def _bloco_grafico(resultado):
     O fundo é forçado a transparente porque a figura da biblioteca nasceu
     branca, para o notebook, e a tela tem modo claro e modo escuro.
 
-    Esta figura é da DDF, e fala em beta. Quando os modelos radiais chegarem,
-    ela precisa de uma versão com o eixo cortado, porque índice de eficiência
-    radial se amontoa perto de 1 e uma barra desde o zero achataria as
-    diferenças. Para o beta, a barra desde o zero é a leitura certa.
+    São duas figuras, e a tela escolhe pelo modelo. Na DDF, o beta em barra
+    desde o zero, que é a leitura certa para ele. Nos radiais, o índice com o
+    eixo cortado, porque ele se amontoa perto de 1 e a barra desde o zero
+    achataria as diferenças. As duas moram na biblioteca, e a regra de tela e
+    notebook desenharem a mesma figura continua valendo.
     """
     st.subheader("Distância até a fronteira")
 
-    grafico = pd.DataFrame({
-        "DMU": resultado.indices[resultado.configuracao.coluna_id],
-        "beta": resultado.indices["indice_eficiencia"],
-        "situacao": resultado.indices["situacao"],
-    })
+    config = resultado.configuracao
+    unidades = resultado.indices[config.coluna_id]
+    indices = resultado.indices["indice_eficiencia"]
+    situacao = resultado.indices["situacao"]
 
-    figura = plotar_betas(
-        grafico,
-        titulo="Quanto cada unidade ainda pode melhorar",
-    )
+    if config.modelo == "ddf":
+        figura = plotar_betas(
+            pd.DataFrame({"DMU": unidades, "beta": indices, "situacao": situacao}),
+            titulo="Quanto cada unidade ainda pode melhorar",
+        )
+    else:
+        figura = plotar_indices_radiais(
+            pd.DataFrame({"DMU": unidades, "indice": indices, "situacao": situacao}),
+            titulo="Índice de eficiência de cada unidade",
+        )
+        st.caption(
+            "O eixo não começa no zero: o índice se amontoa perto de 1, e o "
+            "corte é o que deixa as diferenças visíveis."
+        )
     figura.update_layout(
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -170,25 +182,40 @@ def _ponto_do_indice(alvo, folga, papel):
     O sinal muda com o papel, e vem direto de como a restrição foi escrita:
     no output desejável a mistura fica ACIMA do ponto do índice de eficiência,
     então o ponto é alvo menos folga. No output indesejável e no input a
-    mistura fica ABAIXO, então é alvo mais folga. No input isso devolve o
-    próprio valor observado, que é o certo: o vetor direcional não pede redução
-    de input, e tudo o que aparece ali é folga.
+    mistura fica ABAIXO, então é alvo mais folga. Vale igual para a DDF e para
+    os radiais, porque nos três o alvo é o ponto do índice mais a folga.
 
-    Isso não quer dizer que o input esteja fora do modelo. Ele está na
-    restrição, limitando quem pode servir de referência, e é por isso que
-    mexer num input de folga zero muda o beta. O que ele não é, nesta
-    orientação, é meta de melhoria.
+    Numa variável que o índice não move, isso devolve o próprio valor
+    observado, que é o certo: tudo o que aparece ali é folga. Não quer dizer
+    que a variável esteja fora do modelo. Ela está na restrição, limitando
+    quem pode servir de referência. O que ela não é, nesta orientação, é meta
+    de melhoria.
     """
     if papel == "output desejável":
         return alvo - folga
     return alvo + folga
 
 
-def _tabela_dos_alvos(variaveis, papeis, observados, projetado):
-    """O movimento que vem do índice. Só os outputs se movem aqui."""
+def _variaveis_que_o_indice_move(config):
+    """
+    As variáveis que o índice de eficiência move, conforme o modelo.
+
+    Na DDF, as da direção escolhida; sem escolha, todos os outputs, que é a
+    orientação C de sempre. Nos radiais, um lado inteiro: os inputs quando a
+    orientação é a inputs, os outputs quando é a outputs.
+    """
+    outputs = list(config.outputs_bons) + list(config.outputs_indesejaveis)
+    if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+        return list(config.variaveis_orientadas or outputs)
+    if config.orientacao == "inputs":
+        return list(config.inputs)
+    return outputs
+
+
+def _tabela_dos_alvos(linhas, papeis, observados, projetado):
+    """O movimento que vem do índice, nas variáveis que ele move."""
     st.markdown("**Alvos**")
 
-    linhas = [n for n in variaveis if papeis[n] != "input"]
     dados = {
         "variável": linhas,
         "papel": [papeis[n] for n in linhas],
@@ -277,10 +304,9 @@ def _bloco_detalhe(resultado, tabela_de_dados):
         # As duas tabelas abaixo mostram a mesma unidade, mas respondem a
         # perguntas diferentes, e por isso não podem ficar na mesma tabela.
         #
-        # A primeira é o que o ÍNDICE diz: o beta move os dois outputs ao
-        # mesmo tempo, e não pede nada dos inputs. A segunda é o que a FOLGA
-        # diz: o que ainda sobra depois desse movimento, e que não está no
-        # índice.
+        # A primeira é o que o ÍNDICE diz: ele move ao mesmo tempo as
+        # variáveis da orientação, e só elas. A segunda é o que a FOLGA diz:
+        # o que ainda sobra depois desse movimento, e que não está no índice.
         #
         # Juntas numa tabela só, as duas viram uma frase condicional que o
         # modelo não afirma. Quem lê "parada: 6,62 -> 1,07" na mesma linha do
@@ -288,7 +314,8 @@ def _bloco_detalhe(resultado, tabela_de_dados):
         # não precisa: são dois achados que se somam, não um que depende do
         # outro. Conferido na base de navios: mexer numa variável que tem
         # folga não muda o beta nem o alvo dos outputs.
-        _tabela_dos_alvos(variaveis, papeis, observados, projetado)
+        movidas = [n for n in variaveis if n in _variaveis_que_o_indice_move(config)]
+        _tabela_dos_alvos(movidas, papeis, observados, projetado)
         _tabela_das_folgas(variaveis, papeis, observados, valor_alvo, valor_folga)
 
     with direita:

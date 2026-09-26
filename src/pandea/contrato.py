@@ -102,6 +102,16 @@ NOME_DO_MODELO = {
     "ccr": "CCR",
 }
 
+# O nome do número que cada modelo devolve na coluna "indice_eficiencia". Mora
+# aqui, ao lado de NOME_DO_MODELO, pelo mesmo motivo: a palavra que a tela
+# escreve ao lado do número tem de ser a mesma da exportação e do relatório. Na
+# DDF o índice é o beta; nos radiais é a eficiência, de 0 a 1.
+NOME_DO_INDICE = {
+    "ddf": "beta (β)",
+    "bcc": "eficiência",
+    "ccr": "eficiência",
+}
+
 NOME_DO_TIPO_RETORNO = {
     "CRS": "retornos constantes de escala (CRS)",
     "VRS": "retornos variáveis de escala (VRS)",

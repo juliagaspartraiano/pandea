@@ -2,6 +2,24 @@
 
 ## O que já foi entregue
 
+### 25/09/2026 · O BCC calcula pela tela
+
+O segundo modelo da ferramenta, nas duas orientações. Orientado a outputs, ele reproduz
+quatro trabalhos publicados, calculados no SIAD: 171 unidades de varejo, de cursos de
+engenharia e de navios, com os mesmos índices nas casas publicadas, as mesmas unidades
+eficientes e as mesmas referências. Orientado a inputs, nenhum desses trabalhos publica
+resultado, e a conferência é por propriedade: as mesmas unidades eficientes, o índice entre
+0 e 1 e as eficientes sem nenhum movimento.
+
+A página de resultados passou a falar a língua do modelo que rodou: o nome do índice, um
+gráfico com o eixo cortado perto de 1 e os alvos nas variáveis da orientação escolhida.
+
+### 16/09/2026 · O cálculo reorganizado para os três modelos
+
+Reorganização por dentro, para que os três modelos dividam a mesma base. Na tela nada
+mudou, e é esse o sinal de que deu certo: os mesmos índices de antes. Os casos de
+referência passaram a rodar sozinhos a cada alteração no programa.
+
 ### 05/09/2026 · A DDF calcula pela tela
 
 A ferramenta passou a calcular de ponta a ponta, sem exigir que ninguém saiba programar.
@@ -38,17 +56,10 @@ montada à mão ou de programa fechado.
 
 ## O que vem pela frente
 
-### Setembro de 2026
-
-Reorganização do cálculo por dentro, para que os três modelos dividam a mesma base. Na
-tela nada muda, e é esse o sinal de que deu certo: os mesmos índices de antes. Os casos de
-referência passam a rodar sozinhos a cada alteração no programa.
-
 ### Outubro de 2026
 
-Entram o BCC e o CCR, cada um conferido contra um caso de referência antes de aparecer na
-tela, e com eles as duas alternativas de tratamento do output indesejável nos modelos
-radiais.
+Entra o CCR, conferido contra um caso de referência antes de aparecer na tela, e com ele
+as duas alternativas de tratamento do output indesejável nos modelos radiais.
 
 ### Novembro de 2026
 
@@ -62,4 +73,4 @@ Relatório final e publicação do código com licença aberta.
 
 ---
 
-*Última atualização: 05/09/2026.*
+*Última atualização: 25/09/2026.*

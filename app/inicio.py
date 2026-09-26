@@ -37,12 +37,15 @@ VALIDACAO = [
     },
     {
         "modelo": "BCC",
-        "caso": "Caso clássico publicado + software externo",
+        # Conferido em 25/09/2026 contra quatro Projetos Finais calculados no
+        # SIAD. A maior diferença é a dos navios, que publicam duas casas na
+        # escala de 0 a 1; nos outros três, publicados em porcentagem, ela
+        # fica abaixo de 0,0001. Vale para a orientação a outputs: a inputs
+        # não tem número publicado. Ver gabaritos/README.md.
+        "caso": "4 TCCs de referência · 171 DMUs · orientação a outputs",
         "tolerancia": "0,010",
-        "diferenca": "",
-        # No mockup estava "Em implementação". Ainda não começou: é a
-        # quinzena 4 do cronograma.
-        "etiqueta": ("Não iniciado", "parado"),
+        "diferenca": "0,005",
+        "etiqueta": ("Conferido", "conferido"),
     },
     {
         "modelo": "CCR",
@@ -325,7 +328,8 @@ def pagina_inicio():
 #    escalas correm em sentidos opostos, e o manual precisa dizer isso.
 # 4. "Corrigir separador, decimal e planilha do arquivo"  ->  hoje o ajuste
 #    pula linhas do topo e escolhe a aba.
-# 5. BCC "Em implementação"  ->  "Não iniciado". Começa na quinzena 4.
+# 5. BCC "Em implementação"  ->  "Não iniciado". Começava na quinzena 4, e
+#    passou a "Conferido" em 25/09/2026.
 #
 # Também entrou o papel "ignorada" na descrição das colunas, que não existia
 # no mockup e passou a existir na ferramenta.

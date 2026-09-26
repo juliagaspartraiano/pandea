@@ -130,6 +130,85 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     return fig
 
 
+def plotar_indices_radiais(resultado, titulo=None):
+    """
+    Cria um gráfico de barras do índice de eficiência radial de cada unidade.
+
+    É a figura dos modelos radiais, o BCC e o CCR, e existe ao lado de
+    `plotar_betas` em vez de dentro dela. A `plotar_betas` é da DDF, é chamada
+    pelos notebooks e fala de beta pelo nome, e a quinzena 3 prometeu não
+    mexer nela.
+
+    O que faz:
+        Desenha uma barra por unidade, da menos eficiente para a mais, com as
+        eficientes em verde. **O eixo não começa no zero**: índice radial se
+        amontoa perto de 1, e uma barra desde o zero achataria justamente as
+        diferenças que interessam. O piso do eixo fica um pouco abaixo do menor
+        índice, e a linha no 1 marca a fronteira.
+
+    O que recebe:
+        resultado (tabela do pandas):
+            Com as colunas "DMU", "indice" (entre 0 e 1) e "situacao".
+        titulo (texto, opcional):
+            Título do gráfico.
+
+    O que devolve:
+        Uma figura do Plotly (objeto go.Figure), como as outras daqui.
+    """
+    colunas_necessarias = {"DMU", "indice", "situacao"}
+    if not colunas_necessarias.issubset(resultado.columns):
+        raise ValueError(
+            f"A tabela precisa ter as colunas {colunas_necessarias}.\n"
+            f"Encontrei apenas: {list(resultado.columns)}."
+        )
+
+    tabela = resultado.dropna(subset=["indice"]).sort_values("indice")
+
+    cores = [
+        COR_EFICIENTE if sit == "eficiente" else COR_INEFICIENTE
+        for sit in tabela["situacao"]
+    ]
+    rotulos = [f"{v * 100:.1f}%" for v in tabela["indice"]]
+    texto_hover = [
+        f"{dmu}<br>índice = {v:.4f}<br>{sit}"
+        for dmu, v, sit in zip(tabela["DMU"], tabela["indice"], tabela["situacao"])
+    ]
+
+    # O piso: 5 pontos abaixo do menor índice, arredondado para baixo em
+    # múltiplos de 5, e nunca abaixo de zero. O teto deixa lugar ao rótulo.
+    menor = float(tabela["indice"].min()) if len(tabela) else 0.0
+    piso = max(0.0, int((menor - 0.05) * 20) / 20)
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=tabela["DMU"].astype(str),
+                y=tabela["indice"],
+                marker_color=cores,
+                text=rotulos,
+                textposition="outside",
+                hovertext=texto_hover,
+                hoverinfo="text",
+            )
+        ]
+    )
+
+    fig.update_layout(
+        title=titulo or "Índice de eficiência de cada unidade",
+        xaxis_title="Unidade (DMU)",
+        yaxis_title="índice (1 = eficiente)",
+        yaxis_tickformat=".0%",
+        yaxis_range=[piso, 1.06],
+        showlegend=False,
+        plot_bgcolor="white",
+        bargap=0.3,
+    )
+    fig.update_yaxes(gridcolor="#EEEEEE")
+    fig.add_hline(y=1, line_color="#BBBBBB", line_dash="dot")
+
+    return fig
+
+
 def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
                      titulo=None):
     """
