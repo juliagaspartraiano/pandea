@@ -1,10 +1,14 @@
 # Como um modelo novo entra no motor
 
-**O que é isto.** A porta por onde o BCC e o CCR vão entrar. Foi desenhada antes de existir
+**O que é isto.** A porta por onde o BCC e o CCR entram. Foi desenhada antes de existir
 código (T3 da quinzena 3, 16/09/2026) e construída no mesmo dia (T4), com a DDF ainda sendo o
 único modelo que calcula.
 
-**Para que serve.** Em outubro, quem for escrever o BCC precisa saber exatamente o que
+**O BCC entrou por ela em 25/09/2026**, na quinzena 4, com uma linha no registro e outra em
+`MODELOS_IMPLEMENTADOS`, sem que `calcular` fosse reescrito. O que essa entrada ensinou para
+o CCR está na seção "O que a entrada do BCC mostrou", no fim.
+
+**Para que serve.** Quem for escrever o próximo modelo precisa saber exatamente o que
 entregar, e o que já vem pronto. Sem isto, o segundo modelo entra empurrando o primeiro de
 lado, e o terceiro empurra os dois.
 
@@ -32,14 +36,14 @@ Decisão de 05/09/2026, construída em 16/09/2026, no alto do `core.py`:
 ```python
 RESOLVEDORES = {
     "ddf": resolver_ddf,
-    # "bcc": resolver_bcc,     quinzena 4
+    "bcc": resolver_bcc,       # 25/09/2026
     # "ccr": resolver_ccr,     quinzena 5
 }
 ```
 
 Um dicionário, e não uma classe: os três modelos não compartilham estado, então classe aqui
 seria estrutura sem conteúdo. O passo 4 é uma linha só,
-`RESOLVEDORES[config.modelo](dados, retorno_usado)`.
+`RESOLVEDORES[config.modelo](dados, retorno_usado, config)`.
 
 **As duas listas não podem discordar em silêncio.** `MODELOS_IMPLEMENTADOS`, no `contrato.py`,
 continua sendo escrito à mão, porque é vocabulário e o contrato não deve importar quem
@@ -104,9 +108,10 @@ Tudo isto já existe, e refazer é que seria erro:
   melhor, nos radiais maior é melhor. A coluna `eficiente` do resultado sai daí.
 - **Escolher como se chamar.** `NOME_DO_MODELO` já tem o nome que a tela e a exportação usam.
 
-## Três coisas por resolver antes do BCC
+## Três coisas que estavam por resolver antes do BCC
 
-Nenhuma é para agora. Estão aqui porque, quando aparecerem, vão parecer bug e não decisão.
+Estão aqui porque, quando aparecessem, iam parecer bug e não decisão. As duas primeiras
+fecharam; a terceira é a quinzena 5.
 
 **1. A chave `beta` tinha nome de DDF: resolvido em 25/09/2026, na T1 da quinzena 4.** No
 registro ela guardava o índice, e na DDF o índice é o beta. Num modelo radial esse campo
@@ -136,19 +141,74 @@ antes do cálculo, para desligar o cartão do modelo e dizer ali por que ele est
 **Quando o CCR entrar, na quinzena 5, não há nada a fazer por conta disso.** A conferência
 já está no caminho comum e os testes já estão em `tests/test_orientacao_e_negativos.py`.
 
-**3. O tratamento do output indesejável é do modelo, e não do caminho comum.** A DDF trata
-dentro da própria formulação. Os radiais precisam de `tratamento_indesejavel`, que o contrato
-já aceita em duas formas, "input" e "inverso". Quem faz a transformação é o resolvedor
-radial, porque é ele que sabe o que ela significa. O caminho comum só conhece translação, que
-é outra coisa.
+**3. O tratamento do output indesejável é do modelo, e não do caminho comum: é a quinzena
+5.** A DDF trata dentro da própria formulação. Os radiais precisam de
+`tratamento_indesejavel`, que o contrato já aceita em duas formas, "input" e "inverso". Quem
+faz a transformação é o resolvedor radial, porque é ele que sabe o que ela significa. O
+caminho comum só conhece translação, que é outra coisa.
+
+**Até lá, o BCC recusa coluna indesejável com a frase de
+`utils.motivo_sem_tratamento_do_indesejavel`**, que diz as duas saídas que existem hoje
+(usar a DDF, ou marcar a coluna como input). A tela mostra a mesma frase antes de calcular.
+Quando o tratamento entrar, é a recusa em `bcc.py` que sai, e a frase da tela troca pelo
+campo de escolha, que já existe desligado em `app/conferir.py`.
+
+**Dois casos para conferir o tratamento já estão prontos.** A base de navios com o gás
+marcado como input reproduz a Tabela 11 de Ferreira (2024), então é a conferência da
+alternativa "input". O varejo de Saboia Junior (2020) foi rodado com o inverso 1/b vezes
+1000, então é a conferência da alternativa "inverso". Ver `gabaritos/README.md`.
 
 ## O que fecha a entrada de um modelo novo
 
 1. O resolvedor devolve a lista de registros descrita acima.
 2. Ele está registrado no dicionário, e `MODELOS_IMPLEMENTADOS` passou a enxergá-lo.
 3. `pytest` continua passando: a DDF não pode ter mudado de número por causa dele.
-4. Existe gabarito para o modelo novo, e ele vira mais um caso da conferência. Para o BCC e o
-   CCR, os dois já estão conferidos e transcritos, e ficam no repositório de trabalho
-   (`JuliaOS`), em `areas/dea/gabarito-bcc-varejo.md` e `areas/dea/gabarito-ccr-ies.md`.
-   A tolerância ali é de arredondamento, e não diferença zero. A `gabaritos/README.md`
-   explica por quê.
+4. Existe gabarito para o modelo novo, e ele vira mais um caso da conferência. Os do BCC
+   estão em `gabaritos/` desde 24/09/2026, e o teste é `tests/test_fonte_bcc.py`. O do CCR
+   está conferido e transcrito no repositório de trabalho (`JuliaOS`), em
+   `areas/dea/gabarito-ccr-ies.md`, e a base dele, `data/ccr_bcc_ies_freitasalves2016.xlsx`,
+   já está aqui. A tolerância é de arredondamento, e não diferença zero. A
+   `gabaritos/README.md` explica por quê.
+
+## O que a entrada do BCC mostrou
+
+Escrito em 25/09/2026, no fechamento da quinzena 4, para quem for escrever o CCR.
+
+**A porta funcionou como desenhada.** O BCC entrou com uma linha no registro e outra em
+`MODELOS_IMPLEMENTADOS`. No `core.py`, só a mensagem do passo 1 mudou, porque dizia "só a
+DDF calcula". Na tela, o cartão do modelo e o campo de orientação ligaram sozinhos, como
+previsto.
+
+**O CCR é o BCC sem uma linha.** A formulação do `bcc.py` é a do envelope, com um fator
+radial que vale para as duas orientações; tirando a restrição de que os λ somam 1, é o CCR.
+Na quinzena 5 a escolha é entre um parâmetro no `bcc.py`, que passaria a se chamar de outro
+jeito, e um `ccr.py` que chame as mesmas funções. O primeiro evita duas cópias da segunda
+fase, que é a parte difícil.
+
+**A segunda fase é a parte difícil.** Com o fator cravado no valor da primeira fase, a PL
+fica sem saída por tolerância do solver em até um terço das unidades (30 das 69 nas IES). O
+recuo de 1e-6 de uma vez, que a DDF usa, abria espaço para misturas um pouco diferentes, e
+apareciam referências de λ perto de 0,0006 que o SIAD não lista. No BCC o recuo cresce aos
+poucos, de 1e-9 até 1e-6, em `bcc.RECUOS_DO_FATOR`. **A DDF continua com o recuo de uma vez**,
+e pode ter o mesmo efeito em algum dado; fica anotado, sem mexer.
+
+**O corte de λ nos testes contra o SIAD foi medido, e não chutado.** O SIAD difere do motor
+em até 0,0001 no λ (Anexo II das IES), e o menor λ que as fontes publicam é 0,0006. O teste
+do BCC corta em 0,0005. O motor continua cortando em 1e-6.
+
+**A eficiência fraca aparece nas bases reais.** A coluna `eficiente` do resultado olha só
+para o índice, como o contrato decidiu em agosto. No agrupamento 2 do varejo, orientado a
+inputs, três filiais saem com índice 1 e folga nos outputs. Qualquer propriedade que fale
+de "o conjunto de eficientes" precisa decidir se conta essas; os testes do BCC contam as
+eficientes sem folga. Está como pergunta para a orientadora.
+
+**A tela já sabe mostrar um modelo radial.** O nome do índice vem de
+`contrato.NOME_DO_INDICE`, o gráfico dos radiais é `viz.plotar_indices_radiais`, e a tabela
+de alvos mostra as variáveis que o índice move, conforme o modelo e a orientação. O CCR
+herda os três sem mudança. Os textos de situação (a tabela de validação da página inicial,
+o resumo em `app/sobre.py` e `docs/evolucao.md`) continuam escritos à mão, e precisam ser
+atualizados quando ele entrar.
+
+**O leitor de planilha converte texto que parece número.** Códigos como "001" chegam ao
+motor como 1. Os testes do BCC completam os zeros antes de comparar; o `ler_dados` não foi
+mexido.

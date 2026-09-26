@@ -1,8 +1,9 @@
 # PANDEA
 
-Um sistema em Python que mede **eficiência produtiva** pelo modelo DDF
-(*Directional Distance Function*, ou Função Distância Direcional), da família DEA
-(*Data Envelopment Analysis*).
+Um sistema em Python que mede **eficiência produtiva** pelos modelos da família DEA
+(*Data Envelopment Analysis*). Hoje calculam dois: a **DDF** (*Directional Distance
+Function*, ou Função Distância Direcional) e o **BCC** (Banker, Charnes e Cooper). O
+**CCR** entra na etapa seguinte.
 
 ## O que ele responde, em uma frase
 
@@ -10,7 +11,7 @@ Dado um conjunto de unidades comparáveis — navios, fábricas, portos, fazenda
 consomem recursos e entregam resultados, o sistema diz **quais estão operando no melhor
 padrão possível e, para as demais, o quanto poderiam melhorar**.
 
-O diferencial do DDF em relação ao DEA clássico é que ele lida bem com **resultados
+O diferencial da DDF em relação ao DEA clássico é que ela lida bem com **resultados
 indesejáveis**: coisas que a unidade produz mas gostaria de reduzir, como refugo,
 emissões ou gás queimado. O modelo busca, ao mesmo tempo, *aumentar* o que é bom e
 *reduzir* o que é ruim.
@@ -24,10 +25,17 @@ emissões ou gás queimado. O modelo busca, ao mesmo tempo, *aumentar* o que é 
 | **Output desejável** | O que a unidade entrega e se quer aumentar (produção, vendas). |
 | **Output indesejável** | O que ela também produz mas se quer reduzir (emissões, refugo). |
 | **Fronteira** | A "régua" formada pelas melhores unidades do conjunto. |
-| **β (beta)** | O quanto a unidade pode melhorar. **β = 0 significa eficiente**; quanto maior o β, mais longe da fronteira. |
+| **β (beta)** | O índice de eficiência da DDF: o quanto a unidade pode melhorar. **β = 0 significa eficiente**; quanto maior o β, mais longe da fronteira. |
+| **Índice radial** | O índice de eficiência do BCC (e, depois, do CCR). Vai de 0 a 1, e **1 significa eficiente**; quanto menor, mais longe da fronteira. |
+| **Orientação** | No BCC, o lado que a unidade ajusta para chegar à fronteira: **a outputs** (produzir mais com o que tem) ou **a inputs** (gastar menos para produzir o mesmo). |
 
 Um β de 0,25 quer dizer, grosso modo, que aquela unidade poderia melhorar cerca de
-**25%** na direção avaliada — produzindo mais e poluindo menos ao mesmo tempo.
+**25%** na direção avaliada, produzindo mais e poluindo menos ao mesmo tempo. Um índice
+radial de 0,80 orientado a outputs quer dizer que ela poderia produzir 1/0,80 = 1,25
+vezes o que produz, ou 25% a mais, com os mesmos inputs.
+
+**As duas escalas correm em sentidos opostos**, e é por isso que a tela diz, ao lado de
+todo número, de que modelo ele veio.
 
 ## O que você precisa
 
@@ -90,9 +98,14 @@ São quatro páginas, na ordem em que se usa:
   escolher a aba) depois de você ver o arquivo, e não antes;
 - dizer o que é cada coluna: identificador da DMU, input, output desejável, output
   indesejável ou coluna ignorada. São necessárias pelo menos três variáveis;
-- escolher o modelo e o tipo de retorno. Só a DDF calcula hoje; BCC e CCR aparecem
-  desligados, dizendo em que etapa chegam. Um modelo que a sua tabela não admite aparece
+- escolher o modelo e o tipo de retorno. A DDF e o BCC calculam; o CCR aparece
+  desligado, dizendo em que etapa chega. Um modelo que a sua tabela não admite aparece
   bloqueado, com o motivo escrito e a indicação de qual usar no lugar;
+- escolher a **orientação do BCC**, a inputs ou a outputs. O BCC existe só com retornos
+  variáveis (VRS), e a tela já o oferece assim;
+- no BCC, **não marcar coluna como output indesejável**, por enquanto. O tratamento chega
+  na etapa seguinte; até lá, a tela avisa antes de calcular e diz as duas saídas que
+  existem hoje: usar a DDF, ou marcar a coluna como input;
 - escolher **a que variáveis o modelo é orientado**, quando ele for a DDF. Pode ser
   qualquer combinação, de qualquer papel: todos os outputs (que é como a tela começa e
   como a conferência dos 23 navios foi feita), só um output, um input e um output. Uma
@@ -103,12 +116,14 @@ São quatro páginas, na ordem em que se usa:
 
 **Resultados** mostra o que saiu:
 
-- o resumo: quantas unidades, quantas na fronteira, o β médio das demais, e a frase que
-  diz como ler o número deste modelo;
-- o gráfico da distância de cada unidade até a fronteira;
+- o resumo: quantas unidades, quantas na fronteira, a média do índice das demais (o β na
+  DDF, a eficiência no BCC), e a frase que diz como ler o número deste modelo;
+- o gráfico da distância de cada unidade até a fronteira. No BCC o eixo não começa no
+  zero, porque o índice se amontoa perto de 1 e a barra desde o zero esconderia as
+  diferenças;
 - a tabela dos índices de eficiência, da melhor para a pior;
-- o detalhe de uma DMU por vez, com os alvos, as folgas e as unidades de referência com
-  o λ de cada uma;
+- o detalhe de uma DMU por vez, com os alvos nas variáveis que o índice move, as folgas
+  e as unidades de referência com o λ de cada uma;
 - os botões para baixar o resultado.
 
 **Relatório** ainda é esboço, e diz o que vai conter.
@@ -174,18 +189,26 @@ Um comando responde se o motor continua devolvendo os mesmos números de sempre:
 pytest
 ```
 
-Ele roda a base de navios de `data/` e confere três coisas. São treze conferências, e levam
-meia dúzia de segundos.
+São 56 conferências, e levam cerca de dois minutos, porque o BCC resolve quatro bases
+nas duas orientações.
 
 | O que confere | Contra o quê | O que prova |
 |---|---|---|
-| os 23 índices, em CRS e em VRS, pelas duas portas do cálculo | `gabaritos/`, rodada de 24/08 | que o motor não mudou |
-| folgas, alvos e benchmarks | `instantaneos/`, rodada de 16/09 | que o motor não mudou |
-| os 23 índices, as 8 eficientes e as referências, em VRS | o Projeto Final de onde a base saiu | **que o número está certo** |
+| DDF: os 23 índices, em CRS e em VRS, pelas duas portas do cálculo | `gabaritos/`, rodada de 24/08 | que o motor não mudou |
+| DDF: folgas, alvos e benchmarks | `instantaneos/`, rodada de 16/09 | que o motor não mudou |
+| DDF: os 23 índices, as 8 eficientes e as referências, em VRS | o Projeto Final de onde a base saiu | **que o número está certo** |
+| DDF: a orientação escolhida e as regras dos valores negativos | as instruções da orientadora de 21/09 | que as regras valem |
+| BCC a outputs: 171 índices, os eficientes, as referências, os λ e os alvos | quatro trabalhos publicados, calculados no SIAD | **que o número está certo** |
+| BCC a inputs: eficientes, escala do índice e alvos das eficientes | três propriedades da teoria | que o cálculo se comporta como deve |
 
-**A exigência é diferença zero nas duas primeiras**, porque os arquivos guardados saíram do
-próprio motor, com todas as casas decimais, e ali qualquer diferença é mudança de
-comportamento. **Na terceira é de arredondamento**, porque a fonte publica duas casas.
+**A exigência é diferença zero nas conferências contra o próprio motor**, porque os
+arquivos guardados têm todas as casas decimais, e ali qualquer diferença é mudança de
+comportamento. **Contra fonte publicada é de arredondamento**, porque as fontes publicam
+duas casas.
+
+**O BCC orientado a inputs não tem número publicado para comparar**: nenhum dos quatro
+trabalhos rodou essa orientação. O que está conferido, e o que não está, fica escrito em
+`gabaritos/README.md`.
 
 Quando falha, a mensagem diz qual unidade divergiu, o valor guardado, o valor novo e a
 diferença entre os dois.
@@ -202,7 +225,8 @@ pandea/
 │   ├── io.py            # ler planilhas e salvar resultados
 │   ├── utils.py         # conferir e organizar as colunas
 │   ├── core.py          # o caminho comum aos modelos, e a porta única
-│   ├── ddf.py           # o cálculo do DDF em si
+│   ├── ddf.py           # o cálculo da DDF
+│   ├── bcc.py           # o cálculo do BCC, nas duas orientações
 │   └── viz.py           # os gráficos
 ├── app/                 # a tela de navegador
 │   ├── principal.py     # monta a navegação e as quatro páginas
@@ -262,12 +286,16 @@ três.
 | `listar_abas(origem)` | Diz quais abas um Excel tem, sem ler os dados. Lista vazia para CSV, que não tem abas. |
 | `limpar_nomes_colunas(tabela)` | Remove espaços invisíveis dos nomes das colunas — problema comum ao copiar do Excel. |
 | `classificar_variaveis(tabela, coluna_id, inputs, outputs_bons, outputs_indesejaveis)` | Confere e organiza as colunas por papel. Avisa em português se algo estiver errado. Os avisos são impressos e também ficam guardados em `.avisos`, para que uma tela consiga mostrá-los. |
-| `calcular_ddf(dados, retornos="VRS")` | Calcula o β de cada unidade. `"VRS"` ou `"CRS"`. |
-| `plotar_betas(resultado, piores_n=None)` | Gráfico de barras do β. `piores_n` foca nas N piores. |
+| `calcular(tabela, config)` | A porta única do cálculo, para qualquer modelo. Recebe a tabela e uma `ConfiguracaoDEA`, e devolve um `ResultadoDEA` com índices, folgas, benchmarks e alvos. É por onde a tela calcula. |
+| `calcular_ddf(dados, retornos="VRS")` | Calcula o β de cada unidade. `"VRS"` ou `"CRS"`. É a porta antiga dos notebooks, só da DDF. |
+| `plotar_betas(resultado, piores_n=None)` | Gráfico de barras do β da DDF. `piores_n` foca nas N piores. |
+| `plotar_indices_radiais(resultado)` | Gráfico de barras do índice do BCC, com o eixo cortado perto de 1. |
 | `plotar_fronteira(dados, resultado, eixo_x, eixo_y)` | Gráfico da fronteira em 2 variáveis. |
 | `salvar_resultados(resultado, caminho, dados=None)` | Salva em Excel ou CSV; cria a pasta se precisar. |
 
-## Detalhes do modelo
+## Detalhes dos modelos
+
+### DDF
 
 - **Orientação escolhida por variável**: a DDF melhora as variáveis que você marcar, em
   qualquer combinação de inputs e outputs. A direção padrão é a **orientação C**, que
@@ -281,10 +309,29 @@ três.
   orientada; e um modelo que só existe em CRS, como o CCR, fica bloqueado para aquela
   tabela, com a indicação de qual modelo usar no lugar.
 - **Zeros** são aceitos normalmente.
+### BCC
+
+- **Só existe com retornos variáveis de escala (VRS)**: é a restrição de que os λ somam
+  1, e é ela que distingue o BCC do CCR.
+- **Duas orientações**: a outputs, o índice é 1/φ, na convenção do SIAD, em que φ é o
+  quanto os outputs poderiam crescer; a inputs, o índice é θ, a fração dos inputs que
+  bastaria. O índice muda com a orientação; o conjunto de unidades eficientes sem folga,
+  não.
+- **Duas fases**, como na DDF: a primeira acha o índice, a segunda escolhe, entre as
+  misturas de referências que alcançam esse índice, a de maior folga. É da segunda que
+  saem as folgas, os alvos e os λ.
+- **Output indesejável** ainda não é aceito. O tratamento chega na etapa seguinte.
+
+### Nos dois
+
 - O solver usado é o **PuLP**, escolhido por deixar o código parecido com as fórmulas do
   modelo, o que facilita conferir se a implementação bate com a teoria.
 
-## Referência
+## Referências
+
+Banker, R. D.; Charnes, A.; Cooper, W. W. (1984).
+*Some models for estimating technical and scale inefficiencies in data envelopment
+analysis.* Management Science, 30(9), 1078–1092.
 
 Picazo-Tadeo, A. J.; Beltrán-Esteve, M.; Gómez-Limón, J. A. (2012).
 *Assessing eco-efficiency with directional distance functions.*

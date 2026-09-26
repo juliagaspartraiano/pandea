@@ -688,3 +688,47 @@ calcula.
 **Fora do código, no repositório de trabalho:** os gabaritos do BCC e do CCR ficaram
 resolvidos em 15/09/2026, com os índices publicados reproduzidos em PuLP. Notas de leitura
 em `areas/dea/gabarito-bcc-varejo.md` e `areas/dea/gabarito-ccr-ies.md`, no `JuliaOS`.
+
+## 28. Sessões de 24 e 25/09/2026: o BCC entra, a quinzena 4 fecha
+
+A quinzena 4 do cronograma ia de 28/09 a 11/10, e fechou antes de começar. É o Marco 3:
+dois modelos na plataforma, e a estrutura comum provada na prática. O plano e o registro
+tarefa por tarefa estão no repositório de trabalho, em `projetos/dea-ic/quinzena-4-plano.md`.
+
+**O BCC entrou pela porta da quinzena 3.** `bcc.py` resolve as duas orientações com um
+fator radial (φ a outputs, θ a inputs), em duas fases, e guarda o índice entre 0 e 1: 1/φ a
+outputs, na convenção do SIAD, e θ a inputs. Entrou com uma linha em `core.RESOLVEDORES` e
+outra em `MODELOS_IMPLEMENTADOS`; `calcular` não foi reescrito.
+
+**Os gabaritos entraram antes do código** (T2): quatro casos publicados, calculados no SIAD,
+em `gabaritos/`, com as bases em `data/`. Orientado a outputs, o BCC reproduz 171 índices,
+os eficientes, as referências, os λ das IES e os 125 alvos do agrupamento 2 do varejo.
+Orientado a inputs não há número publicado, e a conferência é por propriedade. A ressalva
+está na `gabaritos/README.md`, e não pode sumir do relatório.
+
+**A chave do registro virou `indice_eficiencia`** (T1), o mesmo nome da coluna do resultado.
+A coluna `beta` de `calcular_ddf` e as variáveis da PL da DDF continuam com beta.
+
+**A segunda fase do BCC recua o fator aos poucos**, de 1e-9 até 1e-6. Cravado, ele deixava a
+PL sem saída em até um terço das unidades; o recuo de 1e-6 de uma vez, que a DDF usa, criava
+referências de λ perto de 0,0006 que o SIAD não lista. A DDF não foi mexida.
+
+**A tela aprendeu a leitura dos radiais** (T5): o nome do índice mora em
+`contrato.NOME_DO_INDICE`, o gráfico é `viz.plotar_indices_radiais`, com o eixo cortado, e
+os alvos mostram as variáveis que o índice move. `plotar_betas` ficou intacto.
+
+**BCC com coluna indesejável é recusado com mensagem** (T6), escrita em
+`utils.motivo_sem_tratamento_do_indesejavel` e mostrada pela tela antes de calcular. O
+tratamento é a quinzena 5.
+
+**Um defeito da tela, anterior ao BCC, corrigido de passagem:** voltar para a DDF depois de
+escolher outro modelo deixava a orientação vazia, porque o Streamlit apaga o valor de um
+campo que deixa de ser desenhado. A escolha agora fica guardada fora do campo.
+
+**Três coisas que ficaram anotadas, sem mexer:** a eficiência fraca (a coluna `eficiente`
+olha só o índice, e no varejo a inputs três filiais saem 1 com folga; pergunta para a
+orientadora); o recuo de uma vez na segunda fase da DDF; e o `ler_dados`, que transforma o
+código "001" em 1.
+
+São 56 testes. O que a entrada do BCC ensinou para o CCR está no fim de
+`docs/modelo-novo.md`.
