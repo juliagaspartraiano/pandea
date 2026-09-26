@@ -407,6 +407,51 @@ def motivo_do_bloqueio_por_negativos(modelo, variaveis_negativas):
     )
 
 
+def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis):
+    """
+    Por que este modelo não calcula com estas colunas indesejáveis, por ora.
+
+    Devolve o texto pronto, ou None quando não há impedimento: o modelo trata o
+    indesejável sozinho, como a DDF, ou não há coluna indesejável.
+
+    É a T6 da quinzena 4. Os modelos radiais não tratam output indesejável, e as
+    duas alternativas decididas com a Profa. Lidia em 21/08/2026 (a coluna vai
+    para o lado dos inputs, ou vira 1/b e entra como output desejável) chegam
+    na quinzena 5. Até lá, o que existe são duas saídas, e a frase diz as duas.
+
+    Separada pelo mesmo motivo de `motivo_do_bloqueio_por_negativos`: a tela
+    precisa dela antes de calcular, para avisar e desligar o botão, e o motor
+    precisa dela para recusar quando é chamado de um notebook. Escrita duas
+    vezes, as duas explicações divergiriam.
+
+    A regra é lida de REGRAS_DO_MODELO, e não escrita com o nome "bcc": vale
+    igual para o CCR quando ele entrar.
+    """
+    if not colunas_indesejaveis:
+        return None
+    if REGRAS_DO_MODELO[modelo]["trata_indesejavel"]:
+        return None
+
+    nome_modelo = NOME_DO_MODELO[modelo]
+    lista = ", ".join(f"'{c}'" for c in colunas_indesejaveis)
+    que_tratam = ", ".join(
+        NOME_DO_MODELO[m]
+        for m, regras in REGRAS_DO_MODELO.items()
+        if regras["trata_indesejavel"] and m in MODELOS_IMPLEMENTADOS
+    )
+
+    return (
+        f"O {nome_modelo} ainda não calcula com output indesejável, e {lista} "
+        f"está marcada como indesejável.\n"
+        f"Hoje há duas saídas: usar a {que_tratam}, que trata o indesejável na "
+        f"própria formulação; ou marcar essa coluna como input, que é o que se "
+        f"faz quando o indesejável é tratado como um recurso a economizar.\n"
+        f"As duas alternativas de tratamento nos modelos radiais, a coluna como "
+        f"input ou o inverso 1/b como output desejável, chegam na quinzena 5 do "
+        f"cronograma, cada uma com o seu problema declarado ao lado."
+    )
+
+
 def conferir_modelo_diante_da_translacao(dados, config):
     """
     Regra 1: modelo que só existe em CRS não roda com variável transladada.

@@ -51,6 +51,7 @@ import pulp     # "PuLP": ferramenta que resolve programação linear (otimizaç
 # copiados: o que conta como "zero" precisa ser o mesmo nos dois modelos, senão
 # a mesma unidade apareceria eficiente num e com folga de 0,000001 no outro.
 from pandea.ddf import TOLERANCIA, _folga_e_alvo
+from pandea.utils import motivo_sem_tratamento_do_indesejavel
 
 # O quanto o fator radial pode recuar na segunda fase, em tentativas
 # crescentes. Ver _segunda_fase.
@@ -84,13 +85,14 @@ def resolver_bcc(dados, retornos, config):
     """
     a_outputs = config.orientacao == "outputs"
 
-    if len(dados.outputs_indesejaveis.columns) > 0:
-        raise NotImplementedError(
-            "O tratamento de output indesejável no BCC ainda não está "
-            "implementado.\n"
-            "Por enquanto há duas saídas: usar a DDF, que trata o indesejável "
-            "na própria formulação, ou marcar essa coluna como input."
-        )
+    # Só chega aqui quem escolheu um tratamento, porque o contrato recusa BCC
+    # com indesejável sem escolha. A tela nem deixa chegar: avisa antes, com a
+    # mesma frase.
+    motivo = motivo_sem_tratamento_do_indesejavel(
+        config.modelo, list(dados.outputs_indesejaveis.columns)
+    )
+    if motivo is not None:
+        raise NotImplementedError(motivo)
 
     X = dados.inputs.to_numpy(dtype=float)
     Y = dados.outputs_bons.to_numpy(dtype=float)

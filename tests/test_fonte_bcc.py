@@ -367,3 +367,39 @@ def test_alvos_das_eficientes_sao_os_valores_observados(duas_orientacoes):
         f"{nome}: eficiente com alvo diferente do observado:\n"
         f"{diferenca[(diferenca > tolerancia).any(axis=1)]}"
     )
+
+
+# ===========================================================================
+# O BCC COM COLUNA INDESEJÁVEL: a saída dita, e não o erro
+# ===========================================================================
+# O tratamento é da quinzena 5. Até lá, o pedido é recusado com a frase de
+# `utils.motivo_sem_tratamento_do_indesejavel`, que é a mesma que a tela mostra
+# antes de calcular.
+
+
+def test_bcc_com_indesejavel_diz_as_duas_saidas():
+    tabela = limpar_nomes_colunas(ler_dados(RAIZ / "data" / "DMUs_Inputs_Outputs.xlsx"))
+    config = ConfiguracaoDEA(
+        coluna_id="DMU",
+        inputs=["Custos operacionais ($)", "Tempo de parada (dias)"],
+        outputs_bons=["Quantidade de barris produzidos"],
+        outputs_indesejaveis=["Quantidade de gás queimado (mmscf)"],
+        modelo="bcc", tipo_retorno="VRS", orientacao="outputs",
+        tratamento_indesejavel="input",
+    )
+    with pytest.raises(NotImplementedError) as erro:
+        calcular(tabela, config)
+
+    mensagem = str(erro.value)
+    assert "DDF" in mensagem
+    assert "marcar essa coluna como input" in mensagem
+    assert "quinzena 5" in mensagem
+
+
+def test_a_frase_so_existe_para_modelo_radial_com_indesejavel():
+    from pandea.utils import motivo_sem_tratamento_do_indesejavel
+
+    assert motivo_sem_tratamento_do_indesejavel("ddf", ["gás"]) is None
+    assert motivo_sem_tratamento_do_indesejavel("bcc", []) is None
+    assert motivo_sem_tratamento_do_indesejavel("bcc", ["gás"]) is not None
+    assert motivo_sem_tratamento_do_indesejavel("ccr", ["gás"]) is not None

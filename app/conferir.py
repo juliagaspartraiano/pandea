@@ -45,6 +45,7 @@ from pandea.utils import (
     conferir_modelo_diante_da_translacao,
     direcao_efetiva,
     motivo_do_bloqueio_por_negativos,
+    motivo_sem_tratamento_do_indesejavel,
 )
 
 from app import estilo
@@ -67,6 +68,12 @@ QUINZENA_DO_MODELO = {"bcc": 4, "ccr": 5}
 # mudou a lista de variáveis, a escolha anterior era de outro problema.
 CHAVE_ORIENTACAO = "orientacao_por_variavel"
 CHAVE_ASSINATURA_ORIENTACAO = "assinatura_da_orientacao"
+
+# Uma cópia da escolha, fora do campo. O Streamlit apaga o valor de um campo
+# que deixa de ser desenhado, e o campo da DDF some quando outro modelo é
+# escolhido. Sem a cópia, quem ia ao BCC e voltava encontrava a orientação
+# vazia e o botão de calcular desligado.
+CHAVE_ORIENTACAO_GUARDADA = "orientacao_por_variavel_guardada"
 
 
 # ===========================================================================
@@ -533,7 +540,13 @@ def _campo_da_orientacao_por_variavel(tabela: pd.DataFrame, classificacao: dict,
     assinatura = tuple(disponiveis)
     if st.session_state.get(CHAVE_ASSINATURA_ORIENTACAO) != assinatura:
         st.session_state[CHAVE_ORIENTACAO] = list(padrao)
+        st.session_state[CHAVE_ORIENTACAO_GUARDADA] = list(padrao)
         st.session_state[CHAVE_ASSINATURA_ORIENTACAO] = assinatura
+    elif CHAVE_ORIENTACAO not in st.session_state:
+        # O campo voltou depois de outro modelo: volta a escolha de antes.
+        st.session_state[CHAVE_ORIENTACAO] = list(
+            st.session_state.get(CHAVE_ORIENTACAO_GUARDADA, padrao)
+        )
 
     escolhidas = st.multiselect(
         "Orientação",
@@ -542,6 +555,7 @@ def _campo_da_orientacao_por_variavel(tabela: pd.DataFrame, classificacao: dict,
         disabled=(not disponivel or not disponiveis),
         placeholder="Escolha as variáveis",
     )
+    st.session_state[CHAVE_ORIENTACAO_GUARDADA] = list(escolhidas)
 
     if negativas:
         fora = ", ".join(f"`{c}`" for c in negativas)
@@ -566,9 +580,10 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict):
     O que vai acontecer com a coluna marcada como output indesejável.
 
     Ainda não é uma escolha: a DDF trata dentro da própria formulação, e os
-    modelos radiais, que são os que precisam escolher, não calculam. O campo
-    aparece assim mesmo, desligado, dizendo o que vale hoje. É a regra de
-    21/08 aparecendo na tela antes de ser cobrada.
+    modelos radiais, que são os que precisam escolher, ainda não recebem coluna
+    indesejável. O campo aparece assim mesmo, desligado, dizendo o que vale
+    hoje. É a regra de 21/08 aparecendo na tela antes de ser cobrada; as duas
+    alternativas entram aqui na quinzena 5.
     """
     colunas = _colunas_com(classificacao, "indesejavel")
 
@@ -581,8 +596,8 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict):
     else:
         valor = "A escolher"
         nota = (
-            "Modelo radial não trata output indesejável. Quando ele entrar, "
-            "aqui aparecem as duas alternativas, nenhuma marcada por padrão."
+            "Modelo radial não trata output indesejável. Na quinzena 5, aqui "
+            "aparecem as duas alternativas, nenhuma marcada por padrão."
         )
 
     st.selectbox(
@@ -692,6 +707,16 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
         return None
 
     if tipo_retorno is None:
+        return None
+
+    # Modelo radial com coluna indesejável: ainda não calcula, e a tela diz
+    # antes, com as saídas que existem, em vez de deixar o contrato pedir uma
+    # escolha que o campo acima ainda não oferece. A frase é a da biblioteca.
+    motivo = motivo_sem_tratamento_do_indesejavel(
+        modelo, _colunas_com(classificacao, "indesejavel")
+    )
+    if motivo is not None:
+        st.warning(motivo.replace("\n", "\n\n"), icon="⚠️")
         return None
 
     # A estrutura está de pé. Agora a palavra é do motor, em duas etapas: o
