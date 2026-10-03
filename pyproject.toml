@@ -1,0 +1,47 @@
+# A lista de bibliotecas do PANDEA, lida pelo uv. Substitui o requirements.txt
+# e o requirements-dev.txt desde 03/10/2026.
+#
+# Para montar o ambiente na sua máquina, uma vez:
+#
+#     uv sync --group trabalho
+#
+# As versões abaixo são mínimas, não travadas. A versão exata que foi
+# instalada e testada fica no uv.lock, que o uv escreve sozinho: a sua máquina
+# e o servidor que publica a tela instalam a partir dele, e por isso usam as
+# mesmas versões. Uma versão nova só entra quando alguém roda
+# `uv lock --upgrade` e confere com o pytest.
+#
+# O projeto não é instalado como pacote: a tela, os notebooks e o conftest.py
+# acham a biblioteca em src/ pelo sys.path, e isso continua como estava.
+
+[project]
+name = "pandea"
+version = "0.1.0"
+description = "Plataforma de Análise por Envoltória de Dados (DEA)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",      # tabelas de dados
+    "pulp>=2.7,<4",     # resolve a programação linear dos modelos
+    # O teto existe: a versão 4 descontinua duas coisas que o motor usa,
+    # criar LpVariable direto e o solver PULP_CBC_CMD. O uv.lock já impede
+    # que ela entre sozinha, mas o teto continua para que um
+    # `uv lock --upgrade` também não a traga. Migrar é tarefa marcada, e o
+    # teto sai quando ela for feita.
+    "plotly>=5.0",      # gráficos interativos
+    "openpyxl>=3.1",    # permite ao pandas ler e escrever .xlsx
+    "streamlit>=1.30",  # transforma o programa em tela de navegador
+]
+
+[dependency-groups]
+# Ferramentas de trabalho, usadas na sua máquina e não pelo servidor.
+#
+# O grupo se chama "trabalho", e não "dev", de propósito: o uv instala o grupo
+# "dev" sem ninguém pedir, e não está documentado se o servidor do Streamlit o
+# pula. Com outro nome, ele só é instalado com `--group trabalho`, e o
+# servidor fica sem o Jupyter, que puxa o ambiente inteiro de notebook e a
+# tela não abre em nenhum momento.
+trabalho = [
+    "jupyter>=1.0",     # para rodar os notebooks
+    "pytest>=8.0",      # para rodar a conferência automática
+]

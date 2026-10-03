@@ -101,8 +101,9 @@ Regra de ouro: **se eu quiser trocar o notebook por um app web amanhã, nenhuma 
 ```
 pandea/
 ├── CLAUDE.md                 # este arquivo
-├── requirements.txt          # dependências da tela e do cálculo (ver Seção 26)
-├── requirements-dev.txt      # ferramentas de trabalho, fora do servidor
+├── pyproject.toml            # dependências, e o grupo "trabalho" fora do servidor (ver Seção 29)
+├── uv.lock                   # as versões exatas, escritas pelo uv
+├── .python-version           # 3.14
 ├── README.md                 # como usar, em linguagem leiga
 │
 ├── src/
@@ -443,6 +444,8 @@ python -m venv .venv
 pip install pandas pulp plotly openpyxl jupyter
 ```
 
+> Desde 03/10/2026 o ambiente é montado pelo uv, com `uv sync --group trabalho`. Ver Seção 29.
+
 ## 22. Dados reais (navios) — substituem a planilha agrícola
 
 Os arquivos em `data/` **não são** os dados agrícolas das Seções 14 e 15. São dados de
@@ -732,3 +735,48 @@ código "001" em 1.
 
 São 56 testes. O que a entrada do BCC ensinou para o CCR está no fim de
 `docs/modelo-novo.md`.
+
+## 29. Sessão de 03/10/2026: o pip sai, entra o uv
+
+**O ambiente é montado pelo uv.** As dependências moram em `pyproject.toml`, e as versões
+exatas, inclusive as das dependências das dependências, em `uv.lock`, que o uv escreve
+sozinho. O `requirements.txt` e o `requirements-dev.txt` saíram. Na máquina de trabalho:
+
+```
+uv sync --group trabalho
+uv run pytest
+uv run streamlit run streamlit_app.py
+```
+
+**Por que:** as versões eram mínimas, não travadas, e cada instalação pegava a mais nova do
+dia. A máquina de trabalho e o servidor podiam estar em versões diferentes sem ninguém saber.
+Com o `uv.lock`, os dois instalam as mesmas, e uma versão nova só entra com
+`uv lock --upgrade` seguido do `pytest`.
+
+**O servidor lê o `uv.lock`.** A documentação do Streamlit Community Cloud diz que ele
+procura primeiro o `uv.lock`, antes do `requirements.txt`. Por isso as duas listas antigas
+saíram, em vez de ficarem como cópia: só a primeira encontrada é lida, e uma cópia
+esquecida divergiria em silêncio.
+
+**As ferramentas de trabalho ficam no grupo `trabalho`, e não no `dev`.** O uv instala o
+grupo `dev` sem ninguém pedir, e não está documentado se o servidor o pula. Com outro nome, o
+Jupyter só entra com `--group trabalho`, e o servidor continua sem ele, que é a decisão de
+05/09. Cuidado: `uv sync` sem `--group trabalho` tira o Jupyter e o pytest do ambiente. O
+`uv run` não tira.
+
+**O projeto continua sem ser instalado como pacote.** O `pyproject.toml` não tem
+`[build-system]`, então o uv não instala o PANDEA no ambiente, e a tela, os notebooks e o
+`conftest.py` continuam achando `src/` pelo `sys.path`.
+
+**O teto do PuLP mudou de arquivo**, com o comentário que explica por que existe: está em
+`pyproject.toml`. O `uv.lock` já impediria a versão 4 de entrar sozinha, mas o teto continua
+para que um `uv lock --upgrade` também não a traga.
+
+**As versões subiram na troca**, porque o `uv lock` resolve para a mais nova permitida:
+pandas 3.0.6, plotly 7.1.0, streamlit 1.65.0, numpy 2.5.3; PuLP 3.3.2 e openpyxl 3.1.5 não
+mudaram. São as mesmas que o servidor instalaria no próximo envio de qualquer jeito. Com
+elas: os 56 testes passam, o notebook `00_analise_completa` roda sem erro, o gráfico do BCC
+sai nas duas orientações e a tela abre sem exceção.
+
+**O `.devcontainer`** passou a instalar com o uv também, para não depender do
+`requirements.txt` que saiu.

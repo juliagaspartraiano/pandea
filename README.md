@@ -47,30 +47,27 @@ todo número, de que modelo ele veio.
 
 ## Instalação
 
-Abra o terminal na pasta do projeto e rode, uma vez:
+O ambiente é montado pelo [uv](https://docs.astral.sh/uv/), um programa que cria o
+ambiente isolado do projeto e instala nele as ferramentas. Instale o uv uma vez na
+máquina, seguindo a página dele, e depois abra o terminal na pasta do projeto e rode:
 
 ```
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+uv sync --group trabalho
 ```
 
-O primeiro comando cria um "ambiente isolado" — uma caixinha só deste projeto, para que
-as ferramentas instaladas aqui não conflitem com outros programas da sua máquina. O
-segundo entra nessa caixinha (você vai ver `(.venv)` aparecer no início da linha). O
-terceiro instala as ferramentas, lendo a lista do arquivo `requirements.txt`.
+Esse comando cria um "ambiente isolado", a pasta `.venv`, só deste projeto, para que as
+ferramentas instaladas aqui não conflitem com outros programas da sua máquina. Em seguida
+instala nela as versões exatas que estão no arquivo `uv.lock`, que são as mesmas que o
+servidor da tela usa. Se faltar o Python certo, o uv baixa sozinho.
 
-Nas vezes seguintes, basta o `activate`.
+O `--group trabalho` acrescenta as ferramentas de trabalho, o Jupyter e o pytest, que
+servem para os **notebooks** e para a **conferência automática**. O servidor que publica a
+tela não as instala, porque não tem uso para elas. Sem o `--group trabalho`, o `uv sync`
+tira essas duas do ambiente.
 
-Para rodar os **notebooks** e a **conferência automática**, instale também as ferramentas
-de trabalho:
-
-```
-pip install -r requirements-dev.txt
-```
-
-Elas ficam numa lista separada porque o servidor que publica a tela instala só o
-`requirements.txt`, e não tem uso para o Jupyter nem para os testes.
+Nas vezes seguintes não é preciso rodar nada antes: cada comando abaixo começa com
+`uv run`, que usa o ambiente do projeto sem precisar ativá-lo. Rode o `uv sync --group
+trabalho` de novo só quando o `uv.lock` mudar.
 
 ## Como usar
 
@@ -81,8 +78,7 @@ passo a passo.
 ### Pela tela
 
 ```
-.venv\Scripts\activate
-streamlit run streamlit_app.py
+uv run streamlit run streamlit_app.py
 ```
 
 O navegador abre sozinho. Para fechar, Ctrl+C no terminal.
@@ -148,8 +144,7 @@ usar o resultado dentro de outra análise:
 Para abrir:
 
 ```
-.venv\Scripts\activate
-jupyter lab
+uv run jupyter lab
 ```
 
 Em qualquer notebook, você edita **apenas as células marcadas com `>>> EDITE AQUI <<<`**:
@@ -185,8 +180,7 @@ tarde não fiquem indistinguíveis na pasta.
 Um comando responde se o motor continua devolvendo os mesmos números de sempre:
 
 ```
-.venv\Scripts\activate
-pytest
+uv run pytest
 ```
 
 São 56 conferências, e levam cerca de dois minutos, porque o BCC resolve quatro bases

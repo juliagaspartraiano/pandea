@@ -11,7 +11,7 @@ de propósito: dois jeitos diferentes de achar a biblioteca seriam duas coisas
 para manter, e uma delas quebraria sem ninguém perceber.
 
 A alternativa seria transformar o projeto em pacote instalável, com
-`pyproject.toml` e `pip install -e .`. Fica para quando houver motivo: hoje
+um `[build-system]` no `pyproject.toml`. Fica para quando houver motivo: hoje
 ninguém instala o PANDEA, a tela roda do próprio repositório e o notebook
 também.
 """
