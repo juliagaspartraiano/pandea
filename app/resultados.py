@@ -76,9 +76,23 @@ def _bloco_resumo(resultado):
     # contrato.NOME_DO_INDICE, e não aqui. Combinado com a orientadora em
     # 04/09/2026.
     nome_do_indice = NOME_DO_INDICE[resultado.configuracao.modelo]
-    primeira, segunda, terceira = st.columns(3)
+    # As fracamente eficientes ficam separadas na contagem: índice no máximo,
+    # mas com folga em alguma variável. Decidido em 05/10/2026; a quarta coluna
+    # só aparece quando existe alguma.
+    fracas = resumo["fracamente_eficientes"]
+    colunas = st.columns(4 if fracas else 3)
+    primeira, segunda, terceira = colunas[0], colunas[1], colunas[-1]
     primeira.metric("Unidades avaliadas", resumo["dmus"])
-    segunda.metric("Na fronteira", resumo["eficientes"])
+    segunda.metric("Eficientes", resumo["fortemente_eficientes"])
+    if fracas:
+        colunas[2].metric(
+            "Fracamente eficientes", fracas,
+            help=(
+                "Índice no máximo, mas com folga em alguma variável: "
+                + ", ".join(str(u) for u in resumo["quais_fracamente_eficientes"])
+                + ". A folga de cada uma está na tabela de folgas."
+            ),
+        )
     terceira.metric(
         f"{nome_do_indice[0].upper()}{nome_do_indice[1:]}, média das demais",
         f"{fora.mean():.3f}" if len(fora) else "não se aplica",

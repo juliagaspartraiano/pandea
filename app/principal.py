@@ -104,7 +104,9 @@ def _barra_lateral(paginas):
             resumo = resultado.resumo()
             st.markdown(
                 f"● Calculado: {resumo['dmus']} unidades, "
-                f"{resumo['eficientes']} na fronteira"
+                f"{resumo['fortemente_eficientes']} eficientes"
+                + (f", {resumo['fracamente_eficientes']} fracamente"
+                   if resumo["fracamente_eficientes"] else "")
             )
 
         st.divider()

@@ -669,8 +669,9 @@ class ResultadoDEA:
     índice. Uma unidade pode estar na fronteira e ainda ter folga em alguma
     variável
     específica, o que em DEA se chama eficiência fraca. Ela conta como
-    eficiente aqui, e quem quiser distinguir as duas coisas compara com a
-    gaveta das folgas, que é justamente para isso que ela serve.
+    eficiente na coluna, e o método `fracamente_eficientes` separa essas
+    unidades cruzando a coluna com a gaveta das folgas. A tela e o resumo
+    mostram as duas contagens separadas desde 05/10/2026.
 
     As quatro gavetas foram desenhadas antes de existir quem as preenchesse, e
     a DDF passou a preencher todas na quinzena 2. O BCC e o CCR entram nas
@@ -720,6 +721,24 @@ class ResultadoDEA:
         """Quantas DMUs ficaram na fronteira."""
         return int(self.indices["eficiente"].sum())
 
+    def fracamente_eficientes(self):
+        """
+        As unidades com índice de eficiência no máximo, mas com folga em
+        alguma variável. Devolve os identificadores, na ordem da tabela.
+
+        A folga que é só imprecisão do solver já chega zerada da biblioteca,
+        então qualquer valor diferente de zero aqui é folga de verdade. Sem
+        gaveta de folgas não há como separar, e a lista sai vazia.
+        """
+        if self.folgas is None:
+            return []
+        coluna = self.configuracao.coluna_id
+        folgas = self.folgas.set_index(coluna)
+        com_folga = (folgas.fillna(0).abs() > 0).any(axis=1)
+        eficientes = self.indices.set_index(coluna)["eficiente"]
+        fracas = eficientes & com_folga.reindex(eficientes.index, fill_value=False)
+        return list(fracas[fracas].index)
+
     def resumo(self):
         """
         Um pequeno dicionário com o que a tela e o relatório mostram no alto:
@@ -727,9 +746,13 @@ class ResultadoDEA:
         """
         total = len(self.indices)
         eficientes = self.quantas_eficientes()
+        fracas = self.fracamente_eficientes()
         return {
             "dmus": total,
             "eficientes": eficientes,
+            "fortemente_eficientes": eficientes - len(fracas),
+            "fracamente_eficientes": len(fracas),
+            "quais_fracamente_eficientes": fracas,
             "ineficientes": total - eficientes,
             "configuracao": self.configuracao.descricao(),
             "leitura_do_indice": self.como_ler_o_indice(),

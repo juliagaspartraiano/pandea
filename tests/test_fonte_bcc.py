@@ -403,3 +403,24 @@ def test_a_frase_so_existe_para_modelo_radial_com_indesejavel():
     assert motivo_sem_tratamento_do_indesejavel("bcc", []) is None
     assert motivo_sem_tratamento_do_indesejavel("bcc", ["gás"]) is not None
     assert motivo_sem_tratamento_do_indesejavel("ccr", ["gás"]) is not None
+
+
+def test_o_resumo_separa_as_fracamente_eficientes():
+    """
+    A contagem separa as fracas desde 05/10/2026. No agrupamento 2, a inputs,
+    as filiais 039, 044 e 048 saem da contagem de eficientes e vão para a de
+    fracamente eficientes; a outputs não há nenhuma.
+    """
+    a_inputs = rodar(CASOS["varejo_grupo2"], "inputs")
+    resumo = a_inputs.resumo()
+    assert set(resumo["quais_fracamente_eficientes"]) == {39, 44, 48}
+    assert resumo["fracamente_eficientes"] == 3
+    assert resumo["fortemente_eficientes"] == len(
+        fortemente_eficientes(a_inputs, "Filial")
+    )
+    assert resumo["eficientes"] == (
+        resumo["fortemente_eficientes"] + resumo["fracamente_eficientes"]
+    )
+
+    a_outputs = rodar(CASOS["varejo_grupo2"], "outputs")
+    assert a_outputs.resumo()["fracamente_eficientes"] == 0

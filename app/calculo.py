@@ -145,7 +145,9 @@ def secao_calculo(tabela, config):
         resumo = resultado_atual().resumo()
         st.success(
             f"**Calculado.** {resumo['dmus']} unidades, "
-            f"{resumo['eficientes']} na fronteira."
+            f"{resumo['fortemente_eficientes']} eficientes"
+            + (f" e {resumo['fracamente_eficientes']} fracamente eficientes."
+               if resumo["fracamente_eficientes"] else ".")
         )
         navegacao.botao_ir_para_resultados(
             tipo="secondary", chave="ir_resultados_calculo"
