@@ -621,8 +621,9 @@ class ResultadoDEA:
               - a coluna identificadora, com o nome que ela tem na planilha;
               - "índice de eficiência": o valor que o modelo calculou;
               - "eficiente": verdadeiro ou falso;
-              - "situacao": "eficiente", "ineficiente" ou o aviso de que o
-                solver não achou solução ótima para aquela DMU.
+              - "situacao": "eficiente", "fracamente eficiente",
+                "ineficiente" ou o aviso de que o solver não achou solução
+                ótima para aquela DMU.
         folgas (tabela ou None):
             Uma linha por DMU, uma coluna por variável. Quanto sobra ou falta
             em cada variável depois do movimento até a fronteira.
@@ -671,7 +672,8 @@ class ResultadoDEA:
     específica, o que em DEA se chama eficiência fraca. Ela conta como
     eficiente na coluna, e o método `fracamente_eficientes` separa essas
     unidades cruzando a coluna com a gaveta das folgas. A tela e o resumo
-    mostram as duas contagens separadas desde 05/10/2026.
+    mostram as duas contagens separadas desde 05/10/2026, e a coluna
+    "situacao" as chama de "fracamente eficiente".
 
     As quatro gavetas foram desenhadas antes de existir quem as preenchesse, e
     a DDF passou a preencher todas na quinzena 2. O BCC e o CCR entram nas

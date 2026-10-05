@@ -24,6 +24,11 @@ import pandas as pd                  # "pandas": para juntar as variáveis na fr
 COR_EFICIENTE = "#2E7D32"     # verde
 COR_INEFICIENTE = "#EF6C00"   # laranja
 
+# As situações de quem está na fronteira. A fracamente eficiente entra junto:
+# está na fronteira, com folga em alguma variável, e o texto ao passar o mouse
+# diz qual das duas é.
+NA_FRONTEIRA = ("eficiente", "fracamente eficiente")
+
 
 def plotar_betas(resultado, piores_n=None, titulo=None):
     """
@@ -82,7 +87,7 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     # --- Passo 4: preparar cores e rótulos --------------------------------
     # Uma cor por barra, conforme a situação de cada uma.
     cores = [
-        COR_EFICIENTE if sit == "eficiente" else COR_INEFICIENTE
+        COR_EFICIENTE if sit in NA_FRONTEIRA else COR_INEFICIENTE
         for sit in tabela["situacao"]
     ]
 
@@ -165,7 +170,7 @@ def plotar_indices_radiais(resultado, titulo=None):
     tabela = resultado.dropna(subset=["indice"]).sort_values("indice")
 
     cores = [
-        COR_EFICIENTE if sit == "eficiente" else COR_INEFICIENTE
+        COR_EFICIENTE if sit in NA_FRONTEIRA else COR_INEFICIENTE
         for sit in tabela["situacao"]
     ]
     rotulos = [f"{v * 100:.1f}%" for v in tabela["indice"]]
@@ -295,10 +300,10 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
     fy = [y[i] for i in fronteira]
 
     # --- Passo 4: separar pontos por situação (para cores e legenda) -------
-    def pontos_de(situacao_alvo):
-        xs = [x[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
-        ys = [y[i] for i in range(len(y)) if situacoes[i] == situacao_alvo]
-        rotulos = [nomes_dmus[i] for i in range(len(x)) if situacoes[i] == situacao_alvo]
+    def pontos_de(situacoes_alvo):
+        xs = [x[i] for i in range(len(x)) if situacoes[i] in situacoes_alvo]
+        ys = [y[i] for i in range(len(y)) if situacoes[i] in situacoes_alvo]
+        rotulos = [nomes_dmus[i] for i in range(len(x)) if situacoes[i] in situacoes_alvo]
         return xs, ys, rotulos
 
     if titulo is None:
@@ -315,7 +320,7 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
     ))
 
     # Pontos ineficientes (laranja).
-    xi, yi, ri = pontos_de("ineficiente")
+    xi, yi, ri = pontos_de(("ineficiente",))
     fig.add_trace(go.Scatter(
         x=xi, y=yi, mode="markers+text", text=ri, textposition="top center",
         marker=dict(color=COR_INEFICIENTE, size=11, line=dict(color="white", width=1)),
@@ -324,7 +329,7 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
     ))
 
     # Pontos eficientes (verde) — desenhados por último, ficam em destaque.
-    xe, ye, re = pontos_de("eficiente")
+    xe, ye, re = pontos_de(NA_FRONTEIRA)
     fig.add_trace(go.Scatter(
         x=xe, y=ye, mode="markers+text", text=re, textposition="top center",
         marker=dict(color=COR_EFICIENTE, size=13, line=dict(color="white", width=1)),

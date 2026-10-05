@@ -123,8 +123,8 @@ def calcular(tabela, config):
         Atenção a uma leitura que engana: a coluna "eficiente" olha só para o
         beta. Uma unidade pode ter beta zero e ainda assim ter folga em alguma
         variável, o que em DEA se chama eficiência fraca. Ela aparece como
-        eficiente aqui, que é como o cálculo sempre tratou, e a folga fica
-        visível ao lado para quem for olhar.
+        eficiente nessa coluna, e a coluna "situacao" a chama de "fracamente
+        eficiente" desde 05/10/2026.
 
     Erros:
         NotImplementedError quando o modelo pedido ainda não existe no motor.
@@ -266,7 +266,7 @@ def calcular(tabela, config):
         columns=[config.coluna_id, "referencia", "lambda"],
     )
 
-    return ResultadoDEA(
+    resultado = ResultadoDEA(
         indices=indices,
         configuracao=config,
         folgas=tabela_por_variavel("folgas"),
@@ -274,3 +274,15 @@ def calcular(tabela, config):
         alvos=tabela_por_variavel("alvos"),
         avisos=avisos,
     )
+
+    # A situação das fracamente eficientes muda de nome desde 05/10/2026: a
+    # contagem já as separava, e a tabela continuava dizendo só "eficiente".
+    # A coluna "eficiente" fica verdadeira para elas, porque estão na fronteira
+    # e é dela que a contagem parte.
+    fracas = resultado.fracamente_eficientes()
+    if fracas:
+        resultado.indices.loc[
+            resultado.indices[config.coluna_id].isin(fracas), "situacao"
+        ] = "fracamente eficiente"
+
+    return resultado

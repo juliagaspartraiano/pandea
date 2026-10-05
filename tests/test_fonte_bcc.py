@@ -424,3 +424,15 @@ def test_o_resumo_separa_as_fracamente_eficientes():
 
     a_outputs = rodar(CASOS["varejo_grupo2"], "outputs")
     assert a_outputs.resumo()["fracamente_eficientes"] == 0
+
+
+def test_a_situacao_diz_fracamente_eficiente():
+    """
+    Desde 05/10/2026 a coluna "situacao" acompanha a contagem: as três filiais
+    com folga no agrupamento 2, a inputs, saem como "fracamente eficiente", e
+    continuam verdadeiras na coluna "eficiente", porque estão na fronteira.
+    """
+    indices = rodar(CASOS["varejo_grupo2"], "inputs").indices.set_index("Filial")
+    fracas = indices[indices["situacao"] == "fracamente eficiente"]
+    assert set(fracas.index) == {39, 44, 48}
+    assert fracas["eficiente"].all()
