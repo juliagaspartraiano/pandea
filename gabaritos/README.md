@@ -192,8 +192,8 @@ BCC orientado a inputs. A consequência está na seção seguinte.
 "o BCC foi validado" precisa dizer que isso vale para a orientação a outputs. No BCC o
 índice muda com a orientação, então os números dos quatro casos não servem para a outra.
 Em 21/09/2026 a Profa. Lidia disse que a conferência sai desses mesmos trabalhos, sem
-dizer como. A pergunta está nas pendências do `briefing.md` da IC: se é conferir por
-propriedade, que é o que está feito, ou rodar os mesmos dados no SIAD orientados a inputs.
+dizer como. **Em 09/10/2026 ficou decidido que basta conferir por propriedade**, que é o
+que está feito abaixo. Os mesmos dados não serão rodados no SIAD orientados a inputs.
 
 O que está conferido, nas quatro bases, em `tests/test_fonte_bcc.py`:
 
