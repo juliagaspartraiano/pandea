@@ -37,7 +37,7 @@ Decisão de 05/09/2026, construída em 16/09/2026, no alto do `core.py`:
 RESOLVEDORES = {
     "ddf": resolver_ddf,
     "bcc": resolver_bcc,       # 25/09/2026
-    # "ccr": resolver_ccr,     quinzena 5
+    "ccr": resolver_ccr,       # 09/10/2026
 }
 ```
 
@@ -150,7 +150,7 @@ caminho comum só conhece translação, que é outra coisa.
 **Até lá, o BCC recusa coluna indesejável com a frase de
 `utils.motivo_sem_tratamento_do_indesejavel`**, que diz as duas saídas que existem hoje
 (usar a DDF, ou marcar a coluna como input). A tela mostra a mesma frase antes de calcular.
-Quando o tratamento entrar, é a recusa em `bcc.py` que sai, e a frase da tela troca pelo
+Quando o tratamento entrar, é a recusa em `radial.py` (até 09/10/2026, `bcc.py`) que sai, e a frase da tela troca pelo
 campo de escolha, que já existe desligado em `app/conferir.py`.
 
 **Dois casos para conferir o tratamento já estão prontos.** A base de navios com o gás
@@ -184,6 +184,11 @@ radial que vale para as duas orientações; tirando a restrição de que os λ s
 Na quinzena 5 a escolha é entre um parâmetro no `bcc.py`, que passaria a se chamar de outro
 jeito, e um `ccr.py` que chame as mesmas funções. O primeiro evita duas cópias da segunda
 fase, que é a parte difícil.
+
+**Decidido em 09/10/2026, por Julia: o primeiro.** O `bcc.py` virou `radial.py`, com
+`resolver_bcc` e `resolver_ccr` como duas funções curtas sobre `_resolver_radial`, que
+recebe a convexidade como parâmetro. O tratamento do output indesejável, que vem em
+seguida, também é comum aos dois, e fica escrito uma vez só.
 
 **A segunda fase é a parte difícil.** Com o fator cravado no valor da primeira fase, a PL
 fica sem saída por tolerância do solver em até um terço das unidades (30 das 69 nas IES). O

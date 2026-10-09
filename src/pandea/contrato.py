@@ -56,13 +56,13 @@ import pandas as pd
 MODELOS = ("ddf", "bcc", "ccr")
 
 # Destes, quais o motor já sabe calcular hoje. A lista de cima é o projeto; a
-# de baixo é o que está pronto, e as duas são diferentes de propósito enquanto
-# o CCR não chega. O BCC entrou em 25/09/2026.
+# de baixo é o que está pronto. O BCC entrou em 25/09/2026 e o CCR em
+# 09/10/2026, e desde então as duas listas têm os mesmos modelos.
 #
 # Fica aqui, e não na tela, para que a tela não precise saber de cor o que
 # existe: ela pergunta. Quando um modelo fica pronto, muda uma linha só, num
 # lugar só, e a tela passa a oferecê-lo sozinha.
-MODELOS_IMPLEMENTADOS = ("ddf", "bcc")
+MODELOS_IMPLEMENTADOS = ("ddf", "bcc", "ccr")
 
 TIPOS_RETORNO = ("CRS", "VRS")
 

@@ -1,17 +1,21 @@
 """
-bcc.py: o cálculo do BCC (retornos variáveis de escala)
+radial.py: o cálculo dos dois modelos radiais, o BCC e o CCR
 
 Este arquivo faz parte da BIBLIOTECA (o núcleo do sistema).
-Lugar definitivo dele no projeto: src/pandea/bcc.py
+Lugar definitivo dele no projeto: src/pandea/radial.py
 
-Responsabilidade desta camada: resolver o BCC, e nada além disso. Não lê
-arquivos, não desenha gráficos e não sabe que existe uma tela. Recebe os dados
-já preparados (o pacote DadosDDF, que apesar do nome serve aos três modelos) e
-devolve os registros no formato de `docs/modelo-novo.md`.
+Responsabilidade desta camada: resolver o BCC e o CCR, e nada além disso. Não
+lê arquivos, não desenha gráficos e não sabe que existe uma tela. Recebe os
+dados já preparados (o pacote DadosDDF, que apesar do nome serve aos três
+modelos) e devolve os registros no formato de `docs/modelo-novo.md`.
 
-É o segundo modelo do projeto, e entrou em 25/09/2026, na T3 da quinzena 4,
-pela porta que a quinzena 3 deixou pronta: uma linha em `core.RESOLVEDORES` e
-outra em `contrato.MODELOS_IMPLEMENTADOS`, sem que `calcular` fosse reescrito.
+O BCC entrou em 25/09/2026, na T3 da quinzena 4, num arquivo chamado `bcc.py`.
+O CCR entrou em 09/10/2026, na T2 da quinzena 5, e o arquivo passou a se
+chamar `radial.py`, por decisão de Julia: os dois modelos são a mesma PL com
+uma linha de diferença, e o tratamento do output indesejável, que vem a seguir
+na mesma quinzena, também é comum aos dois. Cada um entrou pela porta que a
+quinzena 3 deixou pronta: uma linha em `core.RESOLVEDORES` e outra em
+`contrato.MODELOS_IMPLEMENTADOS`, sem que `calcular` fosse reescrito.
 
 O modelo do envelope, para cada unidade "o", nas duas orientações:
 
@@ -19,30 +23,36 @@ O modelo do envelope, para cada unidade "o", nas duas orientações:
     max  phi                                min  theta
     s.a. soma_k λ_k x_ik <= x_io            s.a. soma_k λ_k x_ik <= theta x_io
          soma_k λ_k y_rk >= phi y_ro             soma_k λ_k y_rk >= y_ro
-         soma_k λ_k = 1                          soma_k λ_k = 1
+         soma_k λ_k = 1     (só no BCC)          soma_k λ_k = 1     (só no BCC)
          λ_k >= 0                                λ_k >= 0
     índice = 1/phi                          índice = theta
 
-A linha da soma dos lambdas é o que faz o BCC; sem ela seria o CCR. Nas duas
+A linha da soma dos lambdas é a CONVEXIDADE: com ela é o BCC, em retornos
+variáveis (VRS); sem ela é o CCR, em retornos constantes (CRS). É a única
+diferença entre os dois, e no código ela é o parâmetro `convexo`. Nas duas
 orientações há uma segunda fase: com o fator cravado, a maior soma de folgas.
 
 O ÍNDICE GUARDADO VAI DE 0 A 1, e 1 é eficiente, nas duas orientações: 1/phi a
 outputs, na convenção do SIAD, e theta a inputs. É o que o contrato promete em
-`INDICE_MENOR_E_MELHOR["bcc"]` e em `ResultadoDEA.como_ler_o_indice`. No BCC o
-índice muda com a orientação, porque a fronteira é a mesma mas a direção do
-movimento até ela não é. O conjunto de eficientes é o mesmo nas duas.
+`INDICE_MENOR_E_MELHOR` e em `ResultadoDEA.como_ler_o_indice`. No BCC o índice
+muda com a orientação, porque a fronteira é a mesma mas a direção do movimento
+até ela não é. No CCR não muda: em CRS, theta é exatamente 1/phi. Nos dois, o
+conjunto de eficientes é o mesmo nas duas orientações.
 
 O código chama os dois de FATOR RADIAL: o número que multiplica o lado que se
 move. A outputs ele é o phi, maior ou igual a 1; a inputs é o theta, menor ou
-igual a 1.
+igual a 1. Os limites valem nos dois modelos, porque a própria unidade com λ
+igual a 1 é sempre uma solução possível.
 
-O tratamento do output indesejável é a quinzena 5, e até lá o pedido é
-recusado com mensagem.
+O tratamento do output indesejável é a T4 e a T5 da quinzena 5, e até lá o
+pedido é recusado com mensagem.
 
-A orientação a outputs foi conferida contra quatro casos publicados, todos
-calculados no SIAD em trabalhos orientados pela Profa. Lidia. A orientação a
-inputs não tem caso publicado, e é conferida por propriedade. Ver
-`gabaritos/README.md` e `tests/test_fonte_bcc.py`.
+As conferências: o BCC orientado a outputs contra quatro casos publicados, e o
+CCR contra os 69 cursos de Freitas Alves (2016), todos calculados no SIAD em
+trabalhos orientados pela Profa. Lidia. O BCC orientado a inputs não tem caso
+publicado, e é conferido por propriedade; o CCR orientado a inputs é conferido
+pelo mesmo número publicado, porque em CRS o índice não muda com a orientação.
+Ver `gabaritos/README.md`, `tests/test_fonte_bcc.py` e `tests/test_fonte_ccr.py`.
 """
 
 import pulp     # "PuLP": ferramenta que resolve programação linear (otimização)
@@ -66,6 +76,32 @@ def resolver_bcc(dados, retornos, config):
     `retornos` chega sempre "VRS", porque o contrato não admite BCC em CRS, e
     fica na assinatura porque é a assinatura comum a todos os resolvedores.
 
+    O registro devolvido está descrito em `_resolver_radial`.
+    """
+    return _resolver_radial(dados, config, convexo=True)
+
+
+def resolver_ccr(dados, retornos, config):
+    """
+    Resolve o CCR para todas as unidades e devolve tudo o que a PL sabe.
+
+    Uso interno, como `resolver_bcc`. O `retornos` chega sempre "CRS", porque o
+    contrato não admite CCR em VRS. Também não chega aqui CCR com variável
+    transladada: `utils.conferir_modelo_diante_da_translacao` recusa antes,
+    porque a translação exige VRS.
+
+    O registro devolvido está descrito em `_resolver_radial`.
+    """
+    return _resolver_radial(dados, config, convexo=False)
+
+
+def _resolver_radial(dados, config, convexo):
+    """
+    A PL comum aos dois modelos radiais, para todas as unidades.
+
+    Uso interno. `convexo` diz se a linha soma λ = 1 entra: True no BCC, False
+    no CCR.
+
     Devolve uma lista de registros, um por unidade e na ordem delas:
 
         {
@@ -81,12 +117,12 @@ def resolver_bcc(dados, retornos, config):
         }
 
     A gaveta "ruins" sai sempre vazia: enquanto o tratamento do indesejável não
-    existir, o BCC não recebe coluna indesejável.
+    existir, os modelos radiais não recebem coluna indesejável.
     """
     a_outputs = config.orientacao == "outputs"
 
-    # Só chega aqui quem escolheu um tratamento, porque o contrato recusa BCC
-    # com indesejável sem escolha. A tela nem deixa chegar: avisa antes, com a
+    # Só chega aqui quem escolheu um tratamento, porque o contrato recusa
+    # modelo radial com indesejável sem escolha. A tela nem deixa chegar: avisa antes, com a
     # mesma frase.
     motivo = motivo_sem_tratamento_do_indesejavel(
         config.modelo, list(dados.outputs_indesejaveis.columns)
@@ -103,6 +139,8 @@ def resolver_bcc(dados, retornos, config):
 
     # O BCC é VRS por definição, e é isso que permite a translação de negativos
     # sem mudar a fronteira. O alvo volta à escala da planilha aqui, como na DDF.
+    # No CCR o dicionário chega sempre vazio: CCR com variável transladada é
+    # recusado antes, no passo 3 do `calcular`.
     transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
 
     def desfazer_translacao(valores, nomes_colunas):
@@ -114,7 +152,7 @@ def resolver_bcc(dados, retornos, config):
     registros = []
 
     for o in range(K):
-        fator, situacao, lambdas_da_primeira = _primeira_fase(X, Y, K, o, a_outputs)
+        fator, situacao, lambdas_da_primeira = _primeira_fase(X, Y, K, o, a_outputs, convexo)
 
         if fator is None:
             registros.append({
@@ -129,7 +167,7 @@ def resolver_bcc(dados, retornos, config):
 
         # Se a segunda fase não fechar, ficam os lambdas da primeira, sem folga
         # maximizada. É a informação menos boa, mas é verdadeira.
-        detalhe = _segunda_fase(X, Y, K, o, a_outputs, fator)
+        detalhe = _segunda_fase(X, Y, K, o, a_outputs, convexo, fator)
         if detalhe is None:
             lambdas_z, fator_do_alvo = lambdas_da_primeira, fator
         else:
@@ -182,7 +220,7 @@ def resolver_bcc(dados, retornos, config):
     return registros
 
 
-def _primeira_fase(X, Y, K, o, a_outputs):
+def _primeira_fase(X, Y, K, o, a_outputs, convexo):
     """
     O fator radial ótimo: o maior phi a outputs, o menor theta a inputs.
 
@@ -194,10 +232,10 @@ def _primeira_fase(X, Y, K, o, a_outputs):
     # nela e zero nas outras, todas as restrições fecham. Daí o piso de 1 no
     # phi e o teto de 1 no theta.
     if a_outputs:
-        prob = pulp.LpProblem("BCC_outputs", pulp.LpMaximize)
+        prob = pulp.LpProblem("radial_outputs", pulp.LpMaximize)
         fator = pulp.LpVariable("fator", lowBound=1)
     else:
-        prob = pulp.LpProblem("BCC_inputs", pulp.LpMinimize)
+        prob = pulp.LpProblem("radial_inputs", pulp.LpMinimize)
         fator = pulp.LpVariable("fator", lowBound=0, upBound=1)
     z = [pulp.LpVariable(f"z_{k}", lowBound=0) for k in range(K)]
 
@@ -209,7 +247,9 @@ def _primeira_fase(X, Y, K, o, a_outputs):
         prob += pulp.lpSum(z[k] * X[k, i] for k in range(K)) <= fator_ins * X[o, i]
     for r in range(Y.shape[1]):
         prob += pulp.lpSum(z[k] * Y[k, r] for k in range(K)) >= fator_bons * Y[o, r]
-    prob += pulp.lpSum(z) == 1
+    # A convexidade: com ela é o BCC, sem ela é o CCR.
+    if convexo:
+        prob += pulp.lpSum(z) == 1
 
     prob.solve(pulp.PULP_CBC_CMD(msg=0))
 
@@ -227,7 +267,7 @@ def _primeira_fase(X, Y, K, o, a_outputs):
     return valor, situacao, [float(v.value() or 0.0) for v in z]
 
 
-def _segunda_fase(X, Y, K, o, a_outputs, valor):
+def _segunda_fase(X, Y, K, o, a_outputs, convexo, valor):
     """
     Com o fator radial já alcançado, a mistura de referências de maior folga.
 
@@ -239,8 +279,8 @@ def _segunda_fase(X, Y, K, o, a_outputs, valor):
     lambdas desta fase são os que a tela mostra como benchmark.
 
     Cravado no valor exato, o fator pode deixar a PL sem saída por um fio de
-    tolerância do solver, como na DDF. Aqui isso acontece muito mais: em quase
-    um terço das unidades das IES. Por isso o recuo cresce aos poucos, de 1e-9
+    tolerância do solver, como na DDF. No BCC isso acontece muito mais: em
+    quase um terço das unidades das IES. Por isso o recuo cresce aos poucos, de 1e-9
     até a tolerância, em vez de saltar direto para ela. Recuo grande demais
     abre espaço para uma mistura um pouco diferente, e com 1e-6 de uma vez
     apareciam referências de lambda 0,0006 que o SIAD não lista. O alvo vem do
@@ -249,7 +289,7 @@ def _segunda_fase(X, Y, K, o, a_outputs, valor):
     Recuar é ir para o lado mais fácil: o phi desce, o theta sobe.
     """
     for recuo in RECUOS_DO_FATOR:
-        prob = pulp.LpProblem("BCC_folgas", pulp.LpMaximize)
+        prob = pulp.LpProblem("radial_folgas", pulp.LpMaximize)
         if a_outputs:
             fator = pulp.LpVariable("fator", lowBound=valor - recuo)
         else:
@@ -274,7 +314,8 @@ def _segunda_fase(X, Y, K, o, a_outputs, valor):
                 pulp.lpSum(z[k] * Y[k, r] for k in range(K)) - folga_bons[r]
                 == fator_bons * Y[o, r]
             )
-        prob += pulp.lpSum(z) == 1
+        if convexo:
+            prob += pulp.lpSum(z) == 1
 
         prob.solve(pulp.PULP_CBC_CMD(msg=0))
         if pulp.LpStatus[prob.status] == "Optimal":

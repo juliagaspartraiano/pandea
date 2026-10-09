@@ -296,5 +296,21 @@ basta para mudar o arredondamento. Isso é inferência: o trabalho não diz com 
 os dados entraram no SIAD.
 
 **Consequência para o teste do CCR.** Com a tolerância de meia casa do `test_fonte_bcc.py`
-(`MEIA_CASA = 0.005 + 1e-6`), esta linha falha. O teste do CCR precisa ou de uma
-tolerância um pouco maior, ou de nomear esta DMU como exceção, com o motivo acima.
+(`MEIA_CASA = 0.005 + 1e-6`), esta linha falha. **Decidido em 09/10/2026, por Julia:** ela
+fica como exceção com nome, em `EXCECOES` no `tests/test_fonte_ccr.py`, com o motivo e a
+diferença que tem hoje, e as outras 68 seguem a meia casa. Uma tolerância maior para todas
+esconderia uma diferença parecida em outra unidade. Um teste à parte confere que ela
+continua fora da meia casa, para a exceção não ficar cobrindo o que não precisa.
+
+### O que o motor reproduz, 09/10/2026
+
+Com o CCR no motor (T2 da quinzena 5), `tests/test_fonte_ccr.py` confere:
+
+| O que | Resultado |
+|---|---|
+| 69 índices, orientados a outputs e a inputs | 68 na meia casa, e a ANHANGUERA-Campinas na exceção |
+| as 3 eficientes, nas duas orientações | o mesmo conjunto da fonte |
+| índice igual nas duas orientações | nas quatro bases do BCC |
+| índice do BCC maior ou igual ao do CCR | nas quatro bases |
+| eficientes do CCR contidas nas do BCC | nas quatro bases |
+| alvos das eficientes sem folga iguais aos observados | nas quatro bases, nas duas orientações |

@@ -49,7 +49,7 @@ from pandea.utils import (
 # `from pandea.core import calcular_ddf` desde julho, e a quinzena 3 prometeu
 # que a assinatura de antes continuaria valendo.
 from pandea.ddf import calcular_ddf, resolver_ddf     # noqa: F401
-from pandea.bcc import resolver_bcc
+from pandea.radial import resolver_bcc, resolver_ccr
 
 
 # ===========================================================================
@@ -60,7 +60,8 @@ from pandea.bcc import resolver_bcc
 # seria estrutura sem conteúdo (decisão de 05/09/2026).
 #
 # O BCC entrou assim em 25/09/2026: uma linha aqui e outra em
-# MODELOS_IMPLEMENTADOS, no contrato.py. O CCR entra do mesmo jeito. A
+# MODELOS_IMPLEMENTADOS, no contrato.py. O CCR entrou do mesmo jeito em
+# 09/10/2026, e os dois moram em radial.py. A
 # conferência logo abaixo existe para
 # que essas duas listas não possam discordar em silêncio: se uma for mexida sem
 # a outra, o programa não chega a rodar.
@@ -68,6 +69,7 @@ from pandea.bcc import resolver_bcc
 RESOLVEDORES = {
     "ddf": resolver_ddf,
     "bcc": resolver_bcc,
+    "ccr": resolver_ccr,
 }
 
 if set(RESOLVEDORES) != set(MODELOS_IMPLEMENTADOS):

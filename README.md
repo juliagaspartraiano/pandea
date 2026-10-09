@@ -220,7 +220,7 @@ pandea/
 │   ├── utils.py         # conferir e organizar as colunas
 │   ├── core.py          # o caminho comum aos modelos, e a porta única
 │   ├── ddf.py           # o cálculo da DDF
-│   ├── bcc.py           # o cálculo do BCC, nas duas orientações
+│   ├── radial.py        # o cálculo do BCC e do CCR, nas duas orientações
 │   └── viz.py           # os gráficos
 ├── app/                 # a tela de navegador
 │   ├── principal.py     # monta a navegação e as quatro páginas
