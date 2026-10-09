@@ -20,8 +20,10 @@ a data e o motivo, e o antigo fica.
 | `bcc_varejo_grupo2_alvos_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 5 | alvos do anterior | VRS | 25 | |
 | `bcc_ies_VRS_freitasalves2016.csv` | **fonte publicada**, Freitas Alves (2016), Tabela 9 e Anexo II | BCC orientado a outputs | VRS | 69 | 6 |
 | `bcc_navios_VRS_ferreira2024.csv` | **fonte publicada**, Ferreira (2024), Tabela 11 | BCC orientado a outputs | VRS | 23 | 8 |
+| `ccr_ies_CRS_freitasalves2016.csv` | **fonte publicada**, Freitas Alves (2016), Tabela 7 | CCR orientado a outputs | CRS | 69 | 3 |
 
-Os quatro casos do BCC estão descritos na seção "Os gabaritos do BCC", no fim deste arquivo.
+Os quatro casos do BCC estão descritos na seção "Os gabaritos do BCC", e o do CCR na seção
+"O gabarito do CCR", as duas no fim deste arquivo.
 
 Os dois primeiros guardam β, com todas as casas. O terceiro guarda o que a fonte publica:
 eficiência entre 0 e 1, com duas casas, e o conjunto de referências de cada unidade. As
@@ -130,7 +132,7 @@ Escrito aqui porque é aqui que alguém vai procurar a regra, meses depois, na h
 a conferência dos outros dois modelos.
 
 **De onde esses gabaritos saíram**, conferidos em 15/09/2026 no repositório de trabalho
-(`JuliaOS`). Os do BCC entraram aqui em 24/09/2026; os do CCR entram na quinzena 5.
+(`JuliaOS`). Os do BCC entraram aqui em 24/09/2026, e o do CCR em 09/10/2026.
 
 | Modelo | Fonte | Nota de leitura |
 |---|---|---|
@@ -247,3 +249,52 @@ esse código como texto. O `ler_dados` devolve o número 1, e não "001", porque
 `pd.read_excel` converte em número o texto que parece número. Os gabaritos guardam "001",
 como a fonte publica, então o teste precisa completar os zeros antes de comparar. O motor
 não foi mexido na T2; a conversão fica anotada para quando o leitor for revisto.
+
+## O gabarito do CCR, 09/10/2026
+
+Entrou antes do código do CCR, pelo mesmo motivo dos outros: gabarito escrito depois do
+modelo concorda com ele por construção. É a T1 da quinzena 5.
+
+| Caso | Dados | Gabarito |
+|---|---|---|
+| IES | `data/ccr_bcc_ies_freitasalves2016.xlsx`, a mesma base do caso 3 do BCC | `ccr_ies_CRS_freitasalves2016.csv` |
+
+Os 69 índices vêm da Tabela 7 de Freitas Alves (2016), transcritos da nota
+`areas/dea/gabarito-ccr-ies.md` do repositório de trabalho, em porcentagem com duas casas
+(coluna `eficiencia_publicada_pct`). As colunas `modelo`, `tipo_retorno`, `orientacao` e
+`fonte` se repetem em toda linha, como nos outros arquivos.
+
+**Não há benchmarks nem lambdas.** O Anexo II do trabalho publica os pesos só para o BCC.
+Para o CCR, o que se confere é o índice e o conjunto de eficientes: FACAMP, UFABC e UFJF.
+
+**O índice vale para as duas orientações.** Em CRS o índice orientado a inputs é o mesmo
+orientado a outputs, então este arquivo confere os dois. Os alvos mudam com a orientação, e
+não estão aqui.
+
+**A relação com o BCC.** O caso 3 do BCC roda sobre os mesmos dados. Com os dois arquivos,
+dá para conferir que o índice do BCC nunca fica abaixo do índice do CCR, e que as 3
+eficientes do CCR estão entre as 6 do BCC.
+
+### A conferência independente, 09/10/2026
+
+Antes de entrar aqui, o arquivo foi lido por um CCR orientado a outputs, em PuLP, montado
+fora do pandea e alimentado pela planilha desta pasta `data/`.
+
+| O que | Resultado |
+|---|---|
+| as 69 DMUs | as mesmas nos dois arquivos |
+| as 3 eficientes | o mesmo conjunto |
+| 68 índices | arredondados a duas casas, iguais ao publicado |
+| ANHANGUERA-Campinas | calcula 84,34497 contra 84,35 publicado |
+
+**A ANHANGUERA-Campinas cai no meio da última casa.** O índice calculado fica 0,00503 ponto
+percentual abaixo do publicado, 0,00003 além da meia casa. Arredondado, dá 84,34. Com a nota
+do Enade de seis casas do Anexo I (35,145745 em vez de 35,14574), calcula 84,34498, e não
+muda. A explicação provável é que o SIAD calculou com os dados em mais casas do que a
+Tabela 6 publica, e com o índice tão perto de 84,345, uma diferença na sexta casa do dado
+basta para mudar o arredondamento. Isso é inferência: o trabalho não diz com quantas casas
+os dados entraram no SIAD.
+
+**Consequência para o teste do CCR.** Com a tolerância de meia casa do `test_fonte_bcc.py`
+(`MEIA_CASA = 0.005 + 1e-6`), esta linha falha. O teste do CCR precisa ou de uma
+tolerância um pouco maior, ou de nomear esta DMU como exceção, com o motivo acima.
