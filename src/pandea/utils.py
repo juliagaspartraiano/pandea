@@ -500,6 +500,78 @@ def conferir_modelo_diante_da_translacao(dados, config):
         raise ValueError(motivo)
 
 
+def colunas_que_impedem_o_inverso(tabela, colunas):
+    """
+    Quais das colunas citadas têm pelo menos um valor zero ou negativo.
+
+    São as que não admitem o tratamento "inverso", que troca b por 1/b: o
+    inverso de zero não existe, e o de um número negativo inverte o sentido
+    da variável. Decisão de Julia em 09/10/2026, na T5 da quinzena 5: a
+    ferramenta recusa e explica, em vez de trocar o zero por um número
+    pequeno, porque aí o resultado dependeria do número escolhido (Scheel,
+    2001). É a exceção aberta em 21/08/2026 na regra de que zeros são
+    aceitos.
+
+    Recebe a tabela como está na planilha, antes da translação, porque a tela
+    precisa da resposta antes de calcular. Colunas não numéricas são
+    ignoradas, como em `colunas_com_negativos`.
+    """
+    problematicas = []
+    for nome in colunas:
+        if nome not in tabela.columns:
+            continue
+        numeros = pd.to_numeric(tabela[nome], errors="coerce")
+        if numeros.notna().any() and numeros.min() <= 0:
+            problematicas.append(nome)
+    return problematicas
+
+
+def motivo_do_bloqueio_do_inverso(modelo, colunas):
+    """
+    Por que o tratamento "inverso" não pode ser usado com estas colunas.
+
+    Devolve o texto pronto, ou None quando não há coluna com problema.
+    Separada pelo mesmo motivo de `motivo_do_bloqueio_por_negativos`: a tela
+    vai precisar da mesma frase antes de calcular, na T6.
+    """
+    if not colunas:
+        return None
+    nome_modelo = NOME_DO_MODELO[modelo]
+    lista = ", ".join(f"'{c}'" for c in colunas)
+    return (
+        f"O tratamento 'inverso' troca cada valor b por 1/b, e {lista} tem "
+        f"valor zero ou negativo. O inverso de zero não existe, e o de um "
+        f"número negativo inverte o sentido da variável.\n"
+        f"Para seguir com o {nome_modelo}, use o tratamento 'input'. Ou use a "
+        f"DDF, que trata o indesejável na própria formulação e aceita zero."
+    )
+
+
+def conferir_inverso_possivel(dados, config):
+    """
+    Regra do "inverso": a coluna indesejável precisa ser toda positiva.
+
+    Chamada no passo 3 do `calcular`, como `conferir_modelo_diante_da_translacao`:
+    a recusa acontece na entrada, e não no meio da PL.
+
+    Olha os valores da planilha, e não os transladados: uma coluna negativa já
+    chega aqui deslocada para o lado positivo, e é a translação guardada em
+    `variaveis_transladadas` que devolve o valor original.
+
+    Não devolve nada. Levanta ValueError quando o inverso é impossível.
+    """
+    if config.tratamento_indesejavel != "inverso":
+        return
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+    originais = dados.outputs_indesejaveis.copy()
+    for nome in originais.columns:
+        originais[nome] = originais[nome] - transladadas.get(nome, 0)
+    colunas = colunas_que_impedem_o_inverso(originais, list(originais.columns))
+    motivo = motivo_do_bloqueio_do_inverso(config.modelo, colunas)
+    if motivo is not None:
+        raise ValueError(motivo)
+
+
 def direcao_efetiva(dados, variaveis_orientadas=None):
     """
     Regra 2: quais variáveis recebem melhoria, e a recusa de orientar

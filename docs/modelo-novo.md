@@ -157,9 +157,14 @@ campo de escolha, que já existe desligado em `app/conferir.py`.
 indesejável entra na PL de `radial.py` junto com os inputs, e folga e alvo dela voltam na
 gaveta "ruins", com o nome dela. O que está pronto fica em
 `contrato.TRATAMENTOS_IMPLEMENTADOS`, e a frase de `utils.motivo_sem_tratamento_do_indesejavel`
-passou a receber o tratamento: o "inverso" é recusado com mensagem até a T5. A tela não
-mudou, porque o campo de escolha é a T6. A conferência está em
-`tests/test_tratamento_indesejavel.py`.
+passou a receber o tratamento. A tela não mudou, porque o campo de escolha é a T6. A
+conferência está em `tests/test_tratamento_indesejavel.py`.
+
+**O tratamento "inverso" calcula desde 09/10/2026, na T5.** A coluna entra como
+média(b)/b, depois dos outputs bons, e o alvo volta desinvertido. Coluna com zero ou
+negativo é recusada no passo 3 do `calcular`, por `utils.conferir_inverso_possivel`, e a
+frase mora em `utils.motivo_do_bloqueio_do_inverso`, para a tela usar na T6. O motivo da
+constante e a conferência contra o varejo estão na `gabaritos/README.md`.
 
 **Dois casos para conferir o tratamento já estão prontos.** A base de navios com o gás
 marcado como input reproduz a Tabela 11 de Ferreira (2024), então é a conferência da

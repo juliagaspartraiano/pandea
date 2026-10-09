@@ -316,3 +316,39 @@ Com o CCR no motor (T2 da quinzena 5), `tests/test_fonte_ccr.py` confere:
 | índice do BCC maior ou igual ao do CCR | nas quatro bases |
 | eficientes do CCR contidas nas do BCC | nas quatro bases |
 | alvos das eficientes sem folga iguais aos observados | nas quatro bases, nas duas orientações |
+
+## O tratamento "inverso" contra o varejo, 09/10/2026
+
+É a T5 da quinzena 5. Com as devoluções marcadas como output indesejável e o tratamento
+"inverso", o BCC orientado a outputs reproduz Saboia Junior (2020), que rodou o mesmo
+modelo com 1000/b. A conferência está em `tests/test_tratamento_indesejavel.py`.
+
+| O que | Resultado |
+|---|---|
+| 79 índices, Tabelas 2 e 4 | 78 na meia casa; a filial 005 da base geral na exceção nomeada |
+| alvos, contra uma coluna média(b)/b feita à mão | iguais, diferença abaixo de 1e-9, nos dois modelos e nas duas orientações |
+| folga das devoluções | nunca negativa |
+
+**A filial 005 é exceção com nome, por decisão de Julia em 09/10/2026.** O motor calcula em
+precisão total, e a fonte gravou o inverso com três casas. Com precisão total, a 005 sai
+95,20496 contra 95,21 publicado. É a mesma diferença registrada em 24/09 na seção do BCC.
+
+**A Tabela 5 não é conferida por este caminho.** O arredondamento a três casas da fonte
+move o alvo das devoluções em até 0,0075 (filial 028: 138,6218 com três casas, 138,6143
+em precisão total) e o de produtos vendidos da filial 004 em 0,0053 (73,2047 contra
+73,21). A Tabela 5 continua conferida em `test_fonte_bcc.py`, que usa a coluna de três
+casas da planilha, como a fonte.
+
+**O motor usa média(b)/b, e não 1/b.** Na teoria a constante não muda o índice radial. Na
+conta muda: com devoluções entre 50 e 170, 1/b fica perto de 0,007, e a tolerância do
+solver passava a pesar. Com 1/b apareciam folgas de -0,002 nas devoluções e alvos 0,011
+longe da fonte. Com a média, a coluna fica perto de 1 e os dois problemas somem. O alvo
+ainda depende da constante na quinta casa, porque a segunda fase maximiza a soma das
+folgas, e essa soma muda com a escala da coluna. Por isso o teste de identidade usa a
+mesma constante do motor.
+
+**Zero e negativo.** O inverso é recusado na entrada quando a coluna tem valor zero ou
+negativo (`utils.conferir_inverso_possivel`), com a indicação do tratamento "input" ou da
+DDF. Decisão de Julia em 09/10/2026: trocar o zero por um número pequeno faria o resultado
+depender do número escolhido (Scheel, 2001).
+

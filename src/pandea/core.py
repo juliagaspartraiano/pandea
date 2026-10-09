@@ -40,6 +40,7 @@ from pandea.contrato import (
 )
 from pandea.utils import (
     classificar_variaveis,
+    conferir_inverso_possivel,
     conferir_modelo_diante_da_translacao,
     direcao_efetiva,
     tipo_de_retorno_efetivo,
@@ -186,6 +187,12 @@ def calcular(tabela, config):
     # tipo de retorno em vez de falar de valor negativo. Regra da Profa.
     # Lidia, 21/09/2026.
     conferir_modelo_diante_da_translacao(dados, config)
+
+    # O tratamento "inverso" troca b por 1/b, e não existe com zero nem com
+    # negativo na coluna. Recusa aqui, na entrada, pelo mesmo motivo da regra
+    # acima: no meio da PL o erro sairia falando de divisão por zero.
+    # Decisão de Julia em 09/10/2026, na T5 da quinzena 5.
+    conferir_inverso_possivel(dados, config)
 
     # Havendo variável transladada, a translação exige VRS. Se o resultado
     # guardasse a configuração pedida em vez da usada, ele diria CRS tendo

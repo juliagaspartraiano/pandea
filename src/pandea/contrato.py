@@ -87,9 +87,10 @@ TRATAMENTOS_INDESEJAVEL = ("input", "inverso")
 
 # Destes, quais os modelos radiais já sabem calcular. O mesmo par de listas de
 # MODELOS e MODELOS_IMPLEMENTADOS: a de cima é o que o contrato aceita, a de
-# baixo é o que está pronto. O "input" entrou em 09/10/2026, na T4 da
-# quinzena 5; o "inverso" é a T5.
-TRATAMENTOS_IMPLEMENTADOS = ("input",)
+# baixo é o que está pronto. Os dois entraram em 09/10/2026, o "input" na T4
+# da quinzena 5 e o "inverso" na T5. A lista fica, mesmo igual à de cima,
+# para o caso de entrar um terceiro tratamento.
+TRATAMENTOS_IMPLEMENTADOS = ("input", "inverso")
 
 
 # Quantas variáveis o modelo exige, contando inputs e outputs dos dois tipos.

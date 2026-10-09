@@ -44,9 +44,8 @@ move. A outputs ele é o phi, maior ou igual a 1; a inputs é o theta, menor ou
 igual a 1. Os limites valem nos dois modelos, porque a própria unidade com λ
 igual a 1 é sempre uma solução possível.
 
-O tratamento do output indesejável é a T4 e a T5 da quinzena 5. O tratamento
-"input" calcula desde 09/10/2026 (ver `_resolver_radial`); o "inverso" ainda é
-recusado com mensagem.
+O tratamento do output indesejável entrou na T4 e na T5 da quinzena 5, em
+09/10/2026: o "input" e o "inverso", os dois descritos em `_resolver_radial`.
 
 As conferências: o BCC orientado a outputs contra quatro casos publicados, e o
 CCR contra os 69 cursos de Freitas Alves (2016), todos calculados no SIAD em
@@ -127,6 +126,16 @@ def _resolver_radial(dados, config, convexo):
     input. Por isso a folga e o alvo dela voltam na gaveta "ruins", com o
     sinal de folga de input: positiva quando o alvo é menor que o observado,
     que é também o sinal que a DDF usa para o indesejável.
+
+    O TRATAMENTO "inverso" (T5 da quinzena 5, 09/10/2026): a coluna vira 1/b e
+    entra na PL como output desejável, depois dos outputs bons. Zero e
+    negativo são recusados antes, em `utils.conferir_inverso_possivel`. O alvo
+    volta à escala da planilha desinvertido, 1 dividido pelo alvo de 1/b, e a
+    folga é medida nessa mesma escala: a distância entre onde o fator radial
+    sozinho levaria b e o alvo, positiva quando o alvo é menor. Multiplicar a
+    coluna por uma constante, como o 1000/b de Saboia Junior (2020), não muda
+    o índice radial. O motor usa média(b)/b, pelo motivo escrito no código,
+    e quem lê o resultado não vê a constante: alvo e folga voltam em b.
     """
     a_outputs = config.orientacao == "outputs"
 
@@ -141,14 +150,34 @@ def _resolver_radial(dados, config, convexo):
     if motivo is not None:
         raise NotImplementedError(motivo)
 
-    # Com o tratamento "input", as colunas indesejáveis vão para o fim da
-    # matriz dos inputs. Daqui até o registro, a PL não sabe a diferença.
+    # As colunas indesejáveis vão para o fim de uma das duas matrizes: a dos
+    # inputs, no tratamento "input", ou a dos outputs, como 1/b, no "inverso".
+    # Daqui até o registro, a PL não sabe a diferença.
+    inverso = config.tratamento_indesejavel == "inverso"
     nomes_ins = list(dados.inputs.columns)
-    X = pd.concat([dados.inputs, dados.outputs_indesejaveis], axis=1).to_numpy(dtype=float)
-    Y = dados.outputs_bons.to_numpy(dtype=float)
+    if inverso:
+        # A coluna entra como média(b)/b, e não como 1/b. O índice radial não
+        # muda quando uma coluna é multiplicada por uma constante, então os
+        # dois dão o mesmo número na teoria; na conta não dão. Com devoluções
+        # entre 50 e 170, 1/b fica perto de 0,007, a tolerância do solver
+        # (perto de 1e-7) passa a pesar, e a volta para a escala da planilha
+        # amplia o erro: no varejo de Saboia Junior (2020) apareciam folgas
+        # negativas de 0,002 e alvos 0,011 longe da fonte. Com a média, a
+        # coluna fica perto de 1. É provável que seja pelo mesmo motivo que o
+        # trabalho usou 1000/b.
+        escala_inverso = dados.outputs_indesejaveis.mean().to_numpy(dtype=float)
+        X = dados.inputs.to_numpy(dtype=float)
+        Y = pd.concat(
+            [dados.outputs_bons, escala_inverso / dados.outputs_indesejaveis], axis=1
+        ).to_numpy(dtype=float)
+    else:
+        X = pd.concat(
+            [dados.inputs, dados.outputs_indesejaveis], axis=1
+        ).to_numpy(dtype=float)
+        Y = dados.outputs_bons.to_numpy(dtype=float)
     nomes = list(dados.nomes_dmus)
     nomes_bons = list(dados.outputs_bons.columns)
-    K, n_ins, n_bons, n_ruins = len(nomes), len(nomes_ins), Y.shape[1], len(nomes_ruins)
+    K, n_ins, n_bons, n_ruins = len(nomes), len(nomes_ins), len(nomes_bons), len(nomes_ruins)
 
     # O BCC é VRS por definição, e é isso que permite a translação de negativos
     # sem mudar a fronteira. O alvo volta à escala da planilha aqui, como na DDF.
@@ -211,13 +240,33 @@ def _resolver_radial(dados, config, convexo):
             folgas_ins.append(folga)
 
         alvos_bons, folgas_bons = [], []
-        for r in range(n_bons):
+        for r in range(Y.shape[1]):
             alvo = sum(lambdas_z[k] * Y[k, r] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator_bons * Y[o, r], alvo, folga_positiva_quando_alvo_maior=True
             )
             alvos_bons.append(alvo)
             folgas_bons.append(folga)
+
+        # As colunas indesejáveis saem do fim da matriz em que entraram. No
+        # "inverso", a conta é refeita na escala da planilha: o alvo de b é a
+        # escala dividida pelo alvo de escala/b, e o fator radial, que
+        # multiplica escala/b, divide b.
+        if inverso:
+            alvos_ruins, folgas_ruins = [], []
+            for j in range(n_ruins):
+                coluna = n_bons + j
+                alvo_inverso = sum(lambdas_z[k] * Y[k, coluna] for k in range(K))
+                c = escala_inverso[j]
+                folga, alvo = _folga_e_alvo(
+                    c / (fator_bons * Y[o, coluna]), c / alvo_inverso,
+                    folga_positiva_quando_alvo_maior=False,
+                )
+                alvos_ruins.append(alvo)
+                folgas_ruins.append(folga)
+        else:
+            alvos_ruins = desfazer_translacao(alvos_ins[n_ins:], nomes_ruins)
+            folgas_ruins = folgas_ins[n_ins:]
 
         registros.append({
             "dmu": nomes[o],
@@ -228,13 +277,13 @@ def _resolver_radial(dados, config, convexo):
             },
             "folgas": {
                 "inputs": [float(v) for v in folgas_ins[:n_ins]],
-                "bons": [float(v) for v in folgas_bons],
-                "ruins": [float(v) for v in folgas_ins[n_ins:]],
+                "bons": [float(v) for v in folgas_bons[:n_bons]],
+                "ruins": [float(v) for v in folgas_ruins],
             },
             "alvos": {
                 "inputs": desfazer_translacao(alvos_ins[:n_ins], nomes_ins),
-                "bons": desfazer_translacao(alvos_bons, nomes_bons),
-                "ruins": desfazer_translacao(alvos_ins[n_ins:], nomes_ruins),
+                "bons": desfazer_translacao(alvos_bons[:n_bons], nomes_bons),
+                "ruins": [float(v) for v in alvos_ruins],
             },
         })
 

@@ -11,8 +11,8 @@ fazer com ela. São duas alternativas, nenhuma padrão:
     "input"     a coluna vai para o lado dos inputs e é minimizada com eles
     "inverso"   a coluna vira 1/b e entra como output desejável
 
-O "input" calcula desde 09/10/2026, na T4 da quinzena 5. O "inverso" é a T5, e
-até lá é recusado com mensagem.
+Os dois calculam desde 09/10/2026: o "input" entrou na T4 da quinzena 5, e o
+"inverso" na T5, com seção própria no fim deste arquivo.
 
 O que se confere do "input":
 
@@ -40,7 +40,7 @@ from pandea.core import calcular
 from pandea.io import ler_dados
 from pandea.utils import limpar_nomes_colunas, motivo_sem_tratamento_do_indesejavel
 
-from test_fonte_bcc import CORTE_DE_LAMBDA, MEIA_CASA, RAIZ, numero
+from test_fonte_bcc import CASOS, CORTE_DE_LAMBDA, MEIA_CASA, RAIZ, nome_da_dmu, numero
 
 INPUTS = ["Custos operacionais ($)", "Tempo de parada (dias)"]
 BONS = ["Quantidade de barris produzidos"]
@@ -190,28 +190,209 @@ def test_a_inputs_o_gas_e_reduzido_junto(tabela):
 
 
 # ===========================================================================
-# O "INVERSO" AINDA NÃO CALCULA
+# O "INVERSO": a coluna vira 1/b e entra como output desejável
+# ===========================================================================
+# Conferido contra o varejo de Saboia Junior (2020), que rodou o BCC orientado
+# a outputs com as devoluções transformadas em 1000/b. O motor usa outra
+# constante (média(b)/b, ver `radial._resolver_radial`), e isso não muda o
+# índice radial.
+#
+# O que se confere aqui:
+#   - os 79 índices das Tabelas 2 e 4, com a filial 005 como exceção nomeada
+#     (decisão de Julia em 09/10/2026, como a da ANHANGUERA-Campinas no CCR);
+#   - os alvos, por identidade, contra uma coluna média(b)/b feita à mão e
+#     marcada como output desejável: é o que confere a volta do alvo para a
+#     escala da planilha. A constante é a mesma do motor de propósito. Com
+#     1000/b o índice é o mesmo, mas o alvo pode diferir na quinta casa,
+#     porque a segunda fase maximiza a soma das folgas, e essa soma depende da
+#     escala da coluna.
+# Os alvos contra a Tabela 5 não são conferidos por este caminho. A fonte
+# gravou o inverso com três casas, e isso move o alvo das devoluções em até
+# 0,0075 e o de produtos vendidos da filial 004 em 0,0053. A Tabela 5 continua
+# conferida em `test_fonte_bcc.py`, que usa a coluna de três casas da planilha,
+# como a fonte. Ver `gabaritos/README.md`.
+
+VAREJO_BONS = ["Atendimentos (mil)", "Produtos vendidos (mil)", "Faturamento (normalizado)"]
+DEVOLUCOES = "Devoluções"
+
+EXCECOES_DO_INVERSO = {
+    # (caso, filial): (motivo, diferença máxima aceita, em ponto percentual)
+    ("varejo", "005"): (
+        "calcula 95,20496 contra 95,21 publicado; só com o inverso arredondado "
+        "a três casas, como a fonte gravou, o índice bate",
+        0.0051,
+    ),
+}
+
+
+def varejo(caso):
+    return limpar_nomes_colunas(ler_dados(RAIZ / "data" / CASOS[caso]["base"]))
+
+
+def com_inverso(tabela, modelo="bcc", orientacao="outputs"):
+    return calcular(tabela, ConfiguracaoDEA(
+        coluna_id="Filial",
+        inputs=["Funcionários"],
+        outputs_bons=VAREJO_BONS,
+        outputs_indesejaveis=[DEVOLUCOES],
+        modelo=modelo,
+        tipo_retorno=RETORNO[modelo],
+        orientacao=orientacao,
+        tratamento_indesejavel="inverso",
+    ))
+
+
+def indices_em_pct(resultado):
+    return {
+        nome_da_dmu(d, "Filial"): v * 100
+        for d, v in zip(resultado.indices["Filial"], resultado.indices["indice_eficiencia"])
+    }
+
+
+@pytest.mark.parametrize("caso", ["varejo", "varejo_grupo2"])
+def test_inverso_reproduz_os_indices_de_saboia(caso):
+    calculados = indices_em_pct(com_inverso(varejo(caso)))
+    publicado = pd.read_csv(RAIZ / "gabaritos" / CASOS[caso]["gabarito"], dtype=str)
+
+    divergentes = []
+    for _, linha in publicado.iterrows():
+        _, tolerancia = EXCECOES_DO_INVERSO.get((caso, linha["DMU"]), (None, MEIA_CASA))
+        calculado = calculados[linha["DMU"]]
+        if abs(calculado - numero(linha["eficiencia_publicada_pct"])) > tolerancia:
+            divergentes.append(
+                f"  {linha['DMU']}: calculado {calculado:.5f}, "
+                f"fonte {linha['eficiencia_publicada_pct']}"
+            )
+
+    assert len(calculados) == len(publicado)
+    assert not divergentes, f"{caso}: fora da fonte:\n" + "\n".join(divergentes)
+
+
+def test_a_excecao_do_inverso_continua_sendo_excecao():
+    """Se a 005 passar a caber na meia casa, a exceção sobrou."""
+    calculados = indices_em_pct(com_inverso(varejo("varejo")))
+    publicado = pd.read_csv(RAIZ / "gabaritos" / CASOS["varejo"]["gabarito"], dtype=str)
+    da_fonte = publicado.set_index("DMU")["eficiencia_publicada_pct"]
+    for caso, filial in EXCECOES_DO_INVERSO:
+        assert caso == "varejo"
+        assert abs(calculados[filial] - numero(da_fonte[filial])) > MEIA_CASA
+
+
+@pytest.fixture(
+    scope="module",
+    params=[("bcc", "outputs"), ("bcc", "inputs"), ("ccr", "outputs"), ("ccr", "inputs")],
+    ids=lambda p: f"{p[0]}-{p[1]}",
+)
+def inverso_e_conta_manual(request):
+    """
+    O tratamento "inverso" ao lado da mesma conta feita à mão: uma coluna
+    média(b)/b, em precisão total, marcada como output desejável.
+    """
+    modelo, orientacao = request.param
+    tabela = varejo("varejo_grupo2")
+    manual = tabela.assign(**{"c/b": tabela[DEVOLUCOES].mean() / tabela[DEVOLUCOES]})
+    feita_a_mao = calcular(manual, ConfiguracaoDEA(
+        coluna_id="Filial",
+        inputs=["Funcionários"],
+        outputs_bons=VAREJO_BONS + ["c/b"],
+        outputs_indesejaveis=[],
+        modelo=modelo,
+        tipo_retorno=RETORNO[modelo],
+        orientacao=orientacao,
+    ))
+    return f"{modelo} a {orientacao}", com_inverso(tabela, modelo, orientacao), feita_a_mao
+
+
+def test_indices_do_inverso_iguais_a_conta_manual(inverso_e_conta_manual):
+    nome, inverso, manual = inverso_e_conta_manual
+    diferenca = (
+        inverso.indices.set_index("Filial")["indice_eficiencia"]
+        - manual.indices.set_index("Filial")["indice_eficiencia"]
+    ).abs().max()
+    assert diferenca <= 1e-9, f"{nome}: índices diferentes, até {diferenca}"
+
+
+def test_alvo_das_devolucoes_volta_a_escala_da_planilha(inverso_e_conta_manual):
+    """O alvo de b é a constante dividida pelo alvo de c/b."""
+    nome, inverso, manual = inverso_e_conta_manual
+    c = varejo("varejo_grupo2")[DEVOLUCOES].mean()
+    alvo = inverso.alvos.set_index("Filial")[DEVOLUCOES]
+    esperado = c / manual.alvos.set_index("Filial")["c/b"]
+    relativa = ((alvo - esperado) / esperado).abs().max()
+    assert relativa <= 1e-9, f"{nome}: alvo das devoluções diferente, até {relativa:.2e}"
+
+
+def test_alvos_dos_outros_iguais_a_conta_manual(inverso_e_conta_manual):
+    nome, inverso, manual = inverso_e_conta_manual
+    colunas = ["Funcionários"] + VAREJO_BONS
+    a = inverso.alvos.set_index("Filial")[colunas]
+    b = manual.alvos.set_index("Filial")[colunas]
+    relativa = ((a - b).abs() / b.abs().clip(lower=1)).max().max()
+    assert relativa <= 1e-9, f"{nome}: alvos diferentes, até {relativa:.2e}"
+
+
+def test_folga_das_devolucoes_nunca_e_negativa(inverso_e_conta_manual):
+    """
+    A folga do indesejável é positiva quando o alvo é menor que o observado.
+    Com 1/b na escala de 0,007, o solver deixava folgas de -0,002; é o que a
+    escala média(b)/b resolveu.
+    """
+    nome, inverso, _ = inverso_e_conta_manual
+    assert (inverso.folgas[DEVOLUCOES] >= -1e-9).all(), nome
+
+
+# ===========================================================================
+# O "INVERSO" COM ZERO OU NEGATIVO: recusado na entrada
 # ===========================================================================
 
 
-@pytest.mark.parametrize("modelo", ["bcc", "ccr"])
-def test_inverso_e_recusado_com_mensagem(tabela, modelo):
-    with pytest.raises(NotImplementedError) as erro:
-        com_tratamento(tabela, modelo, "outputs", tratamento="inverso")
+def test_inverso_com_zero_e_recusado():
+    tabela = varejo("varejo_grupo2")
+    tabela.loc[tabela.index[0], DEVOLUCOES] = 0
+
+    with pytest.raises(ValueError) as erro:
+        com_inverso(tabela)
 
     mensagem = str(erro.value)
-    assert "'inverso'" in mensagem
-    assert "quinzena 5" in mensagem
+    assert DEVOLUCOES in mensagem
+    assert "zero" in mensagem
     assert "'input'" in mensagem
     assert "DDF" in mensagem
 
 
-def test_a_frase_conhece_o_tratamento():
+def test_inverso_com_negativo_e_recusado():
+    """
+    A coluna negativa chega transladada ao passo 3; a regra olha o valor da
+    planilha, e não o deslocado.
+    """
+    tabela = varejo("varejo_grupo2")
+    tabela.loc[tabela.index[0], DEVOLUCOES] = -5
+
+    with pytest.raises(ValueError) as erro:
+        com_inverso(tabela)
+    assert DEVOLUCOES in str(erro.value)
+
+
+def test_input_aceita_zero_na_coluna(tabela):
+    """O zero só impede o inverso. O tratamento "input" segue a regra geral."""
+    com_zero = tabela.copy()
+    com_zero.loc[com_zero.index[0], GAS] = 0
+    resultado = com_tratamento(com_zero, "bcc", "outputs")
+    assert resultado.indices["indice_eficiencia"].notna().all()
+
+
+def test_as_frases_conhecem_o_tratamento():
+    from pandea.utils import colunas_que_impedem_o_inverso, motivo_do_bloqueio_do_inverso
+
     colunas = [GAS]
-    assert motivo_sem_tratamento_do_indesejavel("bcc", colunas, "input") is None
-    assert motivo_sem_tratamento_do_indesejavel("ccr", colunas, "input") is None
-    assert motivo_sem_tratamento_do_indesejavel("bcc", colunas, "inverso") is not None
-    # Sem tratamento é a frase da tela, que ainda não oferece a escolha.
+    for tratamento in ("input", "inverso"):
+        assert motivo_sem_tratamento_do_indesejavel("bcc", colunas, tratamento) is None
+        assert motivo_sem_tratamento_do_indesejavel("ccr", colunas, tratamento) is None
+    # Sem tratamento é a frase da tela, que ainda não oferece a escolha (T6).
     assert "marcar essa coluna como input" in motivo_sem_tratamento_do_indesejavel(
         "ccr", colunas
     )
+
+    exemplo = pd.DataFrame({"a": [1.0, 2.0], "b": [0.0, 3.0], "c": [-1.0, 2.0]})
+    assert colunas_que_impedem_o_inverso(exemplo, ["a", "b", "c"]) == ["b", "c"]
+    assert motivo_do_bloqueio_do_inverso("bcc", []) is None
