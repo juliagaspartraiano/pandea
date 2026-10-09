@@ -49,10 +49,15 @@ VALIDACAO = [
     },
     {
         "modelo": "CCR",
-        "caso": "Caso clássico publicado + software externo",
+        # Conferido em 09/10/2026 contra um Projeto Final calculado no SIAD,
+        # Freitas Alves (2016). Em CRS o índice não muda com a orientação, então
+        # o mesmo número publicado confere as duas. A maior diferença, 0,00005
+        # na escala de 0 a 1, é a da ANHANGUERA-Campinas, que fica no meio da
+        # última casa publicada. Ver gabaritos/README.md.
+        "caso": "TCC de referência · 69 DMUs · as duas orientações",
         "tolerancia": "0,010",
-        "diferenca": "",
-        "etiqueta": ("Não iniciado", "parado"),
+        "diferenca": "0,00005",
+        "etiqueta": ("Conferido", "conferido"),
     },
 ]
 
@@ -329,7 +334,8 @@ def pagina_inicio():
 # 4. "Corrigir separador, decimal e planilha do arquivo"  ->  hoje o ajuste
 #    pula linhas do topo e escolhe a aba.
 # 5. BCC "Em implementação"  ->  "Não iniciado". Começava na quinzena 4, e
-#    passou a "Conferido" em 25/09/2026.
+#    passou a "Conferido" em 25/09/2026. O CCR passou de "Não iniciado" a
+#    "Conferido" em 09/10/2026.
 #
 # Também entrou o papel "ignorada" na descrição das colunas, que não existia
 # no mockup e passou a existir na ferramenta.

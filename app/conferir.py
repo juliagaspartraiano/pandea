@@ -60,7 +60,11 @@ PAPEIS_DE_VARIAVEL = ("input", "desejavel", "indesejavel")
 # Em que quinzena do cronograma chega cada modelo que ainda falta. É informação
 # de calendário, e por isso mora aqui e não na biblioteca: o motor sabe o que
 # calcula, não sabe quando vai passar a calcular.
-QUINZENA_DO_MODELO = {"bcc": 4, "ccr": 5}
+#
+# Vazio desde 09/10/2026, quando o CCR entrou: os três modelos do projeto
+# calculam. Fica vazio, e não apagado, porque o cartão e o aviso de modelo
+# ainda não implementado continuam lendo daqui se um modelo novo for previsto.
+QUINZENA_DO_MODELO = {}
 
 
 # Onde fica guardada a orientação da DDF, e a assinatura que diz se ela ainda

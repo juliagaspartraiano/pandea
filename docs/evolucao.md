@@ -2,6 +2,15 @@
 
 ## O que já foi entregue
 
+### 09/10/2026 · O CCR calcula pela tela
+
+O terceiro modelo da ferramenta, nas duas orientações. Ele reproduz os 69 cursos de
+engenharia de um trabalho publicado e calculado no SIAD, com as mesmas unidades eficientes.
+Como em retornos constantes o índice não muda com a orientação, o mesmo número publicado
+confere as duas. Uma unidade fica no meio da última casa publicada, e a diferença está
+explicada nos gabaritos. Nas quatro bases que o projeto tem com resultado publicado, o
+índice do BCC nunca fica abaixo do índice do CCR, como a teoria manda.
+
 ### 25/09/2026 · O BCC calcula pela tela
 
 O segundo modelo da ferramenta, nas duas orientações. Orientado a outputs, ele reproduz
@@ -58,8 +67,8 @@ montada à mão ou de programa fechado.
 
 ### Outubro de 2026
 
-Entra o CCR, conferido contra um caso de referência antes de aparecer na tela, e com ele
-as duas alternativas de tratamento do output indesejável nos modelos radiais.
+As duas alternativas de tratamento do output indesejável no BCC e no CCR: a coluna
+tratada como input, ou transformada em 1/b e tratada como output desejável.
 
 ### Novembro de 2026
 

@@ -94,12 +94,13 @@ São quatro páginas, na ordem em que se usa:
   escolher a aba) depois de você ver o arquivo, e não antes;
 - dizer o que é cada coluna: identificador da DMU, input, output desejável, output
   indesejável ou coluna ignorada. São necessárias pelo menos três variáveis;
-- escolher o modelo e o tipo de retorno. A DDF e o BCC calculam; o CCR aparece
-  desligado, dizendo em que etapa chega. Um modelo que a sua tabela não admite aparece
-  bloqueado, com o motivo escrito e a indicação de qual usar no lugar;
-- escolher a **orientação do BCC**, a inputs ou a outputs. O BCC existe só com retornos
-  variáveis (VRS), e a tela já o oferece assim;
-- no BCC, **não marcar coluna como output indesejável**, por enquanto. O tratamento chega
+- escolher o modelo e o tipo de retorno. Os três calculam: DDF, BCC e CCR. Um modelo que
+  a sua tabela não admite aparece bloqueado, com o motivo escrito e a indicação de qual
+  usar no lugar;
+- escolher a **orientação do BCC e do CCR**, a inputs ou a outputs. O BCC existe só com
+  retornos variáveis (VRS) e o CCR só com retornos constantes (CRS), e a tela já os
+  oferece assim. No CCR o índice é o mesmo nas duas orientações, e os alvos mudam;
+- no BCC e no CCR, **não marcar coluna como output indesejável**, por enquanto. O tratamento chega
   na etapa seguinte; até lá, a tela avisa antes de calcular e diz as duas saídas que
   existem hoje: usar a DDF, ou marcar a coluna como input;
 - escolher **a que variáveis o modelo é orientado**, quando ele for a DDF. Pode ser
