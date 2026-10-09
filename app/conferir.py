@@ -89,10 +89,14 @@ CHAVE_ORIENTACAO_GUARDADA = "orientacao_por_variavel_guardada"
 # trabalho, que tem a lista completa e as referências. Entrou na tela em
 # 09/10/2026, na T6 da quinzena 5.
 ROTULO_DO_TRATAMENTO = {
-    None: "Escolha um tratamento",
     "input": "Como input",
     "inverso": "Inverso 1/b",
 }
+
+# O que o campo mostra enquanto nada foi escolhido. É o texto do campo vazio, e
+# não uma opção da lista: Julia notou em 09/10/2026 que, como opção, ele
+# aparecia ao lado das duas alternativas como se fosse uma terceira.
+CAMPO_DO_TRATAMENTO_VAZIO = "Escolha um tratamento"
 
 O_QUE_O_TRATAMENTO_FAZ = {
     "input": (
@@ -647,12 +651,16 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
     A DDF trata dentro da própria formulação, e o campo aparece desligado,
     dizendo isso. Nos modelos radiais, desde a T6 da quinzena 5 (09/10/2026),
     é uma escolha de verdade, com as duas alternativas de 21/08 e nenhuma
-    marcada: o campo começa em "Escolha um tratamento", e o cálculo não sai
-    enquanto ele estiver assim. Sem coluna indesejável não há o que escolher,
-    e o campo fica desligado.
+    marcada: o campo começa vazio, mostrando "Escolha um tratamento", e o
+    cálculo não sai enquanto ele estiver assim. Sem coluna indesejável não há
+    o que escolher, e o campo fica desligado.
 
     As opções saem de TRATAMENTOS_IMPLEMENTADOS, e não são escritas aqui: a
     tela oferece o que a biblioteca sabe calcular.
+
+    Os campos desligados têm chave própria, separada da do campo de escolha.
+    Com a mesma chave, quem marcasse e desmarcasse a coluna indesejável
+    deixaria guardado um "Nenhum" que não é opção do campo de escolha.
     """
     colunas = _colunas_com(classificacao, "indesejavel")
     nomes = ", ".join(f"`{c}`" for c in colunas)
@@ -661,7 +669,7 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
         st.selectbox(
             "Output indesejável",
             options=["Tratado na formulação"],
-            key=f"indesejavel_{modelo}",
+            key=f"indesejavel_fixo_{modelo}",
             disabled=True,
         )
         nota = (
@@ -678,7 +686,7 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
         st.selectbox(
             "Output indesejável",
             options=["Nenhum"],
-            key=f"indesejavel_{modelo}",
+            key=f"indesejavel_fixo_{modelo}",
             disabled=True,
         )
         st.caption(
@@ -689,7 +697,9 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
 
     tratamento = st.selectbox(
         "Output indesejável",
-        options=[None] + list(TRATAMENTOS_IMPLEMENTADOS),
+        options=list(TRATAMENTOS_IMPLEMENTADOS),
+        index=None,
+        placeholder=CAMPO_DO_TRATAMENTO_VAZIO,
         format_func=lambda t: ROTULO_DO_TRATAMENTO[t],
         key=f"indesejavel_{modelo}",
         disabled=not disponivel,
