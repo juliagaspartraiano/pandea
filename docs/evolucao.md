@@ -2,6 +2,16 @@
 
 ## O que já foi entregue
 
+### 09/10/2026 · Output indesejável no BCC e no CCR
+
+Com uma coluna marcada como output indesejável, o BCC e o CCR passaram a calcular, com um
+de dois tratamentos que quem calcula escolhe: a coluna tratada como input, ou transformada
+em 1/b e tratada como output desejável. Nenhum vem marcado, e a tela mostra os problemas de
+cada um ao lado, como foi combinado com a orientação em agosto, e lembra que a DDF é a
+formulação adequada para esse dado. Os dois tratamentos reproduzem trabalhos publicados: o
+primeiro, os navios; o segundo, o varejo. O tratamento escolhido aparece no resultado e na
+planilha exportada.
+
 ### 09/10/2026 · O CCR calcula pela tela
 
 O terceiro modelo da ferramenta, nas duas orientações. Ele reproduz os 69 cursos de
@@ -64,11 +74,6 @@ declarada na própria tela, para que a análise de eficiência deixe de depender
 montada à mão ou de programa fechado.
 
 ## O que vem pela frente
-
-### Outubro de 2026
-
-As duas alternativas de tratamento do output indesejável no BCC e no CCR: a coluna
-tratada como input, ou transformada em 1/b e tratada como output desejável.
 
 ### Novembro de 2026
 

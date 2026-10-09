@@ -372,20 +372,21 @@ def test_alvos_das_eficientes_sao_os_valores_observados(duas_orientacoes):
 # ===========================================================================
 # O BCC COM COLUNA INDESEJÁVEL: a frase que a tela mostra
 # ===========================================================================
-# Desde a T4 da quinzena 5 (09/10/2026), o tratamento "input" calcula, e é
-# conferido em `test_tratamento_indesejavel.py`. O que fica aqui é a frase que
-# a tela mostra enquanto ainda não oferece a escolha, que é a T6.
+# Desde a quinzena 5 (09/10/2026), os dois tratamentos calculam, e são
+# conferidos em `test_tratamento_indesejavel.py`. O que fica aqui é a frase que
+# a tela mostra como pendência enquanto nenhum tratamento foi escolhido.
 
 
-def test_a_frase_da_tela_diz_as_duas_saidas():
+def test_a_frase_da_tela_diz_as_duas_alternativas_e_a_ddf():
     from pandea.utils import motivo_sem_tratamento_do_indesejavel
 
     mensagem = motivo_sem_tratamento_do_indesejavel(
         "bcc", ["Quantidade de gás queimado (mmscf)"]
     )
     assert "DDF" in mensagem
-    assert "marcar essa coluna como input" in mensagem
-    assert "quinzena 5" in mensagem
+    assert "'input'" in mensagem
+    assert "'inverso'" in mensagem
+    assert "Output indesejável" in mensagem
 
 
 def test_a_frase_so_existe_para_modelo_radial_com_indesejavel():

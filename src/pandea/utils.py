@@ -417,11 +417,13 @@ def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis, tratament
     indesejável sozinho, como a DDF, não há coluna indesejável, ou o
     tratamento escolhido já calcula (`TRATAMENTOS_IMPLEMENTADOS`).
 
-    Os dois textos possíveis, desde a T4 da quinzena 5 (09/10/2026):
-      - sem tratamento escolhido, é o que a tela mostra, porque a tela ainda
-        não oferece a escolha (é a T6). Diz as saídas que a tela tem hoje;
+    Os dois textos possíveis:
+      - sem tratamento escolhido, é a pendência que a tela mostra enquanto o
+        campo "Output indesejável" estiver sem escolha (desde a T6 da quinzena
+        5, 09/10/2026), e diz as duas alternativas e a DDF;
       - com um tratamento que ainda não calcula, é o que o motor diz a quem o
-        chama de um notebook pedindo o "inverso", que é a T5.
+        pedir. Desde a T5 os dois calculam, e este texto só volta a aparecer
+        se entrar um terceiro tratamento no contrato antes de ele calcular.
 
     É a T6 da quinzena 4. Os modelos radiais não tratam output indesejável, e as
     duas alternativas decididas com a Profa. Lidia em 21/08/2026 (a coluna vai
@@ -462,14 +464,15 @@ def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis, tratament
     )
 
     return (
-        f"O {nome_modelo} ainda não calcula com output indesejável, e {lista} "
-        f"está marcada como indesejável.\n"
-        f"Hoje há duas saídas: usar a {que_tratam}, que trata o indesejável na "
-        f"própria formulação; ou marcar essa coluna como input, que é o que se "
-        f"faz quando o indesejável é tratado como um recurso a economizar.\n"
-        f"As duas alternativas de tratamento nos modelos radiais, a coluna como "
-        f"input ou o inverso 1/b como output desejável, chegam na quinzena 5 do "
-        f"cronograma, cada uma com o seu problema declarado ao lado."
+        f"Falta escolher o tratamento do output indesejável: o {nome_modelo} "
+        f"não trata output indesejável, e {lista} está marcada como "
+        f"indesejável.\n"
+        f"A {que_tratam} é a formulação adequada para esse dado, porque o trata "
+        f"na própria conta. Para seguir com o {nome_modelo}, escolha um dos "
+        f"dois tratamentos ('input', a coluna vai para o lado dos inputs; ou "
+        f"'inverso', a coluna vira 1/b e entra como output desejável). Na tela, "
+        f"a escolha fica no campo Output indesejável. Nenhum é escolhido por "
+        f"padrão, porque os dois têm problema documentado."
     )
 
 

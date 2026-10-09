@@ -388,8 +388,8 @@ def test_as_frases_conhecem_o_tratamento():
     for tratamento in ("input", "inverso"):
         assert motivo_sem_tratamento_do_indesejavel("bcc", colunas, tratamento) is None
         assert motivo_sem_tratamento_do_indesejavel("ccr", colunas, tratamento) is None
-    # Sem tratamento é a frase da tela, que ainda não oferece a escolha (T6).
-    assert "marcar essa coluna como input" in motivo_sem_tratamento_do_indesejavel(
+    # Sem tratamento é a pendência que a tela mostra até a escolha ser feita.
+    assert "Falta escolher o tratamento" in motivo_sem_tratamento_do_indesejavel(
         "ccr", colunas
     )
 

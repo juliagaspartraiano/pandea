@@ -37,9 +37,9 @@ CAMINHO_DA_EVOLUCAO = Path(__file__).resolve().parent.parent / "docs" / "evoluca
 RESUMO_DA_SITUACAO = (
     "**Ferramenta em construção.** A DDF, o BCC e o CCR já calculam e estão "
     "conferidos contra gabarito publicado; no BCC, a orientação a inputs não "
-    "tem número publicado e é conferida por propriedade. O tratamento do "
-    "output indesejável no BCC e no CCR ainda não entrou, e o relatório em "
-    "arquivo também não."
+    "tem número publicado e é conferida por propriedade. No BCC e no CCR, o "
+    "output indesejável entra com um dos dois tratamentos, escolhido por quem "
+    "calcula. O relatório em arquivo ainda não entrou."
 )
 
 

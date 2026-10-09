@@ -37,11 +37,13 @@ from pandea.contrato import (
     NOME_DO_MODELO,
     NOME_DO_TIPO_RETORNO,
     REGRAS_DO_MODELO,
+    TRATAMENTOS_IMPLEMENTADOS,
     ConfiguracaoDEA,
 )
 from pandea.utils import (
     classificar_variaveis,
     colunas_com_negativos,
+    conferir_inverso_possivel,
     conferir_modelo_diante_da_translacao,
     direcao_efetiva,
     motivo_do_bloqueio_por_negativos,
@@ -78,6 +80,47 @@ CHAVE_ASSINATURA_ORIENTACAO = "assinatura_da_orientacao"
 # escolhido. Sem a cópia, quem ia ao BCC e voltava encontrava a orientação
 # vazia e o botão de calcular desligado.
 CHAVE_ORIENTACAO_GUARDADA = "orientacao_por_variavel_guardada"
+
+
+# As duas alternativas para o output indesejável nos modelos radiais, como a
+# tela as mostra. Regra da Profa. Lidia de 21/08/2026: nenhuma é marcada por
+# padrão, e cada uma aparece com o seu problema ao lado. Os problemas estão
+# resumidos de `areas/dea/outputs-indesejaveis.md`, no repositório de
+# trabalho, que tem a lista completa e as referências. Entrou na tela em
+# 09/10/2026, na T6 da quinzena 5.
+ROTULO_DO_TRATAMENTO = {
+    None: "Escolha um tratamento",
+    "input": "Como input",
+    "inverso": "Inverso 1/b",
+}
+
+O_QUE_O_TRATAMENTO_FAZ = {
+    "input": (
+        "A coluna passa para o lado dos inputs e é reduzida junto com eles."
+    ),
+    "inverso": (
+        "A coluna vira 1/b e entra como output desejável, a ser aumentado."
+    ),
+}
+
+PROBLEMAS_DO_TRATAMENTO = {
+    "input": (
+        "Descreve um processo que não existe: o que era resíduo da produção "
+        "passa a ser tratado como recurso comprado (Seiford e Zhu, 2002).",
+        "Admite produzir quantidade ilimitada do indesejável com os mesmos "
+        "inputs (Färe e Grosskopf, 2003).",
+        "Orientado a outputs, o indesejável só diminui por folga. Orientado a "
+        "inputs, ele cai na mesma proporção dos outros inputs, sem que nada "
+        "no processo diga que deveria.",
+    ),
+    "inverso": (
+        "A transformação não é linear, então o alvo do indesejável deixa de "
+        "ser uma combinação das unidades observadas (Michali, Emrouznejad e "
+        "Amin, 2026).",
+        "O resultado muda conforme a transformação escolhida (Scheel, 2001).",
+        "Não aceita zero nem valor negativo na coluna.",
+    ),
+}
 
 
 # ===========================================================================
@@ -280,7 +323,8 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
 
 def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
                          orientacao: str,
-                         variaveis_orientadas=None) -> ConfiguracaoDEA:
+                         variaveis_orientadas=None,
+                         tratamento=None) -> ConfiguracaoDEA:
     """
     Traduz a classificação da tela mais as escolhas de modelo para o contrato.
 
@@ -298,6 +342,7 @@ def _montar_configuracao(classificacao: dict, modelo: str, tipo_retorno: str,
         modelo=modelo,
         tipo_retorno=tipo_retorno,
         orientacao=orientacao,
+        tratamento_indesejavel=tratamento,
         variaveis_orientadas=variaveis_orientadas,
     )
 
@@ -321,6 +366,9 @@ def _perguntar_ao_motor(tabela: pd.DataFrame, config: ConfiguracaoDEA):
         # descobertas no meio do cálculo: o modelo aguenta a translação, e a
         # direção escolhida não inclui variável transladada.
         conferir_modelo_diante_da_translacao(dados, config)
+        # E a regra do "inverso", de 09/10/2026: coluna com zero ou negativo
+        # não admite 1/b.
+        conferir_inverso_possivel(dados, config)
         if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
             direcao_efetiva(dados, config.variaveis_orientadas)
     except ValueError as erro:
@@ -453,8 +501,9 @@ def _parametros(tabela: pd.DataFrame, modelo: str, classificacao: dict):
     21/09/2026. Modelo radial escolhe um lado, e uma lista suspensa basta. A
     DDF escolhe um conjunto de variáveis, e aí a lista é de marcar várias.
 
-    Devolve (tipo_retorno, orientacao, variaveis_orientadas). A última vale
-    None para os modelos que não se orientam por variável.
+    Devolve (tipo_retorno, orientacao, variaveis_orientadas, tratamento). A
+    terceira vale None para os modelos que não se orientam por variável; a
+    quarta, para quem não escolheu tratamento ou não precisa de um.
     """
     tipos = REGRAS_DO_MODELO[modelo]["tipos_retorno"]
     orientacoes = REGRAS_DO_MODELO[modelo]["orientacoes"]
@@ -500,9 +549,19 @@ def _parametros(tabela: pd.DataFrame, modelo: str, classificacao: dict):
             st.caption("O que a unidade ajusta para chegar à fronteira.")
 
     with tres:
-        _campo_do_indesejavel(modelo, classificacao)
+        tratamento = _campo_do_indesejavel(modelo, classificacao, disponivel)
 
-    return tipo_retorno, orientacao, variaveis_orientadas
+    # As duas alternativas e os seus problemas, na largura inteira: a coluna do
+    # campo é estreita demais para seis frases, e quem escolhe precisa ver as
+    # duas lado a lado antes de escolher.
+    if (
+        _colunas_com(classificacao, "indesejavel")
+        and not REGRAS_DO_MODELO[modelo]["trata_indesejavel"]
+        and disponivel
+    ):
+        _quadro_dos_tratamentos(modelo)
+
+    return tipo_retorno, orientacao, variaveis_orientadas, tratamento
 
 
 def _campo_da_orientacao_por_variavel(tabela: pd.DataFrame, classificacao: dict,
@@ -579,52 +638,106 @@ def _campo_da_orientacao_por_variavel(tabela: pd.DataFrame, classificacao: dict,
     return list(escolhidas)
 
 
-def _campo_do_indesejavel(modelo: str, classificacao: dict):
+def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
     """
     O que vai acontecer com a coluna marcada como output indesejável.
 
-    Ainda não é uma escolha: a DDF trata dentro da própria formulação, e os
-    modelos radiais, que são os que precisam escolher, ainda não recebem coluna
-    indesejável. O campo aparece assim mesmo, desligado, dizendo o que vale
-    hoje. É a regra de 21/08 aparecendo na tela antes de ser cobrada; as duas
-    alternativas entram aqui na quinzena 5.
+    Devolve o tratamento escolhido ("input" ou "inverso"), ou None.
+
+    A DDF trata dentro da própria formulação, e o campo aparece desligado,
+    dizendo isso. Nos modelos radiais, desde a T6 da quinzena 5 (09/10/2026),
+    é uma escolha de verdade, com as duas alternativas de 21/08 e nenhuma
+    marcada: o campo começa em "Escolha um tratamento", e o cálculo não sai
+    enquanto ele estiver assim. Sem coluna indesejável não há o que escolher,
+    e o campo fica desligado.
+
+    As opções saem de TRATAMENTOS_IMPLEMENTADOS, e não são escritas aqui: a
+    tela oferece o que a biblioteca sabe calcular.
     """
     colunas = _colunas_com(classificacao, "indesejavel")
+    nomes = ", ".join(f"`{c}`" for c in colunas)
 
     if REGRAS_DO_MODELO[modelo]["trata_indesejavel"]:
-        valor = "Tratado na formulação"
+        st.selectbox(
+            "Output indesejável",
+            options=["Tratado na formulação"],
+            key=f"indesejavel_{modelo}",
+            disabled=True,
+        )
         nota = (
             "A DDF aumenta o desejável e reduz o indesejável na mesma conta, "
             "sem alterar o dado."
         )
-    else:
-        valor = "A escolher"
-        nota = (
-            "Modelo radial não trata output indesejável. Na quinzena 5, aqui "
-            "aparecem as duas alternativas, nenhuma marcada por padrão."
+        st.caption(
+            f"{nomes} entra como output indesejável. {nota}" if colunas
+            else f"Nenhuma coluna marcada como indesejável. {nota}"
         )
+        return None
 
-    st.selectbox(
+    if not colunas:
+        st.selectbox(
+            "Output indesejável",
+            options=["Nenhum"],
+            key=f"indesejavel_{modelo}",
+            disabled=True,
+        )
+        st.caption(
+            "Nenhuma coluna marcada como indesejável, então não há tratamento "
+            "a escolher."
+        )
+        return None
+
+    tratamento = st.selectbox(
         "Output indesejável",
-        options=[valor],
+        options=[None] + list(TRATAMENTOS_IMPLEMENTADOS),
+        format_func=lambda t: ROTULO_DO_TRATAMENTO[t],
         key=f"indesejavel_{modelo}",
-        disabled=True,
+        disabled=not disponivel,
     )
+    st.caption(
+        f"{nomes} está marcada como indesejável, e o "
+        f"{FICHA_DO_MODELO[modelo][0]} não trata indesejável. Nenhuma "
+        f"alternativa vem marcada: as duas estão logo abaixo."
+    )
+    return tratamento
 
-    if colunas:
-        nomes = ", ".join(f"`{c}`" for c in colunas)
-        st.caption(f"{nomes} entra como output indesejável. {nota}")
-    else:
-        st.caption(f"Nenhuma coluna marcada como indesejável. {nota}")
+
+def _quadro_dos_tratamentos(modelo: str):
+    """
+    As duas alternativas, o que cada uma faz e os problemas de cada uma.
+
+    É a segunda metade da regra de 21/08/2026: cada alternativa com o seu
+    problema declarado ao lado. A DDF vem lembrada antes, porque é a
+    formulação adequada para esse dado, e trocar de modelo também é uma
+    resposta.
+    """
+    sigla = FICHA_DO_MODELO[modelo][0]
+    st.info(
+        f"**A DDF é a formulação adequada para output indesejável:** ela o "
+        f"reduz na própria conta, sem alterar o dado. Para seguir com o "
+        f"{sigla}, escolha no campo **Output indesejável** uma das duas "
+        f"alternativas abaixo. As duas têm problema documentado, e por isso "
+        f"nenhuma é escolhida por padrão.",
+        icon="ℹ️",
+    )
+    colunas = st.columns(len(TRATAMENTOS_IMPLEMENTADOS), gap="medium")
+    for coluna, tratamento in zip(colunas, TRATAMENTOS_IMPLEMENTADOS):
+        with coluna, st.container(border=True):
+            st.markdown(f"**{ROTULO_DO_TRATAMENTO[tratamento]}**")
+            st.caption(O_QUE_O_TRATAMENTO_FAZ[tratamento])
+            st.markdown(
+                "\n".join(f"- {p}" for p in PROBLEMAS_DO_TRATAMENTO[tratamento])
+            )
 
 
 def _secao_modelo(tabela: pd.DataFrame, classificacao: dict):
     """
     A escolha do modelo e dos seus parâmetros.
 
-    Devolve (modelo, tipo_retorno, orientacao, variaveis_orientadas). Os três
-    últimos voltam None quando o modelo escolhido não pode produzir cálculo,
-    seja porque ainda não foi implementado, seja porque esta tabela o bloqueia.
+    Devolve (modelo, tipo_retorno, orientacao, variaveis_orientadas,
+    tratamento). Os quatro últimos voltam None quando o modelo escolhido não
+    pode produzir cálculo, seja porque ainda não foi implementado, seja porque
+    esta tabela o bloqueia.
     """
     st.caption(
         "Os três resolvem a mesma tabela e devolvem a mesma estrutura de "
@@ -642,10 +755,10 @@ def _secao_modelo(tabela: pd.DataFrame, classificacao: dict):
     # cálculo usaria para recusar.
     if modelo in bloqueados:
         st.error(bloqueados[modelo], icon="⛔")
-        return modelo, None, None, None
+        return modelo, None, None, None, None
 
     st.write("")
-    tipo_retorno, orientacao, variaveis_orientadas = _parametros(
+    tipo_retorno, orientacao, variaveis_orientadas, tratamento = _parametros(
         tabela, modelo, classificacao
     )
 
@@ -656,7 +769,7 @@ def _secao_modelo(tabela: pd.DataFrame, classificacao: dict):
             f"modelo disponível é a DDF.",
             icon="🚧",
         )
-        return modelo, None, None, None
+        return modelo, None, None, None, None
 
     # Bloqueio que não é deste modelo, mas vale ser dito: a pessoa pode estar
     # procurando o CCR e não entender por que ele está desligado.
@@ -673,7 +786,7 @@ def _secao_modelo(tabela: pd.DataFrame, classificacao: dict):
             icon="ℹ️",
         )
 
-    return modelo, tipo_retorno, orientacao, variaveis_orientadas
+    return modelo, tipo_retorno, orientacao, variaveis_orientadas, tratamento
 
 
 def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
@@ -686,8 +799,8 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
     """
     st.subheader("Modelo")
 
-    modelo, tipo_retorno, orientacao, variaveis_orientadas = _secao_modelo(
-        tabela, classificacao
+    modelo, tipo_retorno, orientacao, variaveis_orientadas, tratamento = (
+        _secao_modelo(tabela, classificacao)
     )
 
     st.write("")
@@ -706,6 +819,16 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
             "medir a melhoria. Marque pelo menos uma no campo **Orientação**."
         )
 
+    # Modelo radial com coluna indesejável e nenhum tratamento escolhido: é
+    # pendência, como a orientação vazia, porque o que falta é uma escolha da
+    # pessoa, e o campo está logo acima. A frase é a da biblioteca.
+    if tipo_retorno is not None:
+        motivo = motivo_sem_tratamento_do_indesejavel(
+            modelo, _colunas_com(classificacao, "indesejavel"), tratamento
+        )
+        if motivo is not None:
+            pendencias.append(motivo.replace("\n", " "))
+
     if pendencias:
         _mostrar_pendencias(pendencias)
         return None
@@ -713,22 +836,13 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
     if tipo_retorno is None:
         return None
 
-    # Modelo radial com coluna indesejável: ainda não calcula, e a tela diz
-    # antes, com as saídas que existem, em vez de deixar o contrato pedir uma
-    # escolha que o campo acima ainda não oferece. A frase é a da biblioteca.
-    motivo = motivo_sem_tratamento_do_indesejavel(
-        modelo, _colunas_com(classificacao, "indesejavel")
-    )
-    if motivo is not None:
-        st.warning(motivo.replace("\n", "\n\n"), icon="⚠️")
-        return None
-
     # A estrutura está de pé. Agora a palavra é do motor, em duas etapas: o
     # contrato confere se a combinação de escolhas existe em teoria, e a
     # classificação confere se os dados servem para ela.
     try:
         config = _montar_configuracao(
-            classificacao, modelo, tipo_retorno, orientacao, variaveis_orientadas
+            classificacao, modelo, tipo_retorno, orientacao, variaveis_orientadas,
+            tratamento,
         )
     except ValueError as erro:
         st.error(
@@ -766,6 +880,12 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
             + f"\n- **Modelo:** {NOME_DO_MODELO[config.modelo]}"
             + f"\n- **Tipo de retorno:** {NOME_DO_TIPO_RETORNO[config.tipo_retorno]}"
             + f"\n- **Orientação:** {config.descricao_da_orientacao()}"
+            + (
+                f"\n- **Tratamento do output indesejável:** "
+                f"{ROTULO_DO_TRATAMENTO[config.tratamento_indesejavel]}"
+                if config.tratamento_indesejavel
+                else ""
+            )
             + f"\n- **DMUs:** {len(tabela)}"
         )
 

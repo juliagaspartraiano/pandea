@@ -100,9 +100,11 @@ São quatro páginas, na ordem em que se usa:
 - escolher a **orientação do BCC e do CCR**, a inputs ou a outputs. O BCC existe só com
   retornos variáveis (VRS) e o CCR só com retornos constantes (CRS), e a tela já os
   oferece assim. No CCR o índice é o mesmo nas duas orientações, e os alvos mudam;
-- no BCC e no CCR, **não marcar coluna como output indesejável**, por enquanto. O tratamento chega
-  na etapa seguinte; até lá, a tela avisa antes de calcular e diz as duas saídas que
-  existem hoje: usar a DDF, ou marcar a coluna como input;
+- no BCC e no CCR com coluna de output indesejável, **escolher o tratamento** no campo
+  "Output indesejável": a coluna como input, ou o inverso 1/b como output desejável.
+  Nenhum vem marcado, e a tela mostra os problemas de cada um ao lado, e lembra que a DDF
+  é a formulação adequada para esse dado. O inverso não aceita zero nem valor negativo na
+  coluna;
 - escolher **a que variáveis o modelo é orientado**, quando ele for a DDF. Pode ser
   qualquer combinação, de qualquer papel: todos os outputs (que é como a tela começa e
   como a conferência dos 23 navios foi feita), só um output, um input e um output. Uma
@@ -315,9 +317,31 @@ três.
 - **Duas fases**, como na DDF: a primeira acha o índice, a segunda escolhe, entre as
   misturas de referências que alcançam esse índice, a de maior folga. É da segunda que
   saem as folgas, os alvos e os λ.
-- **Output indesejável** ainda não é aceito. O tratamento chega na etapa seguinte.
+- **Output indesejável** é aceito com um dos dois tratamentos, escolhido por quem calcula,
+  como no CCR (abaixo).
 
-### Nos dois
+### CCR
+
+- **Só existe com retornos constantes de escala (CRS)**: é o BCC sem a restrição de que os
+  λ somam 1. Os dois moram em `radial.py`.
+- **Duas orientações**, e o índice é o mesmo nas duas; os alvos mudam.
+- **Não aceita variável negativa**: a translação exige VRS. A recusa diz o motivo e indica
+  outro modelo.
+
+### Output indesejável no BCC e no CCR
+
+Os modelos radiais não tratam output indesejável. Com uma coluna indesejável, é preciso
+escolher o tratamento, e nenhum é padrão (decisão de 21/08/2026 com a Profa. Lidia):
+
+- **"input"**: a coluna entra na conta junto com os inputs;
+- **"inverso"**: a coluna vira média(b)/b e entra como output desejável. A constante não
+  muda o índice e mantém a coluna perto de 1, onde o solver é preciso. Não aceita zero nem
+  negativo.
+
+Nos dois, folga e alvo da coluna voltam com o nome dela e na escala da planilha. A
+conferência está em `tests/test_tratamento_indesejavel.py` e na `gabaritos/README.md`.
+
+### Nos três
 
 - O solver usado é o **PuLP**, escolhido por deixar o código parecido com as fórmulas do
   modelo, o que facilita conferir se a implementação bate com a teoria.
