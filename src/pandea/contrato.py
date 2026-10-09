@@ -85,6 +85,12 @@ ORIENTACOES = ("inputs", "outputs", "simultanea")
 # que o CCR não tem.
 TRATAMENTOS_INDESEJAVEL = ("input", "inverso")
 
+# Destes, quais os modelos radiais já sabem calcular. O mesmo par de listas de
+# MODELOS e MODELOS_IMPLEMENTADOS: a de cima é o que o contrato aceita, a de
+# baixo é o que está pronto. O "input" entrou em 09/10/2026, na T4 da
+# quinzena 5; o "inverso" é a T5.
+TRATAMENTOS_IMPLEMENTADOS = ("input",)
+
 
 # Quantas variáveis o modelo exige, contando inputs e outputs dos dois tipos.
 # Um input e um output desejável bastam para montar a programação linear, mas

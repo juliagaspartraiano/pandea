@@ -153,6 +153,14 @@ caminho comum só conhece translação, que é outra coisa.
 Quando o tratamento entrar, é a recusa em `radial.py` (até 09/10/2026, `bcc.py`) que sai, e a frase da tela troca pelo
 campo de escolha, que já existe desligado em `app/conferir.py`.
 
+**O tratamento "input" calcula desde 09/10/2026, na T4 da quinzena 5.** A coluna
+indesejável entra na PL de `radial.py` junto com os inputs, e folga e alvo dela voltam na
+gaveta "ruins", com o nome dela. O que está pronto fica em
+`contrato.TRATAMENTOS_IMPLEMENTADOS`, e a frase de `utils.motivo_sem_tratamento_do_indesejavel`
+passou a receber o tratamento: o "inverso" é recusado com mensagem até a T5. A tela não
+mudou, porque o campo de escolha é a T6. A conferência está em
+`tests/test_tratamento_indesejavel.py`.
+
 **Dois casos para conferir o tratamento já estão prontos.** A base de navios com o gás
 marcado como input reproduz a Tabela 11 de Ferreira (2024), então é a conferência da
 alternativa "input". O varejo de Saboia Junior (2020) foi rodado com o inverso 1/b vezes

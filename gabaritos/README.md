@@ -177,7 +177,9 @@ das referências, com quatro casas.
   desinvertidas pelo autor.
 - **Navios:** o gás queimado entra como **input**, e não como indesejável. É o que Ferreira
   fez na Tabela 11, e é o que permite conferir o BCC antes de o tratamento do indesejável
-  existir, na quinzena 5.
+  existir, na quinzena 5. Desde 09/10/2026 o mesmo gabarito confere também o tratamento
+  "input": com o gás marcado como indesejável e tratado como input, os 23 índices e as
+  referências batem, em `tests/test_tratamento_indesejavel.py`.
 - **IES:** é o único caso com lambda publicado, então é ele que confere o peso de cada
   referência, e não só o conjunto.
 

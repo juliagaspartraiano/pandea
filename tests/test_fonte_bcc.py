@@ -370,27 +370,19 @@ def test_alvos_das_eficientes_sao_os_valores_observados(duas_orientacoes):
 
 
 # ===========================================================================
-# O BCC COM COLUNA INDESEJÁVEL: a saída dita, e não o erro
+# O BCC COM COLUNA INDESEJÁVEL: a frase que a tela mostra
 # ===========================================================================
-# O tratamento é da quinzena 5. Até lá, o pedido é recusado com a frase de
-# `utils.motivo_sem_tratamento_do_indesejavel`, que é a mesma que a tela mostra
-# antes de calcular.
+# Desde a T4 da quinzena 5 (09/10/2026), o tratamento "input" calcula, e é
+# conferido em `test_tratamento_indesejavel.py`. O que fica aqui é a frase que
+# a tela mostra enquanto ainda não oferece a escolha, que é a T6.
 
 
-def test_bcc_com_indesejavel_diz_as_duas_saidas():
-    tabela = limpar_nomes_colunas(ler_dados(RAIZ / "data" / "DMUs_Inputs_Outputs.xlsx"))
-    config = ConfiguracaoDEA(
-        coluna_id="DMU",
-        inputs=["Custos operacionais ($)", "Tempo de parada (dias)"],
-        outputs_bons=["Quantidade de barris produzidos"],
-        outputs_indesejaveis=["Quantidade de gás queimado (mmscf)"],
-        modelo="bcc", tipo_retorno="VRS", orientacao="outputs",
-        tratamento_indesejavel="input",
+def test_a_frase_da_tela_diz_as_duas_saidas():
+    from pandea.utils import motivo_sem_tratamento_do_indesejavel
+
+    mensagem = motivo_sem_tratamento_do_indesejavel(
+        "bcc", ["Quantidade de gás queimado (mmscf)"]
     )
-    with pytest.raises(NotImplementedError) as erro:
-        calcular(tabela, config)
-
-    mensagem = str(erro.value)
     assert "DDF" in mensagem
     assert "marcar essa coluna como input" in mensagem
     assert "quinzena 5" in mensagem

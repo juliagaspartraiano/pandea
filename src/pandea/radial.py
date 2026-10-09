@@ -44,8 +44,9 @@ move. A outputs ele é o phi, maior ou igual a 1; a inputs é o theta, menor ou
 igual a 1. Os limites valem nos dois modelos, porque a própria unidade com λ
 igual a 1 é sempre uma solução possível.
 
-O tratamento do output indesejável é a T4 e a T5 da quinzena 5, e até lá o
-pedido é recusado com mensagem.
+O tratamento do output indesejável é a T4 e a T5 da quinzena 5. O tratamento
+"input" calcula desde 09/10/2026 (ver `_resolver_radial`); o "inverso" ainda é
+recusado com mensagem.
 
 As conferências: o BCC orientado a outputs contra quatro casos publicados, e o
 CCR contra os 69 cursos de Freitas Alves (2016), todos calculados no SIAD em
@@ -55,6 +56,7 @@ pelo mesmo número publicado, porque em CRS o índice não muda com a orientaç�
 Ver `gabaritos/README.md`, `tests/test_fonte_bcc.py` e `tests/test_fonte_ccr.py`.
 """
 
+import pandas as pd
 import pulp     # "PuLP": ferramenta que resolve programação linear (otimização)
 
 # A tolerância e o fechamento de folga são os da DDF, importados em vez de
@@ -116,26 +118,37 @@ def _resolver_radial(dados, config, convexo):
             "alvos":    {"inputs": [...], "bons": [...], "ruins": []},
         }
 
-    A gaveta "ruins" sai sempre vazia: enquanto o tratamento do indesejável não
-    existir, os modelos radiais não recebem coluna indesejável.
+    A gaveta "ruins" traz folga e alvo das colunas indesejáveis, na escala da
+    planilha, e sai vazia quando não há nenhuma.
+
+    O TRATAMENTO "input" (T4 da quinzena 5, 09/10/2026): a coluna indesejável
+    entra na PL junto com os inputs, e é minimizada com eles. Ela continua
+    sendo indesejável para a tela e para a exportação; só a PL a trata como
+    input. Por isso a folga e o alvo dela voltam na gaveta "ruins", com o
+    sinal de folga de input: positiva quando o alvo é menor que o observado,
+    que é também o sinal que a DDF usa para o indesejável.
     """
     a_outputs = config.orientacao == "outputs"
 
     # Só chega aqui quem escolheu um tratamento, porque o contrato recusa
-    # modelo radial com indesejável sem escolha. A tela nem deixa chegar: avisa antes, com a
+    # modelo radial com indesejável sem escolha. O que esta conferência pega é
+    # o tratamento escolhido que ainda não calcula. A tela avisa antes, com a
     # mesma frase.
+    nomes_ruins = list(dados.outputs_indesejaveis.columns)
     motivo = motivo_sem_tratamento_do_indesejavel(
-        config.modelo, list(dados.outputs_indesejaveis.columns)
+        config.modelo, nomes_ruins, config.tratamento_indesejavel
     )
     if motivo is not None:
         raise NotImplementedError(motivo)
 
-    X = dados.inputs.to_numpy(dtype=float)
+    # Com o tratamento "input", as colunas indesejáveis vão para o fim da
+    # matriz dos inputs. Daqui até o registro, a PL não sabe a diferença.
+    nomes_ins = list(dados.inputs.columns)
+    X = pd.concat([dados.inputs, dados.outputs_indesejaveis], axis=1).to_numpy(dtype=float)
     Y = dados.outputs_bons.to_numpy(dtype=float)
     nomes = list(dados.nomes_dmus)
-    nomes_ins = list(dados.inputs.columns)
     nomes_bons = list(dados.outputs_bons.columns)
-    K, n_ins, n_bons = len(nomes), X.shape[1], Y.shape[1]
+    K, n_ins, n_bons, n_ruins = len(nomes), len(nomes_ins), Y.shape[1], len(nomes_ruins)
 
     # O BCC é VRS por definição, e é isso que permite a translação de negativos
     # sem mudar a fronteira. O alvo volta à escala da planilha aqui, como na DDF.
@@ -152,7 +165,9 @@ def _resolver_radial(dados, config, convexo):
     registros = []
 
     for o in range(K):
-        fator, situacao, lambdas_da_primeira = _primeira_fase(X, Y, K, o, a_outputs, convexo)
+        fator, situacao, lambdas_da_primeira = _primeira_fase(
+            X, Y, K, o, a_outputs, convexo
+        )
 
         if fator is None:
             registros.append({
@@ -160,8 +175,12 @@ def _resolver_radial(dados, config, convexo):
                 "indice_eficiencia": None,
                 "situacao": situacao,
                 "lambdas": {},
-                "folgas": {"inputs": [None] * n_ins, "bons": [None] * n_bons, "ruins": []},
-                "alvos": {"inputs": [None] * n_ins, "bons": [None] * n_bons, "ruins": []},
+                "folgas": {
+                    "inputs": [None] * n_ins, "bons": [None] * n_bons, "ruins": [None] * n_ruins,
+                },
+                "alvos": {
+                    "inputs": [None] * n_ins, "bons": [None] * n_bons, "ruins": [None] * n_ruins,
+                },
             })
             continue
 
@@ -180,8 +199,10 @@ def _resolver_radial(dados, config, convexo):
         fator_ins = 1.0 if a_outputs else fator_do_alvo
         fator_bons = fator_do_alvo if a_outputs else 1.0
 
+        # Percorre a matriz inteira, inputs e indesejáveis; a separação é feita
+        # no registro.
         alvos_ins, folgas_ins = [], []
-        for i in range(n_ins):
+        for i in range(X.shape[1]):
             alvo = sum(lambdas_z[k] * X[k, i] for k in range(K))
             folga, alvo = _folga_e_alvo(
                 fator_ins * X[o, i], alvo, folga_positiva_quando_alvo_maior=False
@@ -206,14 +227,14 @@ def _resolver_radial(dados, config, convexo):
                 nomes[k]: float(lambdas_z[k]) for k in range(K) if lambdas_z[k] > TOLERANCIA
             },
             "folgas": {
-                "inputs": [float(v) for v in folgas_ins],
+                "inputs": [float(v) for v in folgas_ins[:n_ins]],
                 "bons": [float(v) for v in folgas_bons],
-                "ruins": [],
+                "ruins": [float(v) for v in folgas_ins[n_ins:]],
             },
             "alvos": {
-                "inputs": desfazer_translacao(alvos_ins, nomes_ins),
+                "inputs": desfazer_translacao(alvos_ins[:n_ins], nomes_ins),
                 "bons": desfazer_translacao(alvos_bons, nomes_bons),
-                "ruins": [],
+                "ruins": desfazer_translacao(alvos_ins[n_ins:], nomes_ruins),
             },
         })
 

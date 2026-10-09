@@ -17,7 +17,9 @@ from typing import List                     # só para documentar os tipos das g
 from pandea.contrato import (
     MODELOS_IMPLEMENTADOS,
     NOME_DO_MODELO,
+    NOME_DO_TRATAMENTO,
     REGRAS_DO_MODELO,
+    TRATAMENTOS_IMPLEMENTADOS,
 )
 
 
@@ -407,12 +409,19 @@ def motivo_do_bloqueio_por_negativos(modelo, variaveis_negativas):
     )
 
 
-def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis):
+def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis, tratamento=None):
     """
     Por que este modelo não calcula com estas colunas indesejáveis, por ora.
 
     Devolve o texto pronto, ou None quando não há impedimento: o modelo trata o
-    indesejável sozinho, como a DDF, ou não há coluna indesejável.
+    indesejável sozinho, como a DDF, não há coluna indesejável, ou o
+    tratamento escolhido já calcula (`TRATAMENTOS_IMPLEMENTADOS`).
+
+    Os dois textos possíveis, desde a T4 da quinzena 5 (09/10/2026):
+      - sem tratamento escolhido, é o que a tela mostra, porque a tela ainda
+        não oferece a escolha (é a T6). Diz as saídas que a tela tem hoje;
+      - com um tratamento que ainda não calcula, é o que o motor diz a quem o
+        chama de um notebook pedindo o "inverso", que é a T5.
 
     É a T6 da quinzena 4. Os modelos radiais não tratam output indesejável, e as
     duas alternativas decididas com a Profa. Lidia em 21/08/2026 (a coluna vai
@@ -431,9 +440,21 @@ def motivo_sem_tratamento_do_indesejavel(modelo, colunas_indesejaveis):
         return None
     if REGRAS_DO_MODELO[modelo]["trata_indesejavel"]:
         return None
+    if tratamento in TRATAMENTOS_IMPLEMENTADOS:
+        return None
 
     nome_modelo = NOME_DO_MODELO[modelo]
     lista = ", ".join(f"'{c}'" for c in colunas_indesejaveis)
+
+    if tratamento is not None:
+        prontos = ", ".join(f"'{t}'" for t in TRATAMENTOS_IMPLEMENTADOS)
+        return (
+            f"O tratamento '{tratamento}' ({NOME_DO_TRATAMENTO[tratamento]}) "
+            f"ainda não calcula no {nome_modelo}, e {lista} está marcada como "
+            f"indesejável.\n"
+            f"Ele chega na quinzena 5 do cronograma. Hoje calcula o tratamento "
+            f"{prontos}, ou a DDF, que trata o indesejável na própria formulação."
+        )
     que_tratam = ", ".join(
         NOME_DO_MODELO[m]
         for m, regras in REGRAS_DO_MODELO.items()
