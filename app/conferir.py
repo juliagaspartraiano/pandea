@@ -111,8 +111,8 @@ PROBLEMAS_DO_TRATAMENTO = {
     "input": (
         "Descreve um processo que não existe: o que era resíduo da produção "
         "passa a ser tratado como recurso comprado (Seiford e Zhu, 2002).",
-        "Ignora que o indesejável sai junto com o output desejável: não se "
-        "produz um sem gerar o outro (Färe e Grosskopf, 2003).",
+        "Admite produzir quantidade ilimitada do indesejável com os mesmos "
+        "inputs (Färe e Grosskopf, 2003).",
         "Orientado a outputs, o indesejável só diminui por folga. Orientado a "
         "inputs, ele cai na mesma proporção dos outros inputs, sem que nada "
         "no processo diga que deveria.",
