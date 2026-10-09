@@ -110,8 +110,8 @@ Tudo isto já existe, e refazer é que seria erro:
 
 ## Três coisas que estavam por resolver antes do BCC
 
-Estão aqui porque, quando aparecessem, iam parecer bug e não decisão. As duas primeiras
-fecharam; a terceira é a quinzena 5.
+Estão aqui porque, quando aparecessem, iam parecer bug e não decisão. As três fecharam: as
+duas primeiras antes do BCC, e a terceira na quinzena 5, em 09/10/2026.
 
 **1. A chave `beta` tinha nome de DDF: resolvido em 25/09/2026, na T1 da quinzena 4.** No
 registro ela guardava o índice, e na DDF o índice é o beta. Num modelo radial esse campo
@@ -141,35 +141,32 @@ antes do cálculo, para desligar o cartão do modelo e dizer ali por que ele est
 **Quando o CCR entrar, na quinzena 5, não há nada a fazer por conta disso.** A conferência
 já está no caminho comum e os testes já estão em `tests/test_orientacao_e_negativos.py`.
 
-**3. O tratamento do output indesejável é do modelo, e não do caminho comum: é a quinzena
-5.** A DDF trata dentro da própria formulação. Os radiais precisam de
-`tratamento_indesejavel`, que o contrato já aceita em duas formas, "input" e "inverso". Quem
-faz a transformação é o resolvedor radial, porque é ele que sabe o que ela significa. O
-caminho comum só conhece translação, que é outra coisa.
+**3. O tratamento do output indesejável é do modelo, e não do caminho comum: resolvido em
+09/10/2026, nas T4 a T6 da quinzena 5.** A DDF trata dentro da própria formulação. Os
+radiais recebem `tratamento_indesejavel`, "input" ou "inverso", e quem faz a transformação
+é `radial._resolver_radial`, porque é ele que sabe o que ela significa. O caminho comum só
+conhece translação, que é outra coisa.
 
-**Até lá, o BCC recusa coluna indesejável com a frase de
-`utils.motivo_sem_tratamento_do_indesejavel`**, que diz as duas saídas que existem hoje
-(usar a DDF, ou marcar a coluna como input). A tela mostra a mesma frase antes de calcular.
-Quando o tratamento entrar, é a recusa em `radial.py` (até 09/10/2026, `bcc.py`) que sai, e a frase da tela troca pelo
-campo de escolha, que já existe desligado em `app/conferir.py`.
+- **"input"** (T4): a coluna indesejável entra na matriz dos inputs. Folga e alvo dela
+  voltam na gaveta "ruins", com o nome dela e o sinal de folga de input.
+- **"inverso"** (T5): a coluna entra como média(b)/b, depois dos outputs bons, e o alvo
+  volta desinvertido. A constante não muda o índice e mantém a coluna perto de 1, onde o
+  solver é preciso; com 1/b saíam folgas negativas no varejo. Coluna com zero ou negativo é
+  recusada no passo 3 do `calcular`, por `utils.conferir_inverso_possivel`, com a frase de
+  `utils.motivo_do_bloqueio_do_inverso`.
+- **O que está pronto** mora em `contrato.TRATAMENTOS_IMPLEMENTADOS`, ao lado de
+  `TRATAMENTOS_INDESEJAVEL`, como `MODELOS_IMPLEMENTADOS` ao lado de `MODELOS`. A tela
+  oferece o que está ali.
+- **Sem tratamento escolhido**, o contrato recusa, e a tela mostra a falta como pendência,
+  com a frase de `utils.motivo_sem_tratamento_do_indesejavel` (T6). O campo de escolha, em
+  `app/conferir.py`, começa vazio, e as duas alternativas aparecem abaixo dele, cada uma com
+  os seus problemas.
 
-**O tratamento "input" calcula desde 09/10/2026, na T4 da quinzena 5.** A coluna
-indesejável entra na PL de `radial.py` junto com os inputs, e folga e alvo dela voltam na
-gaveta "ruins", com o nome dela. O que está pronto fica em
-`contrato.TRATAMENTOS_IMPLEMENTADOS`, e a frase de `utils.motivo_sem_tratamento_do_indesejavel`
-passou a receber o tratamento. A tela não mudou, porque o campo de escolha é a T6. A
-conferência está em `tests/test_tratamento_indesejavel.py`.
-
-**O tratamento "inverso" calcula desde 09/10/2026, na T5.** A coluna entra como
-média(b)/b, depois dos outputs bons, e o alvo volta desinvertido. Coluna com zero ou
-negativo é recusada no passo 3 do `calcular`, por `utils.conferir_inverso_possivel`, e a
-frase mora em `utils.motivo_do_bloqueio_do_inverso`, para a tela usar na T6. O motivo da
-constante e a conferência contra o varejo estão na `gabaritos/README.md`.
-
-**Dois casos para conferir o tratamento já estão prontos.** A base de navios com o gás
-marcado como input reproduz a Tabela 11 de Ferreira (2024), então é a conferência da
-alternativa "input". O varejo de Saboia Junior (2020) foi rodado com o inverso 1/b vezes
-1000, então é a conferência da alternativa "inverso". Ver `gabaritos/README.md`.
+**A conferência** está em `tests/test_tratamento_indesejavel.py`. O "input" reproduz a
+Tabela 11 de Ferreira (2024) com o gás marcado como indesejável, e dá o mesmo número que
+marcar o gás como input, nos dois modelos e nas duas orientações. O "inverso" reproduz os 79
+índices de Saboia Junior (2020), com a filial 005 como exceção nomeada. Ver
+`gabaritos/README.md`.
 
 ## O que fecha a entrada de um modelo novo
 
@@ -178,10 +175,8 @@ alternativa "input". O varejo de Saboia Junior (2020) foi rodado com o inverso 1
 3. `pytest` continua passando: a DDF não pode ter mudado de número por causa dele.
 4. Existe gabarito para o modelo novo, e ele vira mais um caso da conferência. Os do BCC
    estão em `gabaritos/` desde 24/09/2026, e o teste é `tests/test_fonte_bcc.py`. O do CCR
-   está conferido e transcrito no repositório de trabalho (`JuliaOS`), em
-   `areas/dea/gabarito-ccr-ies.md`, e a base dele, `data/ccr_bcc_ies_freitasalves2016.xlsx`,
-   já está aqui. A tolerância é de arredondamento, e não diferença zero. A
-   `gabaritos/README.md` explica por quê.
+   entrou em 09/10/2026, e o teste é `tests/test_fonte_ccr.py`. A tolerância é de
+   arredondamento, e não diferença zero. A `gabaritos/README.md` explica por quê.
 
 ## O que a entrada do BCC mostrou
 
@@ -230,3 +225,38 @@ atualizados quando ele entrar.
 **O leitor de planilha converte texto que parece número.** Códigos como "001" chegam ao
 motor como 1. Os testes do BCC completam os zeros antes de comparar; o `ler_dados` não foi
 mexido.
+
+## O que a entrada do CCR mostrou
+
+Escrito em 09/10/2026, no fechamento da quinzena 5. Os três modelos do projeto calculam, e
+esta seção fica para quem um dia acrescentar um quarto.
+
+**A porta funcionou pela segunda vez.** O CCR entrou com uma linha em `core.RESOLVEDORES` e
+outra em `MODELOS_IMPLEMENTADOS`. O cartão da tela ligou sozinho e passou a dizer
+"Conferida". O que mudou à mão foram os textos de situação, como o BCC tinha avisado.
+
+**Dois modelos que diferem em uma linha moram juntos.** O `bcc.py` virou `radial.py`, por
+decisão de Julia: `resolver_bcc` e `resolver_ccr` são duas funções curtas sobre
+`_resolver_radial`, que recebe a convexidade como parâmetro. A segunda fase e o tratamento
+do indesejável ficaram escritos uma vez só.
+
+**A segunda fase do CCR não precisou de nada novo.** Os recuos graduais do BCC valeram sem
+mudança.
+
+**Fonte com duas casas tem caso no meio da casa.** Nas IES, a ANHANGUERA-Campinas calcula
+84,34497 contra 84,35 publicado; no varejo, a filial 005 sai 95,20496 contra 95,21. Nos
+dois, a decisão de Julia foi a mesma: exceção com nome no teste, com o motivo e a diferença
+de hoje, e a meia casa para as outras. Um teste à parte confere que a exceção continua
+necessária. É o padrão para o próximo caso desse tipo.
+
+**Escala de coluna importa para o solver, mesmo quando não importa para a teoria.** O índice
+radial não muda quando uma coluna é multiplicada por uma constante. Com 1/b na escala de
+0,007, a tolerância do solver passava a pesar, e média(b)/b resolveu. Pela mesma razão, a
+segunda fase pode escolher outra mistura quando a escala muda, porque ela soma folgas de
+colunas diferentes: dois cálculos com constantes diferentes dão o mesmo índice e alvos que
+podem diferir na quinta casa. Conferência por identidade precisa usar a mesma constante.
+
+**Um tratamento que transforma o dado precisa devolver o resultado na escala da planilha.**
+Quem lê o alvo das devoluções quer devoluções, e não média(b)/b. A volta mora no resolvedor,
+ao lado da ida.
+

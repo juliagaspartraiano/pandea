@@ -780,3 +780,46 @@ sai nas duas orientações e a tela abre sem exceção.
 
 **O `.devcontainer`** passou a instalar com o uv também, para não depender do
 `requirements.txt` que saiu.
+
+## 30. Sessão de 09/10/2026: o CCR e o output indesejável nos radiais, a quinzena 5 fecha
+
+A quinzena 5 do cronograma ia de 12/10 a 25/10, e fechou antes de começar. É o Marco 4: os
+três modelos na tela. O plano e o registro tarefa por tarefa estão no repositório de
+trabalho, em `projetos/dea-ic/quinzena-5-plano.md`.
+
+**O `bcc.py` virou `radial.py`** (T2), por decisão de Julia. O BCC e o CCR são a mesma PL, e
+a linha soma λ = 1 é o parâmetro `convexo` de `_resolver_radial`. `resolver_bcc` e
+`resolver_ccr` são as duas portas.
+
+**O gabarito do CCR entrou antes do código** (T1): os 69 índices de Freitas Alves (2016),
+Tabela 7, em `gabaritos/ccr_ies_CRS_freitasalves2016.csv`. Em CRS o índice não muda com a
+orientação, então o mesmo número confere as duas. A ANHANGUERA-Campinas fica no meio da
+última casa e é exceção nomeada em `tests/test_fonte_ccr.py`. O mesmo teste confere, nas
+quatro bases, que o BCC nunca fica abaixo do CCR.
+
+**A tela recebeu o CCR** (T3): o cartão ligou sozinho; `QUINZENA_DO_MODELO` ficou vazio.
+
+**O output indesejável calcula nos radiais** (T4 e T5), com o tratamento "input" ou
+"inverso", escolhido por quem calcula e nunca por padrão. O que está pronto mora em
+`contrato.TRATAMENTOS_IMPLEMENTADOS`. O "inverso" usa média(b)/b, e não 1/b, porque com 1/b
+o solver perdia precisão; coluna com zero ou negativo é recusada no passo 3 do `calcular`
+(`utils.conferir_inverso_possivel`). A filial 005 do varejo é exceção nomeada em
+`tests/test_tratamento_indesejavel.py`. O detalhe está em `docs/modelo-novo.md`, item 3, e
+na `gabaritos/README.md`.
+
+**A tela oferece a escolha** (T6): em `app/conferir.py`, o campo "Output indesejável"
+começa vazio, e as duas alternativas aparecem abaixo, cada uma com o que faz e os seus
+problemas (`PROBLEMAS_DO_TRATAMENTO`, resumidos de `areas/dea/outputs-indesejaveis.md` no
+repositório de trabalho). Sem escolha, é pendência. "Escolha um tratamento" é o texto do
+campo vazio, e não uma opção, por observação de Julia.
+
+**Uma rodada da suíte travou** uma vez, parada com 35 segundos de CPU em mais de 10
+minutos. Cada arquivo rodou sozinho no tempo normal, e a suíte inteira rodou de novo em 5
+minutos. Não se repetiu. Se voltar, `timeout 580 uv run pytest` evita esperar sem fim.
+
+**Ficou anotado, sem mexer:** o CSV exportado leva só os índices, e por isso não diz nem o
+modelo nem o tratamento; a regra de 21/08 pede que o tratamento viaje com o resultado, e no
+Excel ele viaja. Fica para a quinzena 6, que é a da exportação.
+
+São 131 testes. O que a entrada do CCR mostrou está no fim de `docs/modelo-novo.md`.
+
