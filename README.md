@@ -1,9 +1,9 @@
 # PANDEA
 
 Um sistema em Python que mede **eficiência produtiva** pelos modelos da família DEA
-(*Data Envelopment Analysis*). Hoje calculam dois: a **DDF** (*Directional Distance
-Function*, ou Função Distância Direcional) e o **BCC** (Banker, Charnes e Cooper). O
-**CCR** entra na etapa seguinte.
+(*Data Envelopment Analysis*). Calcula três: a **DDF** (*Directional Distance
+Function*, ou Função Distância Direcional), o **BCC** (Banker, Charnes e Cooper) e o
+**CCR** (Charnes, Cooper e Rhodes).
 
 ## O que ele responde, em uma frase
 
