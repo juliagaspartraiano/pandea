@@ -42,6 +42,16 @@ GRUPOS_DE_SITUACAO = (
 )
 
 
+def _ordem_da_situacao(situacoes):
+    """
+    O desempate entre unidades de mesmo valor: ineficiente, depois
+    fracamente eficiente, depois eficiente. Assim, entre as que estão no 1, as
+    amarelas ficam juntas antes das verdes, em vez de se misturarem.
+    """
+    rank = {"fracamente eficiente": 1, "eficiente": 2}
+    return situacoes.map(lambda s: rank.get(s, 0))
+
+
 def _barras_por_situacao(fig, unidades, valores, rotulos, hover, situacoes):
     """
     Põe na figura uma série de barras para cada situação, para que a legenda
@@ -50,6 +60,11 @@ def _barras_por_situacao(fig, unidades, valores, rotulos, hover, situacoes):
     As três séries entram sempre, mesmo vazias, para a legenda não mudar de
     uma base para outra. A ordem das unidades no eixo é a da tabela recebida,
     e é fixada à parte, porque o Plotly ordenaria as categorias pela série.
+
+    O eixo é declarado de categorias. Sem isso, quando o identificador é um
+    número (as filiais do varejo são 1, 2, 4...), o Plotly monta uma régua
+    numérica: cada barra vai para a posição do seu número, a ordem pelo índice
+    se perde e cada série calcula uma largura de barra diferente.
     """
     conhecidas = {chave for chave, _, _ in GRUPOS_DE_SITUACAO[:2]}
     grupo = [s if s in conhecidas else "ineficiente" for s in situacoes]
@@ -73,7 +88,8 @@ def _barras_por_situacao(fig, unidades, valores, rotulos, hover, situacoes):
         legend=dict(orientation="h", yanchor="bottom", y=1.02,
                     xanchor="left", x=0),
     )
-    fig.update_xaxes(categoryorder="array", categoryarray=list(unidades))
+    fig.update_xaxes(type="category", categoryorder="array",
+                     categoryarray=list(unidades))
 
 
 def plotar_betas(resultado, piores_n=None, titulo=None):
@@ -123,8 +139,10 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     # Removemos linhas onde beta ficou vazio (caso raro de não-resolução).
     tabela = resultado.dropna(subset=["beta"]).copy()
 
-    # Ordenamos da MAIOR ineficiência para a menor.
-    tabela = tabela.sort_values("beta", ascending=False)
+    # Ordenamos da MAIOR ineficiência para a menor; no empate, as fracamente
+    # eficientes antes das eficientes.
+    tabela["_ordem"] = _ordem_da_situacao(tabela["situacao"])
+    tabela = tabela.sort_values(["beta", "_ordem"], ascending=[False, True])
 
     # --- Passo 3: se pedido, focar só nas "piores N" -----------------------
     if piores_n is not None:
@@ -200,7 +218,9 @@ def plotar_indices_radiais(resultado, titulo=None):
             f"Encontrei apenas: {list(resultado.columns)}."
         )
 
-    tabela = resultado.dropna(subset=["indice"]).sort_values("indice")
+    tabela = resultado.dropna(subset=["indice"]).copy()
+    tabela["_ordem"] = _ordem_da_situacao(tabela["situacao"])
+    tabela = tabela.sort_values(["indice", "_ordem"])
 
     rotulos = [f"{v * 100:.1f}%" for v in tabela["indice"]]
     texto_hover = [
