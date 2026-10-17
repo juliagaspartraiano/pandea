@@ -161,7 +161,8 @@ mudar nada. Para usar outra planilha, é nessa célula que se mexe.
 
 - Uma **tabela** com o β de cada unidade e se ela é eficiente ou não.
 - Um **gráfico de barras** ordenado, da unidade mais ineficiente para a menos — verde para
-  eficiente, laranja para ineficiente.
+  eficiente, amarelo para fracamente eficiente e vermelho para ineficiente, com a legenda
+  em cima.
 - Um **gráfico da fronteira**, mostrando as unidades em duas variáveis à sua escolha.
   Ele traz um aviso na tela porque mostra só 2 dimensões: uma unidade pode parecer longe
   da fronteira no gráfico e ainda assim ser eficiente por causa das outras variáveis.

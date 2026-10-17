@@ -19,15 +19,61 @@ import pandas as pd                  # "pandas": para juntar as variáveis na fr
 
 
 # Cores que CARREGAM significado (não são decoração):
-#   verde  = unidade eficiente (já está na fronteira)
-#   laranja = unidade ineficiente (tem espaço para melhorar)
+#   verde    = unidade eficiente (está na fronteira, sem folga)
+#   amarelo  = fracamente eficiente (está na fronteira, com folga em alguma
+#              variável)
+#   vermelho = unidade ineficiente (tem espaço para melhorar)
+# A fracamente eficiente tem cor própria desde 17/10/2026, para o gráfico
+# concordar com a contagem da tela, que a separa desde 05/10/2026.
 COR_EFICIENTE = "#2E7D32"     # verde
-COR_INEFICIENTE = "#EF6C00"   # laranja
+COR_FRACA = "#F9A825"         # amarelo
+COR_INEFICIENTE = "#C62828"   # vermelho
 
-# As situações de quem está na fronteira. A fracamente eficiente entra junto:
-# está na fronteira, com folga em alguma variável, e o texto ao passar o mouse
-# diz qual das duas é.
+# As situações de quem está na fronteira.
 NA_FRONTEIRA = ("eficiente", "fracamente eficiente")
+
+# A legenda das barras, na ordem em que aparece em cima do gráfico. Qualquer
+# situação fora das duas primeiras (inclusive o recado do solver) cai na
+# terceira, como antes.
+GRUPOS_DE_SITUACAO = (
+    ("eficiente", "Eficiente", COR_EFICIENTE),
+    ("fracamente eficiente", "Fracamente eficiente", COR_FRACA),
+    ("ineficiente", "Ineficiente", COR_INEFICIENTE),
+)
+
+
+def _barras_por_situacao(fig, unidades, valores, rotulos, hover, situacoes):
+    """
+    Põe na figura uma série de barras para cada situação, para que a legenda
+    mostre as três cores.
+
+    As três séries entram sempre, mesmo vazias, para a legenda não mudar de
+    uma base para outra. A ordem das unidades no eixo é a da tabela recebida,
+    e é fixada à parte, porque o Plotly ordenaria as categorias pela série.
+    """
+    conhecidas = {chave for chave, _, _ in GRUPOS_DE_SITUACAO[:2]}
+    grupo = [s if s in conhecidas else "ineficiente" for s in situacoes]
+
+    for chave, nome, cor in GRUPOS_DE_SITUACAO:
+        posicoes = [i for i, g in enumerate(grupo) if g == chave]
+        fig.add_trace(go.Bar(
+            x=[unidades[i] for i in posicoes],
+            y=[valores[i] for i in posicoes],
+            name=nome,
+            marker_color=cor,
+            text=[rotulos[i] for i in posicoes],
+            textposition="outside",
+            hovertext=[hover[i] for i in posicoes],
+            hoverinfo="text",
+        ))
+
+    fig.update_layout(
+        barmode="overlay",
+        showlegend=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02,
+                    xanchor="left", x=0),
+    )
+    fig.update_xaxes(categoryorder="array", categoryarray=list(unidades))
 
 
 def plotar_betas(resultado, piores_n=None, titulo=None):
@@ -84,13 +130,7 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     if piores_n is not None:
         tabela = tabela.head(piores_n)
 
-    # --- Passo 4: preparar cores e rótulos --------------------------------
-    # Uma cor por barra, conforme a situação de cada uma.
-    cores = [
-        COR_EFICIENTE if sit in NA_FRONTEIRA else COR_INEFICIENTE
-        for sit in tabela["situacao"]
-    ]
-
+    # --- Passo 4: preparar rótulos ----------------------------------------
     # Rótulo em porcentagem (ex.: 0.70 -> "70%"). Mostrado em cima da barra.
     rotulos_percent = [f"{b * 100:.1f}%" for b in tabela["beta"]]
 
@@ -104,18 +144,11 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     if titulo is None:
         titulo = "Ranking de melhoria (β) — quanto cada unidade pode melhorar"
 
-    fig = go.Figure(
-        data=[
-            go.Bar(
-                x=tabela["DMU"].astype(str),
-                y=tabela["beta"],
-                marker_color=cores,
-                text=rotulos_percent,
-                textposition="outside",
-                hovertext=texto_hover,
-                hoverinfo="text",
-            )
-        ]
+    # Uma série por situação, cada uma com a sua cor e com a legenda em cima.
+    fig = go.Figure()
+    _barras_por_situacao(
+        fig, list(tabela["DMU"].astype(str)), list(tabela["beta"]),
+        rotulos_percent, texto_hover, list(tabela["situacao"]),
     )
 
     fig.update_layout(
@@ -123,7 +156,6 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
         xaxis_title="Unidade (DMU)",
         yaxis_title="β  (0 = eficiente; maior = mais a melhorar)",
         yaxis_tickformat=".0%",     # eixo Y também em porcentagem
-        showlegend=False,
         plot_bgcolor="white",
         bargap=0.3,
     )
@@ -145,8 +177,9 @@ def plotar_indices_radiais(resultado, titulo=None):
     mexer nela.
 
     O que faz:
-        Desenha uma barra por unidade, da menos eficiente para a mais, com as
-        eficientes em verde. **O eixo não começa no zero**: índice radial se
+        Desenha uma barra por unidade, da menos eficiente para a mais: as
+        eficientes em verde, as fracamente eficientes em amarelo e as
+        ineficientes em vermelho, com a legenda em cima. **O eixo não começa no zero**: índice radial se
         amontoa perto de 1, e uma barra desde o zero achataria justamente as
         diferenças que interessam. O piso do eixo fica um pouco abaixo do menor
         índice, e a linha no 1 marca a fronteira.
@@ -169,10 +202,6 @@ def plotar_indices_radiais(resultado, titulo=None):
 
     tabela = resultado.dropna(subset=["indice"]).sort_values("indice")
 
-    cores = [
-        COR_EFICIENTE if sit in NA_FRONTEIRA else COR_INEFICIENTE
-        for sit in tabela["situacao"]
-    ]
     rotulos = [f"{v * 100:.1f}%" for v in tabela["indice"]]
     texto_hover = [
         f"{dmu}<br>índice = {v:.4f}<br>{sit}"
@@ -184,18 +213,10 @@ def plotar_indices_radiais(resultado, titulo=None):
     menor = float(tabela["indice"].min()) if len(tabela) else 0.0
     piso = max(0.0, int((menor - 0.05) * 20) / 20)
 
-    fig = go.Figure(
-        data=[
-            go.Bar(
-                x=tabela["DMU"].astype(str),
-                y=tabela["indice"],
-                marker_color=cores,
-                text=rotulos,
-                textposition="outside",
-                hovertext=texto_hover,
-                hoverinfo="text",
-            )
-        ]
+    fig = go.Figure()
+    _barras_por_situacao(
+        fig, list(tabela["DMU"].astype(str)), list(tabela["indice"]),
+        rotulos, texto_hover, list(tabela["situacao"]),
     )
 
     fig.update_layout(
@@ -204,7 +225,6 @@ def plotar_indices_radiais(resultado, titulo=None):
         yaxis_title="índice (1 = eficiente)",
         yaxis_tickformat=".0%",
         yaxis_range=[piso, 1.06],
-        showlegend=False,
         plot_bgcolor="white",
         bargap=0.3,
     )
@@ -222,7 +242,7 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
     O que faz:
         Mostra cada unidade como um PONTO num plano de duas variáveis (uma no
         eixo X, outra no eixo Y), colorindo os pontos pela situação REAL de
-        eficiência (verde = eficiente, laranja = ineficiente, segundo o β do
+        eficiência (verde = eficiente, vermelho = ineficiente, segundo o β do
         cálculo completo). Também traça a "fronteira visual" daquela fatia: a
         borda que oferece MAIS output desejável com MENOS emissão.
 
@@ -319,7 +339,7 @@ def plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção",
         hoverinfo="skip",
     ))
 
-    # Pontos ineficientes (laranja).
+    # Pontos ineficientes (vermelho).
     xi, yi, ri = pontos_de(("ineficiente",))
     fig.add_trace(go.Scatter(
         x=xi, y=yi, mode="markers+text", text=ri, textposition="top center",

@@ -231,7 +231,7 @@ premissa deixou de ser "a confirmar" e passou a ser "confirmada".
 | **Identificação das colunas** | **Configuração explícita** | O usuário lista quais colunas são id/input/output bom/indesejável, em vez de o sistema adivinhar por prefixo no nome. |
 | **Formato de saída da preparação** | **Pacote único organizado** (`DadosDDF`) | "Gavetas" etiquetadas: `nomes_dmus`, `inputs`, `outputs_bons`, `outputs_indesejaveis`. |
 | **Estrutura de pastas** | Usuário cria depois | Arquivos `.py` entregues soltos, com o destino indicado no cabeçalho. |
-| **Gráfico de barras (β)** | **Ordenado, com foco nas "piores N"** | Barras da mais ineficiente para a menos; parâmetro `piores_n` para focar em bases grandes. Cores: verde = eficiente, laranja = ineficiente. |
+| **Gráfico de barras (β)** | **Ordenado, com foco nas "piores N"** | Barras da mais ineficiente para a menos; parâmetro `piores_n` para focar em bases grandes. Cores: verde = eficiente, amarelo = fracamente eficiente, vermelho = ineficiente, com legenda em cima. |
 | **β no rótulo do gráfico** | **Porcentagem** | Ex.: 0,70 → "70%". Válido nesta orientação (g proporcional à própria DMU). Quando entrarem outros modos de g, essa leitura precisará ser revista. |
 | **Organização dos notebooks** | **Independentes** | Cada notebook lê e prepara os dados sozinho (não dependem de rodar um antes do outro). A configuração de colunas se repete, o que também é didático. |
 | **Gráfico da fronteira** | **Eixos configuráveis; cor real + linha da fatia; pontos rotulados** | Padrão Produção × Emissões. Pontos coloridos pela eficiência real (β) + linha da fronteira da fatia 2D + aviso visível da limitação de 2 dimensões. |
@@ -280,7 +280,7 @@ output indesejável: Emissões).
 
 **`viz.py`**
 - `plotar_betas(resultado, piores_n=None, titulo=None)` — gráfico de barras (Plotly) do β
-  de cada DMU, ordenado da mais ineficiente para a menos. Verde = eficiente, laranja =
+  de cada DMU, ordenado da mais ineficiente para a menos. Verde = eficiente, amarelo = fracamente eficiente, vermelho =
   ineficiente; β no rótulo em %, valor cru no hover. `piores_n` foca nas N piores.
   RETORNA a figura (serve a notebook e a Streamlit). Valida se a tabela tem as colunas certas.
 - `plotar_fronteira(dados, resultado, eixo_x="Emissões", eixo_y="Produção", titulo=None)` —
