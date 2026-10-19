@@ -56,6 +56,19 @@ abaixo.
 """
 
 
+# Pedido da Profa. Lidia em 19/10/2026: a bolsa vem de um projeto da UFRN, e
+# o crédito que ela pede é só este agradecimento, sem brasão nem outra regra.
+# Os dados do projeto são os do processo da bolsa no CNPq.
+AGRADECIMENTOS = """
+### Agradecimentos
+
+À Universidade Federal do Rio Grande do Norte (UFRN), pelo projeto
+*Despertando talentos femininos em ciência através do Projeto GLOBE: uma
+parceria com a Agência Espacial Brasileira*, ao qual a bolsa desta Iniciação
+Científica está vinculada (Chamada CNPq nº 31/2023, processo 133016/2026-9).
+"""
+
+
 def _evolucao():
     """Mostra a linha do tempo, lida do markdown."""
     try:
@@ -92,3 +105,7 @@ def pagina_sobre():
     st.divider()
 
     _evolucao()
+
+    st.divider()
+
+    st.markdown(AGRADECIMENTOS)
