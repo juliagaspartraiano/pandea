@@ -1,0 +1,44 @@
+# A conferência automática, rodando sozinha a cada envio ao GitHub.
+#
+# É a T2 da quinzena 6 (22/10/2026). Até aqui o pytest só rodava quando alguém
+# o chamava na máquina. Agora, a cada envio, o GitHub monta o ambiente num
+# servidor dele, a partir do uv.lock, e roda a suíte inteira. Quando um teste
+# reprova, o GitHub manda e-mail ao dono do repositório.
+#
+# O que isto NÃO faz: impedir o site de republicar. O Streamlit Community Cloud
+# publica qualquer envio ao main, com teste passando ou não. A conferência
+# avisa; quem segura o envio continua sendo o `uv run pytest` rodado antes, na
+# máquina.
+#
+# O servidor é Linux, e o CBC que vem com o PuLP é outro binário. Se um índice
+# passar da tolerância aqui e não na máquina, é informação nova sobre a
+# conferência, e não defeito deste arquivo.
+
+name: Conferência
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Permite rodar à mão, pela aba Actions do GitHub, sem precisar de envio.
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    # A suíte leva uns 7 minutos. O limite existe por causa da rodada que
+    # travou na T5 da quinzena 5: sem ele, uma trava gastaria horas da cota.
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+
+      # O mesmo comando da máquina. O --locked faz o uv recusar, em vez de
+      # atualizar em silêncio, se o uv.lock não bater com o pyproject.toml.
+      - name: Montar o ambiente pelo uv.lock
+        run: uv sync --group trabalho --locked
+
+      - name: Rodar a conferência
+        run: uv run pytest -q -p no:warnings
