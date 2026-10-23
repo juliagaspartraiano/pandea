@@ -328,3 +328,32 @@ def test_ir_ao_bcc_e_voltar_a_ddf(navios):
 
     assert list(navios.session_state["orientacao_por_variavel"]) == antes
     assert not botao_calcular(navios).disabled
+
+
+# ===========================================================================
+# 4. A troca para a DDF com um clique (T5 da quinzena 6)
+# ===========================================================================
+
+def test_usar_a_ddf_troca_o_modelo_e_mantem_as_colunas(navios):
+    """
+    A segunda metade da regra de 21/08/2026: o aviso de que a DDF é a
+    formulação adequada para o indesejável vem com o botão que faz a troca.
+    """
+    escolher_modelo(navios, "bcc")
+    navios.selectbox(key="indesejavel_bcc").set_value("input").run()
+
+    navios.button(key="trocar_para_ddf").click().run()
+
+    assert navios.session_state["escolha_do_modelo"] == "ddf"
+    for coluna, papel in PAPEIS_DOS_NAVIOS.items():
+        assert navios.selectbox(key=f"papel__{coluna}").value == papel
+    assert not botao_calcular(navios).disabled
+
+    da_tela = calcular_pela_tela(navios)
+    assert da_tela.configuracao.modelo == "ddf"
+    assert da_tela.configuracao.tratamento_indesejavel is None
+
+    # De volta ao BCC, o tratamento não está mais marcado: precisa ser
+    # escolhido de novo, como da primeira vez.
+    escolher_modelo(navios, "bcc")
+    assert navios.selectbox(key="indesejavel_bcc").value is None

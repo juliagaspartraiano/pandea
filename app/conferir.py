@@ -750,6 +750,24 @@ def _campo_do_indesejavel(modelo: str, classificacao: dict, disponivel: bool):
     return tratamento
 
 
+def _trocar_para_ddf(modelo: str):
+    """
+    Troca o modelo para a DDF. Chamada pelo botão do quadro dos tratamentos.
+
+    Roda antes de a página ser redesenhada (é um `on_click`), e por isso a
+    página já volta com o cartão da DDF escolhido, sem um clique a mais.
+
+    O que fica e o que sai. A classificação das colunas fica, porque é a mesma
+    para os três modelos: é o problema de DEA. O tratamento escolhido para o
+    modelo radial sai, porque a DDF não usa tratamento, e quem voltasse ao
+    radial depois o encontraria marcado sem ter escolhido de novo. A orientação
+    da DDF volta à que estava guardada, que é a padrão (todos os outputs) se a
+    pessoa nunca a mudou.
+    """
+    st.session_state[CHAVE_MODELO] = "ddf"
+    st.session_state.pop(f"indesejavel_{modelo}", None)
+
+
 def _quadro_dos_tratamentos(modelo: str):
     """
     As duas alternativas, o que cada uma faz e os problemas de cada uma.
@@ -767,6 +785,16 @@ def _quadro_dos_tratamentos(modelo: str):
         f"alternativas abaixo. As duas têm problema documentado, e por isso "
         f"nenhuma é escolhida por padrão.",
         icon="ℹ️",
+    )
+    # A troca com um clique, que é o que faltava da regra de 21/08/2026:
+    # avisar E oferecer a troca. T5 da quinzena 6.
+    st.button(
+        "Usar a DDF",
+        key="trocar_para_ddf",
+        on_click=_trocar_para_ddf,
+        args=(modelo,),
+        help="Troca o modelo para a DDF. A classificação das colunas fica "
+             "como está.",
     )
     colunas = st.columns(len(TRATAMENTOS_IMPLEMENTADOS), gap="medium")
     for coluna, tratamento in zip(colunas, TRATAMENTOS_IMPLEMENTADOS):
