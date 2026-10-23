@@ -260,3 +260,21 @@ def test_a_pagina_oferece_os_dois_publicos(tabela):
     pagina.text_input(key="rel_titulo").set_value("Navios").run()
     assert not pagina.exception
     assert "**Navios**" in [m.value for m in pagina.markdown]
+
+
+def test_o_botao_poe_o_rascunho_no_campo(tabela):
+    pagina = AppTest.from_string(
+        PREAMBULO + "from app.relatorio import pagina_relatorio\npagina_relatorio()\n",
+        default_timeout=TEMPO_LIMITE,
+    )
+    pagina.session_state["resultado_do_calculo"] = rodar(tabela, "ddf", "VRS")
+    pagina.session_state["tabela_do_calculo"] = tabela
+    pagina.run()
+
+    botao = pagina.button(key="sugerir_rascunho")
+    assert botao.label == "Sugerir um rascunho"
+    botao.click().run()
+
+    texto = pagina.text_area(key="leitura_do_relatorio").value
+    assert texto.startswith("Por Ano, as unidades na fronteira")
+    assert pagina.button(key="sugerir_rascunho").label == "Trocar pelo rascunho"

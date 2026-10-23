@@ -24,6 +24,7 @@ leitura, que é justamente a parte que o relatório da IC vai cobrar.
 
 import streamlit as st
 
+from pandea.explicacao import rascunho_da_leitura
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
 from pandea.relatorio import (
     ITENS_DO_RELATORIO,
@@ -182,13 +183,36 @@ def _escolhas():
     return escolhas
 
 
-def _leitura():
+def _usar_rascunho(resultado, dados):
+    """
+    Põe no campo da leitura o rascunho montado a partir do resultado.
+
+    Roda antes de a página ser redesenhada (é um `on_click`), que é o único
+    momento em que o Streamlit deixa trocar o valor de um campo com chave.
+    """
+    texto = rascunho_da_leitura(resultado, dados)
+    st.session_state[CHAVE_LEITURA] = texto
+    st.session_state[f"{CHAVE_LEITURA}__guardado"] = texto
+
+
+def _leitura(resultado):
     st.markdown("##### Sua leitura dos resultados")
     st.caption(
         "Entra no relatório logo depois do resumo. O sistema descreve os "
-        "números; interpretar o que eles significam é seu."
+        "números; interpretar o que eles significam é seu. O rascunho aponta "
+        "padrões que estão nos números (onde as unidades na fronteira se "
+        "concentram, quem mais serve de exemplo, o que mais precisa mudar), "
+        "e deixa as causas para você."
     )
     guardada = _lembrar(CHAVE_LEITURA, "")
+    vazio = not str(st.session_state.get(CHAVE_LEITURA, "")).strip()
+    st.button(
+        "Sugerir um rascunho" if vazio else "Trocar pelo rascunho",
+        key="sugerir_rascunho",
+        on_click=_usar_rascunho,
+        args=(resultado, calculo.tabela_calculada()),
+        help=None if vazio else "Apaga o que está escrito e põe o rascunho no lugar.",
+    )
     leitura = st.text_area(
         "Leitura dos resultados",
         placeholder="Ex.: as unidades na fronteira concentram-se nos anos "
@@ -312,7 +336,7 @@ def pagina_relatorio():
         st.write("")
         escolhas = _escolhas()
         st.write("")
-        leitura = _leitura()
+        leitura = _leitura(resultado)
         st.write("")
         _exportar(resultado, escolhas, leitura, publico, titulo, sobre)
 

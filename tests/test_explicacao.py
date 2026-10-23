@@ -186,3 +186,53 @@ def test_sobre_os_dados_diz_o_papel_de_cada_coluna(tabela):
     assert texto.startswith("23 unidades avaliadas (coluna 'DMU'), da planilha navios.csv.")
     assert f"Recursos consumidos (inputs): {CUSTO} e {PARADA}." in texto
     assert f"Resultados indesejáveis, que se quer reduzir: {GAS}." in texto
+
+
+# ===========================================================================
+# 5. O rascunho da leitura (22/10/2026)
+# ===========================================================================
+
+def test_o_rascunho_descreve_os_padroes_dos_navios(tabela):
+    resultado = rodar(tabela, "bcc", "VRS", "outputs", "input")
+    texto = explicacao.rascunho_da_leitura(resultado, tabela)
+
+    assert texto.startswith(
+        "Por Ano, as unidades na fronteira se distribuem assim: 2023, 4 de 6; "
+        "2020, 3 de 6; 2021, 1 de 6; 2022, nenhuma de 5."
+    )
+    assert "O índice médio vai de 81% (2021) a 91% (2023)." in texto
+    assert "Por Navio," in texto
+    assert "E (para 9 outras), T (para 7 outras) e I (para 6 outras)" in texto
+    assert f"aumentar {BARRIS} (15 unidades)" in texto
+
+
+def test_o_rascunho_nao_diz_causa_e_pede_para_completar(tabela):
+    texto = explicacao.rascunho_da_leitura(rodar(tabela), tabela)
+
+    assert texto.endswith(
+        "[Completar com o que explica esses padrões, que os números sozinhos "
+        "não dizem.]"
+    )
+    for palavra in ("porque", "devido", "causa"):
+        assert palavra not in texto.lower().split("[completar")[0]
+
+
+def test_na_ddf_o_rascunho_fala_em_distancia(tabela):
+    texto = explicacao.rascunho_da_leitura(rodar(tabela), tabela)
+
+    assert "A distância média até a fronteira vai de" in texto
+    assert "O índice médio" not in texto
+
+
+def test_sem_coluna_de_grupo_o_rascunho_pula_essa_parte():
+    """As IES têm um nome por linha e nenhuma coluna ignorada."""
+    dados = ler_dados(RAIZ / "data" / "ccr_bcc_ies_freitasalves2016.xlsx")
+    colunas = list(dados.columns)
+    resultado = calcular(dados, ConfiguracaoDEA(
+        coluna_id="DMU", inputs=colunas[1:3], outputs_bons=[colunas[3]],
+        modelo="ccr", tipo_retorno="CRS", orientacao="outputs",
+    ))
+    texto = explicacao.rascunho_da_leitura(resultado, dados)
+
+    assert not texto.startswith("Por ")
+    assert texto.startswith("As unidades que mais servem de exemplo para as outras são FACAMP")

@@ -372,3 +372,156 @@ def cuidados(resultado):
             f"o cálculo não encontrou solução, e ela fica sem número."
         )
     return lista
+
+
+# ===========================================================================
+# O rascunho da leitura dos resultados
+# ===========================================================================
+# Pedido de Julia em 22/10/2026: um botão que preenche o campo da leitura com
+# um rascunho, que a pessoa edita. O rascunho só DESCREVE padrões que estão
+# nos números: onde as unidades na fronteira se concentram, quem mais serve
+# de exemplo, o que mais precisa mudar. Não diz causa, porque causa pede
+# conhecer a operação, e termina lembrando disso. É uma regra fixa, e não
+# IA: os mesmos dados dão sempre o mesmo texto.
+
+# Uma coluna ignorada serve para agrupar quando tem poucos valores, repetidos:
+# Ano (4 valores em 23 linhas) e Navio (6) servem; um nome por linha não.
+MAXIMO_DE_GRUPOS = 8
+COLUNAS_DE_GRUPO_CITADAS = 2
+
+
+def _colunas_de_grupo(resultado, dados):
+    """As colunas ignoradas que servem para agrupar, das de menos grupos."""
+    config = resultado.configuracao
+    usadas = set(config.colunas_usadas())
+    n = len(dados)
+    candidatas = []
+    for coluna in dados.columns:
+        if coluna in usadas:
+            continue
+        grupos = dados[coluna].nunique(dropna=True)
+        if 2 <= grupos <= min(MAXIMO_DE_GRUPOS, n // 2):
+            candidatas.append((grupos, coluna))
+    return [coluna for _, coluna in sorted(candidatas)][:COLUNAS_DE_GRUPO_CITADAS]
+
+
+def _nome_do_grupo(valor):
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    return str(valor)
+
+
+def _frases_por_grupo(resultado, dados, coluna):
+    """Como as unidades na fronteira e o índice médio se distribuem nos grupos."""
+    config = resultado.configuracao
+    juntos = dados[[config.coluna_id, coluna]].merge(
+        resultado.indices, on=config.coluna_id
+    )
+    por_grupo = juntos.groupby(coluna).agg(
+        na_fronteira=("eficiente", "sum"),
+        total=("eficiente", "size"),
+        media=("indice_eficiencia", "mean"),
+    )
+    por_grupo["fracao"] = por_grupo["na_fronteira"] / por_grupo["total"]
+    por_grupo = por_grupo.sort_values(["fracao", "na_fronteira"], ascending=False)
+
+    partes = []
+    for grupo, linha in por_grupo.iterrows():
+        quantas = int(linha["na_fronteira"])
+        total = int(linha["total"])
+        if quantas:
+            partes.append(f"{_nome_do_grupo(grupo)}, {quantas} de {total}")
+        else:
+            partes.append(f"{_nome_do_grupo(grupo)}, nenhuma de {total}")
+    frases = [f"Por {coluna}, as unidades na fronteira se distribuem assim: "
+              f"{'; '.join(partes)}."]
+
+    medias = por_grupo["media"].dropna()
+    if len(medias) >= 2:
+        menor, maior = medias.idxmin(), medias.idxmax()
+        if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+            frases.append(
+                f"A distância média até a fronteira vai de "
+                f"{_pct(medias[menor])} ({_nome_do_grupo(menor)}) a "
+                f"{_pct(medias[maior])} ({_nome_do_grupo(maior)})."
+            )
+        else:
+            frases.append(
+                f"O índice médio vai de {_pct(medias[menor])} "
+                f"({_nome_do_grupo(menor)}) a {_pct(medias[maior])} "
+                f"({_nome_do_grupo(maior)})."
+            )
+    return frases
+
+
+def _frase_dos_exemplos(resultado):
+    """As unidades que mais servem de exemplo para as outras."""
+    if resultado.benchmarks is None:
+        return None
+    coluna = resultado.configuracao.coluna_id
+    tabela = resultado.benchmarks
+    outras = tabela[(tabela[coluna] != tabela["referencia"]) & (tabela["lambda"] > 1e-6)]
+    if outras.empty:
+        return None
+    contagem = outras.groupby("referencia")[coluna].nunique().sort_values(ascending=False)
+    citadas = [f"{ref} (para {int(n)} {_plural(int(n), 'outra', 'outras')})"
+               for ref, n in contagem.head(REFERENCIAS_CITADAS).items()]
+    return (f"As unidades que mais servem de exemplo para as outras são "
+            f"{_lista(citadas)}.")
+
+
+def _frase_das_mudancas(resultado, dados):
+    """O que mais precisa mudar, entre as unidades que podem melhorar."""
+    config = resultado.configuracao
+    if dados is None or resultado.alvos is None:
+        return None
+    coluna = config.coluna_id
+    fora = resultado.indices.loc[resultado.indices["situacao"] == "ineficiente", coluna]
+    if fora.empty:
+        return None
+    alvos = resultado.alvos.set_index(coluna).loc[lambda t: t.index.isin(fora)]
+    observados = dados.set_index(coluna)
+
+    contagem = []
+    for variavel in alvos.columns:
+        if variavel not in observados.columns:
+            continue
+        alvo = alvos[variavel].astype(float)
+        observado = observados.loc[alvo.index, variavel].astype(float)
+        relativa = (alvo - observado) / observado.abs().clip(lower=1e-9)
+        sobe = int((relativa > MUDANCA_MINIMA).sum())
+        desce = int((relativa < -MUDANCA_MINIMA).sum())
+        if sobe:
+            contagem.append((sobe, f"aumentar {variavel}"))
+        if desce:
+            contagem.append((desce, f"reduzir {variavel}"))
+    if not contagem:
+        return None
+    contagem.sort(key=lambda par: -par[0])
+    partes = [f"{acao} ({n} {_plural(n, 'unidade', 'unidades')})"
+              for n, acao in contagem[:2]]
+    return (f"Entre as {len(fora)} que podem melhorar, as mudanças mais "
+            f"frequentes são {_lista(partes)}.")
+
+
+def rascunho_da_leitura(resultado, dados=None):
+    """
+    Um rascunho da leitura dos resultados, para a pessoa editar.
+
+    Exemplo, BCC nos navios:
+        "Por Ano, as unidades na fronteira se distribuem assim: 2023, 4 de
+        6; 2020, 3 de 6; 2021, 1 de 6; 2022, nenhuma de 5. O índice médio vai
+        de 81% (2021) a 91% (2023). ..."
+    """
+    frases = []
+    if dados is not None:
+        for coluna in _colunas_de_grupo(resultado, dados):
+            frases.extend(_frases_por_grupo(resultado, dados, coluna))
+    for frase in (_frase_dos_exemplos(resultado), _frase_das_mudancas(resultado, dados)):
+        if frase:
+            frases.append(frase)
+    frases.append(
+        "[Completar com o que explica esses padrões, que os números sozinhos "
+        "não dizem.]"
+    )
+    return " ".join(frases)
