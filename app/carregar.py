@@ -11,11 +11,12 @@ Pedir para o usuário informar separador e decimal antes de ele ver o arquivo é
 onde a maioria desiste. Ele confere olhando a tabela, não preenchendo um
 formulário sobre um arquivo que ainda não viu.
 
-O que esta tela ainda NÃO faz, e por decisão e não por esquecimento:
-reconhecer sozinha decimal com vírgula, separador diferente e outros formatos
-de planilha. Isso é "leitura tolerante a formatos diferentes", que o cronograma
-aprovado põe na quinzena 6, junto com o resto do acabamento. Por ora o ajuste
-oferece o que o motor já sabe fazer: pular linhas do topo e escolher a aba.
+Desde a T3 da quinzena 6 (22/10/2026), a leitura é tolerante: a biblioteca
+reconhece sozinha o CSV com ponto e vírgula e vírgula decimal, descarta linha
+e coluna inteiramente vazias e mantém como texto o código com zero à
+esquerda. Tudo o que ela ajusta volta em `tabela.attrs["leitura"]`, e esta
+tela mostra logo abaixo da faixa do que foi lido. O ajuste manual continua
+sendo o que não dá para adivinhar: pular linhas do topo e escolher a aba.
 """
 
 import io as biblioteca_io
@@ -181,6 +182,16 @@ def _faixa_do_que_foi_lido(nome, aba_lida, tabela):
     partes.append(f"{n_linhas} linha" + ("s" if n_linhas != 1 else ""))
     partes.append(f"{n_colunas} coluna" + ("s" if n_colunas != 1 else ""))
     st.success("Lido: " + " · ".join(partes))
+
+    # O que a biblioteca ajustou sozinha. Vem logo abaixo, e não escondido,
+    # porque a pessoa precisa saber que a tabela que ela vê não é exatamente
+    # a do arquivo: uma linha a menos, uma coluna lida como texto.
+    ajustes = tabela.attrs.get("leitura") or []
+    if ajustes:
+        st.info(
+            "**Ajustei a leitura:**\n\n" + "\n".join(f"- {a}" for a in ajustes),
+            icon="🔧",
+        )
 
 
 def _ajuste_de_leitura(abas):

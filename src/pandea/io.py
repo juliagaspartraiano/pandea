@@ -20,7 +20,9 @@ onde se decide como uma planilha vira tabela.
 """
 
 import os               # para verificar se o arquivo existe e ler a extensão
+import re               # para reconhecer um número escrito como texto
 from io import BytesIO  # um "arquivo" que existe só na memória, sem tocar o disco
+from io import StringIO # o mesmo, para texto já decodificado
 
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
 
@@ -123,14 +125,19 @@ def listar_abas(origem):
     if extensao == ".csv":
         return []
 
-    if extensao not in (".xlsx", ".xls"):
+    _recusar_xls(nome, extensao)
+
+    if extensao != ".xlsx":
         tipo = f"'{extensao}'" if extensao else "sem extensão no nome"
         raise ValueError(
             f"Não sei olhar as abas do arquivo '{nome}': {tipo}.\n"
             f"Por enquanto, o sistema aceita apenas CSV (.csv) e Excel (.xlsx)."
         )
 
-    abas = pd.ExcelFile(fonte).sheet_names
+    try:
+        abas = pd.ExcelFile(fonte).sheet_names
+    except Exception as erro:
+        raise ValueError(_frase_de_arquivo_ilegivel(nome, "Excel", erro))
 
     # Deixamos o arquivo rebobinado para quem for lê-lo em seguida. Sem isto,
     # a leitura logo depois desta função encontraria o arquivo já consumido.
@@ -194,29 +201,52 @@ def ler_dados(origem, linhas_a_pular=0, aba=0):
     # mensagens de erro, a extensão e o objeto que o pandas vai ler.
     nome, extensao, fonte = _preparar_origem(origem)
 
+    _recusar_xls(nome, extensao)
+
+    # O que foi ajustado no caminho, para quem chamou poder dizer ao usuário.
+    relato = []
+
     # --- Passo 2: ler conforme o tipo ---------------------------------------
     if extensao == ".csv":
         # Arquivo CSV: o parâmetro "aba" não se aplica (CSV não tem abas).
-        tabela = pd.read_csv(fonte, skiprows=linhas_a_pular)
+        tabela, decimal_virgula = _ler_csv(nome, fonte, linhas_a_pular, relato)
 
-    elif extensao in (".xlsx", ".xls"):
+    elif extensao == ".xlsx":
         # Arquivo Excel. Tentamos ler a aba pedida.
+        #
+        # O dtype=object faz o pandas entregar cada célula como ela está, sem
+        # converter. Sem ele, a célula de texto "001" chega como o número 1, e
+        # o código da unidade perde o zero à esquerda. A conversão para número
+        # é feita depois, por nós, em `_converter_colunas`.
+        decimal_virgula = False
         try:
-            tabela = pd.read_excel(fonte, sheet_name=aba, skiprows=linhas_a_pular)
-        except ValueError:
+            tabela = pd.read_excel(
+                fonte, sheet_name=aba, skiprows=linhas_a_pular, dtype=object
+            )
+        except ValueError as erro_original:
             # Caímos aqui quando a aba pedida não existe.
             # Para ajudar, listamos as abas que DE FATO existem no arquivo.
             # Antes de reler, rebobinamos: a tentativa acima já consumiu o
             # arquivo, e sem isto a segunda leitura viria vazia.
+            #
+            # Se nem a lista de abas sai, o problema não era a aba: o arquivo
+            # é que não abre como Excel.
             if hasattr(fonte, "seek"):
                 fonte.seek(0)
-            abas_existentes = pd.ExcelFile(fonte).sheet_names
+            try:
+                abas_existentes = pd.ExcelFile(fonte).sheet_names
+            except Exception:
+                raise ValueError(
+                    _frase_de_arquivo_ilegivel(nome, "Excel", erro_original)
+                )
             raise ValueError(
                 f"A aba '{aba}' não foi encontrada no arquivo '{nome}'.\n"
                 f"As abas disponíveis são: {abas_existentes}.\n"
                 f"Verifique o nome (atenção a espaços e maiúsculas/minúsculas) "
                 f"e tente novamente."
             )
+        except Exception as erro:
+            raise ValueError(_frase_de_arquivo_ilegivel(nome, "Excel", erro))
 
     else:
         # Extensão que não sabemos tratar. Quando o arquivo veio sem extensão
@@ -227,10 +257,263 @@ def ler_dados(origem, linhas_a_pular=0, aba=0):
             f"Por enquanto, o sistema aceita apenas CSV (.csv) e Excel (.xlsx)."
         )
 
-    # --- Passo 3: devolver a tabela -----------------------------------------
+    # --- Passo 3: arrumar o que a planilha traz além dos dados --------------
+    tabela = _descartar_vazias(tabela, linhas_a_pular, relato)
+    tabela = _converter_colunas(tabela, decimal_virgula, relato)
+
+    # --- Passo 4: devolver a tabela -----------------------------------------
     # Repare: a função NÃO calcula nada e NÃO decide papéis de colunas.
     # Ela só entrega os dados lidos. O resto é tarefa de outras funções.
+    #
+    # O relato vai junto, em `tabela.attrs`, que é o lugar que o pandas
+    # reserva para anotações sobre a tabela. Assim a função continua
+    # devolvendo só a tabela, como sempre, e quem quiser saber o que foi
+    # ajustado lê `tabela.attrs["leitura"]`.
+    tabela.attrs["leitura"] = relato
     return tabela
+
+
+# ===========================================================================
+# A leitura tolerante (quinzena 6, T3)
+# ===========================================================================
+# Planilha de terceiro raramente vem como a nossa. Os casos abaixo apareceram
+# no teste com planilha real de 24/08/2026 e nas bases de setembro, e estão na
+# seção 5.1 do plano da quinzena 1. Em todos, a regra é a mesma: ajustar
+# sozinho o que tem uma leitura só, e dizer o que foi ajustado.
+
+# Um número escrito como texto. Duas formas, porque o separador decimal muda:
+# com ponto (3.5), que é o do Python e do Excel em inglês, e com vírgula
+# (3,5), que é o do Excel em português. Na forma brasileira, o ponto que vem
+# antes de três dígitos é separador de milhar (1.234,5).
+_NUMERO_COM_PONTO = re.compile(r"^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$")
+_NUMERO_SO_COM_VIRGULA = re.compile(r"^[+-]?\d+,\d+$")
+_NUMERO_BRASILEIRO = re.compile(r"^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$")
+
+# Um inteiro com zero à esquerda, como o código de filial "001". Quem escreve
+# assim está escrevendo um nome, e não uma quantidade.
+_ZERO_A_ESQUERDA = re.compile(r"^[+-]?0\d+$")
+
+
+def _recusar_xls(nome, extensao):
+    """
+    O Excel antigo (.xls) não é lido, e a frase diz o que fazer.
+
+    Ler .xls pede uma biblioteca a mais (o xlrd), só para um formato que o
+    Excel deixou de gravar por padrão em 2007. Sem esta frase, o usuário
+    receberia um erro do pandas, em inglês, pedindo para instalar o xlrd.
+    """
+    if extensao == ".xls":
+        raise ValueError(
+            f"O arquivo '{nome}' está no formato antigo do Excel (.xls), que o "
+            f"sistema não lê.\n"
+            f"Abra o arquivo no Excel, use Arquivo, Salvar como, e escolha "
+            f"\"Pasta de Trabalho do Excel (.xlsx)\". Depois suba o arquivo novo."
+        )
+
+
+def _frase_de_arquivo_ilegivel(nome, formato, erro):
+    """
+    A frase de quando o arquivo não abre, em português e com o que fazer.
+
+    O detalhe técnico vai no fim, separado, porque ele vem do pandas e em
+    inglês: não serve a quem usa a tela, mas serve a quem for investigar.
+    """
+    return (
+        f"Não consegui ler '{nome}' como {formato}. O arquivo pode estar "
+        f"corrompido, protegido por senha, ou ser de outro tipo com a extensão "
+        f"trocada.\n"
+        f"Abra o arquivo no Excel e salve de novo como .xlsx ou como CSV. Se "
+        f"ele abrir no Excel e mesmo assim não subir aqui, avise quem mantém o "
+        f"sistema.\n"
+        f"(Detalhe técnico: {type(erro).__name__}: {erro})"
+    )
+
+
+def _ler_csv(nome, fonte, linhas_a_pular, relato):
+    """
+    Lê um CSV descobrindo sozinha a codificação e o separador.
+
+    Devolve (tabela, decimal_virgula). O segundo diz se os números devem ser
+    lidos na forma brasileira, e quem converte é `_converter_colunas`.
+
+    Por que não deixar com o pandas. O pandas supõe UTF-8 e vírgula como
+    separador. O Excel em português no Windows grava o contrário: separador
+    ponto e vírgula, vírgula decimal e, conforme a versão, codificação
+    Windows-1252 em vez de UTF-8. Com as suposições do pandas, um arquivo
+    assim chega como uma coluna só, ou com um erro em inglês sobre bytes.
+
+    Todas as células são lidas como texto (dtype=str), pelo mesmo motivo do
+    Excel: a conversão para número é nossa, para não perder o zero à esquerda.
+    """
+    # --- Os bytes do arquivo ------------------------------------------------
+    if isinstance(fonte, str):
+        with open(fonte, "rb") as arquivo:
+            conteudo = arquivo.read()
+    else:
+        conteudo = fonte.read()
+
+    # --- A codificação ------------------------------------------------------
+    # UTF-8 primeiro, porque é o que quase tudo grava hoje; o "-sig" aceita a
+    # marca que o Excel põe no começo. Se não for UTF-8, é Windows-1252, que é
+    # o que o Excel em português grava no "CSV (separado por vírgulas)".
+    try:
+        texto = conteudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = conteudo.decode("cp1252", errors="replace")
+        relato.append(
+            "O arquivo não estava em UTF-8; li com a codificação do Excel no "
+            "Windows. Confira se os acentos saíram certos."
+        )
+
+    # --- O separador --------------------------------------------------------
+    # Olhamos a linha do cabeçalho e contamos os candidatos. A linha de dados
+    # não serve, porque nela a vírgula pode ser decimal.
+    linhas = texto.splitlines()
+    cabecalho = linhas[linhas_a_pular] if len(linhas) > linhas_a_pular else ""
+    contagem = {sep: cabecalho.count(sep) for sep in (",", ";", "\t")}
+    separador = max(contagem, key=contagem.get)
+    if contagem[separador] == 0:
+        separador = ","
+
+    decimal_virgula = separador == ";"
+    if decimal_virgula:
+        relato.append(
+            "Li o arquivo com ponto e vírgula separando as colunas e vírgula "
+            "nas casas decimais, que é como o Excel em português grava CSV."
+        )
+    elif separador == "\t":
+        relato.append("Li o arquivo com tabulação separando as colunas.")
+
+    try:
+        tabela = pd.read_csv(
+            StringIO(texto),
+            sep=separador,
+            skiprows=linhas_a_pular,
+            dtype=str,
+            skipinitialspace=True,
+        )
+    except pd.errors.EmptyDataError:
+        raise ValueError(
+            f"O arquivo '{nome}' está vazio, ou só tem as linhas que foram "
+            f"puladas no topo.\n"
+            f"Confira se é o arquivo certo e, em Ajustar leitura, se o número "
+            f"de linhas a pular não está grande demais."
+        )
+    except Exception as erro:
+        raise ValueError(_frase_de_arquivo_ilegivel(nome, "CSV", erro))
+
+    return tabela, decimal_virgula
+
+
+def _descartar_vazias(tabela, linhas_a_pular, relato):
+    """
+    Tira as linhas e as colunas que não têm nada, e diz quais foram.
+
+    A linha vazia aparece quando o cabeçalho ocupa duas linhas com células
+    mescladas: o pandas usa a primeira como cabeçalho e lê a segunda como uma
+    linha de dados inteiramente em branco. Essa linha fantasma põe um buraco
+    em toda coluna, e todas as colunas de números passam a parecer
+    incompletas. Foi o achado do teste de 24/08/2026.
+
+    A coluna vazia aparece quando a planilha tem formatação além dos dados: o
+    pandas lê a coluna formatada e a chama de "Unnamed: 7".
+
+    O número da linha no relato é o da planilha, contando o cabeçalho e as
+    linhas puladas, para a pessoa achar a linha no Excel.
+    """
+    linhas_vazias = tabela.index[tabela.isna().all(axis=1)]
+    if len(linhas_vazias):
+        # +2: uma porque o índice começa em 0, outra pelo cabeçalho.
+        numeros = [int(i) + 2 + linhas_a_pular for i in linhas_vazias]
+        mostrar = ", ".join(str(n) for n in numeros[:5])
+        if len(numeros) > 5:
+            mostrar += f" e mais {len(numeros) - 5}"
+        s = "s" if len(numeros) != 1 else ""
+        relato.append(
+            f"Descartei {len(numeros)} linha{s} inteiramente vazia{s} "
+            f"(linha{s} {mostrar} da planilha)."
+        )
+        tabela = tabela.drop(index=linhas_vazias).reset_index(drop=True)
+
+    colunas_vazias = [c for c in tabela.columns if tabela[c].isna().all()]
+    if colunas_vazias:
+        nomes = ", ".join(f"'{c}'" for c in colunas_vazias)
+        s = "s" if len(colunas_vazias) != 1 else ""
+        relato.append(
+            f"Descartei {len(colunas_vazias)} coluna{s} sem nenhum valor: {nomes}."
+        )
+        tabela = tabela.drop(columns=colunas_vazias)
+
+    return tabela
+
+
+def _converter_colunas(tabela, decimal_virgula, relato):
+    """
+    Transforma em número as colunas que são números, e só elas.
+
+    Uma coluna vira número quando TODAS as células preenchidas são números,
+    escritos como número ou como texto. Basta uma palavra para a coluna ficar
+    como texto, e aí é a tela que diz à pessoa qual célula impede.
+
+    A exceção é o zero à esquerda: uma coluna com "001" fica texto, porque é
+    código de unidade, e convertê-la apagaria o zero. Era o defeito anotado em
+    24/09/2026, com as filiais do varejo.
+    """
+    for coluna in tabela.columns:
+        preenchidas = tabela[coluna].dropna()
+        if preenchidas.empty:
+            continue
+
+        textos = [str(v).strip() for v in preenchidas if isinstance(v, str)]
+        com_zero = [t for t in textos if _ZERO_A_ESQUERDA.match(t)]
+        if com_zero:
+            tabela[coluna] = tabela[coluna].map(
+                lambda v: v if pd.isna(v) else str(v).strip()
+            )
+            relato.append(
+                f"Mantive '{coluna}' como texto, e não como número, porque tem "
+                f"zero à esquerda (ex.: {com_zero[0]})."
+            )
+            continue
+
+        normalizados = tabela[coluna].map(
+            lambda v: v if pd.isna(v) else _numero_como_texto(v, decimal_virgula)
+        )
+        if normalizados.dropna().size == preenchidas.size:
+            tabela[coluna] = pd.to_numeric(normalizados)
+        else:
+            tabela[coluna] = tabela[coluna].infer_objects()
+
+    return tabela
+
+
+def _numero_como_texto(valor, decimal_virgula):
+    """
+    O número que a célula traz, escrito com ponto decimal, ou None.
+
+    Devolve texto, e não número, para o `pd.to_numeric` decidir depois se a
+    coluna é de inteiros ou de decimais, como o pandas faria sozinho.
+
+    Com `decimal_virgula` (o CSV com ponto e vírgula), o texto segue a forma
+    brasileira: vírgula decimal e ponto de milhar. Sem, aceita "3.5" e também
+    "3,5", sem milhar: é a célula de texto no Excel, onde quem digitou em
+    português escreveu a vírgula.
+    """
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, (int, float)):
+        return str(valor)
+
+    texto = str(valor).strip()
+    if decimal_virgula:
+        if _NUMERO_BRASILEIRO.match(texto):
+            return texto.replace(".", "").replace(",", ".")
+        return None
+    if _NUMERO_COM_PONTO.match(texto):
+        return texto
+    if _NUMERO_SO_COM_VIRGULA.match(texto):
+        return texto.replace(",", ".")
+    return None
 
 
 def salvar_resultados(resultado, caminho, dados=None):

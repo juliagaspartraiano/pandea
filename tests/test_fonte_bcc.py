@@ -115,9 +115,10 @@ def nome_da_dmu(valor, coluna_id):
     """
     O nome da unidade como a fonte o escreve.
 
-    As filiais do varejo são 001 a 048, e o `ler_dados` as devolve como número:
-    o `pd.read_excel` converte texto que parece número. O zero à esquerda volta
-    aqui, para o nome bater com o gabarito.
+    As filiais do varejo são 001 a 048. Até 22/10/2026 o `ler_dados` as
+    devolvia como número, porque o `pd.read_excel` convertia texto que parece
+    número, e o zero à esquerda voltava aqui. Desde a T3 da quinzena 6 elas já
+    chegam como texto, "001"; a conta abaixo serve às duas formas.
     """
     if coluna_id == "Filial":
         return str(int(float(valor))).zfill(3)
@@ -311,7 +312,8 @@ def test_a_eficiencia_fraca_do_agrupamento_2_aparece():
     """O caso das filiais 039, 044 e 048, descrito em fortemente_eficientes."""
     a_inputs = rodar(CASOS["varejo_grupo2"], "inputs")
     indices = a_inputs.indices.set_index("Filial")
-    fracas = {39, 44, 48}
+    # Texto, com o zero à esquerda, desde a T3 da quinzena 6 (22/10/2026).
+    fracas = {"039", "044", "048"}
 
     assert indices.loc[list(fracas), "eficiente"].all()
     assert not fracas & fortemente_eficientes(a_inputs, "Filial")
@@ -406,7 +408,7 @@ def test_o_resumo_separa_as_fracamente_eficientes():
     """
     a_inputs = rodar(CASOS["varejo_grupo2"], "inputs")
     resumo = a_inputs.resumo()
-    assert set(resumo["quais_fracamente_eficientes"]) == {39, 44, 48}
+    assert set(resumo["quais_fracamente_eficientes"]) == {"039", "044", "048"}
     assert resumo["fracamente_eficientes"] == 3
     assert resumo["fortemente_eficientes"] == len(
         fortemente_eficientes(a_inputs, "Filial")
@@ -427,5 +429,5 @@ def test_a_situacao_diz_fracamente_eficiente():
     """
     indices = rodar(CASOS["varejo_grupo2"], "inputs").indices.set_index("Filial")
     fracas = indices[indices["situacao"] == "fracamente eficiente"]
-    assert set(fracas.index) == {39, 44, 48}
+    assert set(fracas.index) == {"039", "044", "048"}
     assert fracas["eficiente"].all()
