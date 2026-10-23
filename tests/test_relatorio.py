@@ -190,3 +190,73 @@ def test_as_eficientes_da_ddf_aparecem_no_grafico(tabela, sem_compressao):
 
     pdf = relatorio_em_pdf(resultado)
     assert tem(pdf, "0,0000  eficiente")
+
+
+# ===========================================================================
+# A versão para quem não conhece DEA, e o cabeçalho (22/10/2026)
+# ===========================================================================
+
+def test_o_cabecalho_traz_titulo_e_sobre_os_dados(tabela, sem_compressao):
+    pdf = relatorio_em_pdf(
+        rodar(tabela, "ddf", "VRS"),
+        titulo="Eficiência dos navios-plataforma",
+        descricao_dos_dados="Seis navios acompanhados em quatro anos.",
+        nome_da_planilha="navios.csv",
+    )
+
+    assert tem(pdf, "Eficiência dos navios-plataforma")
+    assert tem(pdf, "Seis navios acompanhados em quatro anos.")
+    assert tem(pdf, "23 unidades avaliadas")
+    assert tem(pdf, "da planilha navios.csv")
+
+
+def test_sem_titulo_fica_o_padrao(tabela, sem_compressao):
+    pdf = relatorio_em_pdf(rodar(tabela, "ddf", "VRS"), titulo="   ")
+
+    assert tem(pdf, "Relatório de eficiência")
+
+
+def test_a_versao_para_quem_nao_conhece_explica_e_poe_o_tecnico_no_anexo(
+        tabela, sem_compressao):
+    resultado = rodar(tabela, "bcc", "VRS", "outputs", "input")
+    simples = relatorio_em_pdf(resultado, publico="leigo", dados=tabela)
+    tecnico = relatorio_em_pdf(resultado, publico="tecnico", dados=tabela)
+
+    for secao in ("O que esta análise faz", "Unidade por unidade",
+                  "Como ler com cuidado", "Anexo técnico"):
+        assert tem(simples, secao) and not tem(tecnico, secao)
+    assert tem(simples, "Produz cerca de 52% do que poderia")
+    # As tabelas técnicas continuam, no anexo.
+    assert tem(simples, "Benchmarks")
+
+
+def test_sem_item_tecnico_marcado_nao_ha_anexo(tabela, sem_compressao):
+    resultado = rodar(tabela, "ddf", "VRS")
+    pdf = relatorio_em_pdf(resultado, publico="leigo", incluir={
+        "configuracao": False, "indices": False, "detalhe": False, "dados": False,
+    })
+
+    assert not tem(pdf, "Anexo técnico")
+    assert tem(pdf, "Como ler com cuidado")
+
+
+def test_publico_desconhecido_e_recusado(tabela):
+    with pytest.raises(ValueError, match="Não conheço o público"):
+        relatorio_em_pdf(rodar(tabela, "ddf", "VRS"), publico="gestor")
+
+
+def test_a_pagina_oferece_os_dois_publicos(tabela):
+    pagina = AppTest.from_string(
+        PREAMBULO + "from app.relatorio import pagina_relatorio\npagina_relatorio()\n",
+        default_timeout=TEMPO_LIMITE,
+    )
+    pagina.session_state["resultado_do_calculo"] = rodar(tabela, "ddf", "VRS")
+    pagina.session_state["tabela_do_calculo"] = tabela
+    pagina.run()
+
+    escolha = pagina.radio(key="rel_publico")
+    assert escolha.value == "tecnico"
+    escolha.set_value("leigo").run()
+    pagina.text_input(key="rel_titulo").set_value("Navios").run()
+    assert not pagina.exception
+    assert "**Navios**" in [m.value for m in pagina.markdown]

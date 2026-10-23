@@ -46,7 +46,8 @@ import pandas as pd
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-from pandea.contrato import NOME_DO_MODELO
+from pandea import explicacao
+from pandea.contrato import INDICE_MENOR_E_MELHOR, NOME_DO_MODELO
 from pandea.io import _tabela_da_configuracao
 from pandea.viz import COR_EFICIENTE, COR_FRACA, COR_INEFICIENTE
 
@@ -60,6 +61,13 @@ ITENS_DO_RELATORIO = {
     "detalhe": True,
     "dados": False,
     "validacao": True,
+}
+
+# Para quem é o relatório. Decidido por Julia em 22/10/2026: dois níveis, e a
+# pergunta é sobre quem vai LER, e não sobre quanto sabe quem gera o PDF.
+PUBLICOS = {
+    "tecnico": "Quem conhece DEA",
+    "leigo": "Quem não conhece DEA",
 }
 
 _COR_DA_SITUACAO = {
@@ -235,7 +243,7 @@ def _secao_indices(pdf, resultado):
             larguras=(70, 50, 60))
 
 
-def _secao_grafico(pdf, resultado):
+def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     """
     As barras, uma por unidade, na ordem da tabela de índices.
 
@@ -276,7 +284,9 @@ def _secao_grafico(pdf, resultado):
             cor = _COR_DA_SITUACAO.get(linha["situacao"], _COR_SEM_SOLUCAO)
             pdf.set_fill_color(*_rgb(cor))
             comprimento = max(float(valor) / maximo * largura_total, 0)
-            rotulo = _numero(valor)
+            # Na versão para quem não conhece DEA, o número sai em
+            # porcentagem, que é como o texto da explicação o descreve.
+            rotulo = explicacao._pct(valor) if em_porcentagem else _numero(valor)
             if comprimento > 0:
                 pdf.rect(pdf.l_margin + largura_rotulo, y + 0.5, comprimento,
                          altura - 1, style="F")
@@ -294,7 +304,7 @@ def _secao_grafico(pdf, resultado):
 
     pdf.set_fill_color(255, 255, 255)
     pdf.ln(2)
-    _paragrafo(pdf, resultado.como_ler_o_indice(), tamanho=8, estilo="I")
+    _paragrafo(pdf, legenda or resultado.como_ler_o_indice(), tamanho=8, estilo="I")
 
 
 def _secao_detalhe(pdf, resultado):
@@ -356,17 +366,144 @@ def _secao_validacao(pdf, resultado, validacao):
 
 
 # ===========================================================================
+# A versão para quem não conhece DEA
+# ===========================================================================
+# As frases vêm de `explicacao.py`. Aqui só se decide a ordem e o desenho.
+# As tabelas técnicas não somem: vão para um anexo no fim, para quem quiser
+# conferir os números.
+
+def _situacao_simples(situacao, indice, modelo):
+    if situacao == "eficiente":
+        return "na fronteira"
+    if situacao == "fracamente eficiente":
+        return "na fronteira, com um ponto a ajustar"
+    if situacao != "ineficiente" or pd.isna(indice):
+        return "sem resultado"
+    if INDICE_MENOR_E_MELHOR[modelo]:
+        return f"pode melhorar cerca de {explicacao._pct(indice)}"
+    return f"pode melhorar (índice de {explicacao._pct(indice)})"
+
+
+def _secao_unidades(pdf, resultado, dados):
+    _titulo_de_secao(pdf, "Unidade por unidade")
+    _paragrafo(
+        pdf,
+        "Da que está mais perto da fronteira para a que está mais longe. Os "
+        "números de \"para chegar à fronteira\" são os valores que a unidade "
+        "teria se estivesse na fronteira, com as unidades de exemplo como "
+        "referência.",
+        tamanho=8,
+    )
+    pdf.ln(1)
+    coluna = resultado.configuracao.coluna_id
+    for _, linha in resultado.indices_ordenados().iterrows():
+        unidade = linha[coluna]
+        if pdf.get_y() > pdf.h - 40:
+            pdf.add_page()
+        cor = _COR_DA_SITUACAO.get(linha["situacao"], _COR_SEM_SOLUCAO)
+        pdf.set_fill_color(*_rgb(cor))
+        pdf.rect(pdf.l_margin, pdf.get_y() + 1.3, 2.5, 2.5, style="F")
+        pdf.set_fill_color(255, 255, 255)
+        pdf.set_x(pdf.l_margin + 4)
+        pdf.set_font("Helvetica", style="B", size=9)
+        pdf.cell(
+            0, 5,
+            _texto(f"{unidade}: {_situacao_simples(linha['situacao'], linha['indice_eficiencia'], resultado.configuracao.modelo)}"),
+            new_x=XPos.LMARGIN, new_y=YPos.NEXT,
+        )
+        pdf.set_x(pdf.l_margin + 4)
+        pdf.set_font("Helvetica", size=9)
+        pdf.multi_cell(0, 4.5, _texto(explicacao.frase_da_unidade(resultado, unidade, dados)),
+                       new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        exemplos = explicacao.referencias(resultado, unidade)
+        if exemplos:
+            pdf.set_x(pdf.l_margin + 4)
+            pdf.set_font("Helvetica", style="I", size=8)
+            pdf.multi_cell(
+                0, 4.5,
+                _texto(f"Unidades que servem de exemplo: {explicacao._lista(exemplos)}."),
+                new_x=XPos.LMARGIN, new_y=YPos.NEXT,
+            )
+        pdf.ln(1.5)
+
+
+def _corpo_para_quem_nao_conhece(pdf, resultado, leitura, escolhas, dados,
+                                 validacao, problemas_do_tratamento):
+    _titulo_de_secao(pdf, "O que esta análise faz")
+    for paragrafo in explicacao.o_que_a_analise_faz(resultado):
+        _paragrafo(pdf, paragrafo, tamanho=10)
+        pdf.ln(1)
+
+    _titulo_de_secao(pdf, "Resumo")
+    _paragrafo(pdf, explicacao.resumo_simples(resultado))
+
+    _secao_leitura(pdf, leitura)
+
+    if escolhas["indices"]:
+        _secao_unidades(pdf, resultado, dados)
+    if escolhas["grafico"]:
+        _secao_grafico(pdf, resultado, legenda=explicacao.o_que_a_analise_faz(resultado)[1],
+                       em_porcentagem=True)
+
+    _titulo_de_secao(pdf, "Como ler com cuidado")
+    for cuidado in explicacao.cuidados(resultado):
+        _paragrafo(pdf, f"- {cuidado}", tamanho=9)
+        pdf.ln(0.5)
+
+    if escolhas["validacao"] and validacao:
+        _titulo_de_secao(pdf, "Os cálculos foram conferidos")
+        _paragrafo(
+            pdf,
+            f"Antes de entrar na ferramenta, este modelo foi conferido contra "
+            f"um resultado já publicado ({validacao['caso']}): os números "
+            f"batem. A conferência roda de novo a cada alteração no programa.",
+            tamanho=9,
+        )
+
+    tecnicos = [chave for chave in ("configuracao", "indices", "detalhe", "dados")
+                if escolhas[chave]]
+    if not tecnicos:
+        return
+    pdf.add_page()
+    _titulo_de_secao(pdf, "Anexo técnico")
+    _paragrafo(
+        pdf,
+        "Para quem quiser conferir os números ou refazer o cálculo: a "
+        "configuração usada e as tabelas que o cálculo produziu.",
+        tamanho=9,
+    )
+    if escolhas["configuracao"]:
+        _secao_configuracao(pdf, resultado, problemas_do_tratamento)
+    if escolhas["indices"]:
+        _secao_indices(pdf, resultado)
+    if escolhas["detalhe"]:
+        _secao_detalhe(pdf, resultado)
+    if escolhas["dados"] and dados is not None:
+        _secao_dados(pdf, resultado, dados)
+
+
+# ===========================================================================
 # A porta de entrada
 # ===========================================================================
 
 def relatorio_em_pdf(resultado, leitura="", incluir=None, dados=None,
                      validacao=None, problemas_do_tratamento=None,
-                     nome_da_planilha=None, data_do_relatorio=None):
+                     nome_da_planilha=None, data_do_relatorio=None,
+                     publico="tecnico", titulo=None, descricao_dos_dados=None):
     """
     O relatório de um resultado, como PDF, em bytes.
 
     O que recebe:
         resultado (ResultadoDEA): o que o cálculo devolveu.
+        publico (texto): para quem é o relatório, uma das chaves de
+            `PUBLICOS`. "tecnico" é o relatório com os termos de DEA;
+            "leigo" explica cada unidade em frases e põe as tabelas técnicas
+            num anexo.
+        titulo (texto): o título do documento; "Relatório de eficiência" se
+            vier vazio.
+        descricao_dos_dados (texto): o que os dados são, escrito por quem gera
+            o relatório. Entra no cabeçalho, antes do que a ferramenta sabe
+            sozinha.
         leitura (texto): o que a pessoa escreveu sobre os resultados. Pode
             ficar vazio, e a seção diz que não foi escrita.
         incluir (dicionário): quais itens entram, pelas chaves de
@@ -392,24 +529,51 @@ def relatorio_em_pdf(resultado, leitura="", incluir=None, dados=None,
     escolhas = dict(ITENS_DO_RELATORIO)
     escolhas.update(incluir or {})
     hoje = data_do_relatorio or date.today()
+    if publico not in PUBLICOS:
+        raise ValueError(
+            f"Não conheço o público '{publico}'. Os valores aceitos são: "
+            f"{', '.join(PUBLICOS)}."
+        )
 
     pdf = _Documento(format="A4")
     pdf.set_margins(15, 15, 15)
     pdf.set_auto_page_break(True, margin=18)
-    pdf.set_title("Relatório PANDEA")
+    pdf.set_title(_texto(titulo or "Relatório PANDEA"))
     pdf.set_creator("PANDEA")
     pdf.add_page()
 
     # --- Cabeçalho ----------------------------------------------------------
+    # O título e o "Sobre os dados" vêm de quem gera o relatório, porque a
+    # ferramenta não sabe o que os dados são (empresa, período, origem). O que
+    # ela sabe (quantas unidades, de qual planilha, o papel de cada coluna)
+    # vem logo abaixo, escrito sozinho. Pedido de Julia em 22/10/2026.
     pdf.set_font("Helvetica", style="B", size=16)
     pdf.set_text_color(*_rgb(_COR_DO_TITULO))
-    pdf.cell(0, 9, _texto("Relatório de eficiência"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.multi_cell(0, 8, _texto(titulo.strip() if titulo and titulo.strip()
+                                else "Relatório de eficiência"),
+                   new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_text_color(0, 0, 0)
-    pdf.set_font("Helvetica", size=9)
-    linha = f"{resultado.configuracao.descricao()}. Gerado pelo PANDEA em {hoje:%d/%m/%Y}"
-    if nome_da_planilha:
-        linha += f", a partir de {nome_da_planilha}"
-    _paragrafo(pdf, linha + ".", tamanho=9)
+    pdf.ln(1)
+    pdf.set_font("Helvetica", style="B", size=9)
+    pdf.cell(0, 5, _texto("Sobre os dados"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    if descricao_dos_dados and descricao_dos_dados.strip():
+        _paragrafo(pdf, descricao_dos_dados.strip(), tamanho=9)
+    _paragrafo(pdf, explicacao.sobre_os_dados(resultado, nome_da_planilha), tamanho=9)
+    pdf.set_text_color(90, 90, 90)
+    _paragrafo(
+        pdf,
+        f"Calculado com {resultado.configuracao.descricao()}. Gerado pelo "
+        f"PANDEA em {hoje:%d/%m/%Y}.",
+        tamanho=8,
+    )
+    pdf.set_text_color(0, 0, 0)
+
+    if publico == "leigo":
+        _corpo_para_quem_nao_conhece(
+            pdf, resultado, leitura, escolhas, dados, validacao,
+            problemas_do_tratamento,
+        )
+        return bytes(pdf.output())
 
     # --- As seções ------------------------------------------------------------
     if escolhas["configuracao"]:
