@@ -397,13 +397,15 @@ def _bloco_baixar(resultado):
         width="stretch",
     )
     direita.caption(
-        "Só os índices de eficiência. CSV não tem abas, e quatro arquivos "
-        "soltos seriam piores de usar do que um Excel só."
+        "Só os índices de eficiência, com o modelo, o tipo de retorno, a "
+        "orientação e o tratamento em cada linha. CSV não tem abas, e quatro "
+        "arquivos soltos seriam piores de usar do que um Excel só."
     )
 
     st.caption(
-        "O nome do arquivo traz o modelo e o tipo de retorno, para que dois "
-        "downloads da mesma tarde não fiquem indistinguíveis na pasta."
+        "O nome do arquivo traz o modelo, o tipo de retorno e, nos modelos "
+        "radiais, a orientação e o tratamento, para que dois downloads da "
+        "mesma tarde não fiquem indistinguíveis na pasta."
     )
 
 

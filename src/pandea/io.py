@@ -30,6 +30,7 @@ from pandea.contrato import (
     NOME_DO_MODELO,
     NOME_DO_TIPO_RETORNO,
     NOME_DO_TRATAMENTO,
+    REGRAS_DO_MODELO,
 )
 
 
@@ -697,25 +698,61 @@ def resultado_em_excel(resultado):
 
 def resultado_em_csv(resultado):
     """
-    Só os índices de eficiência, em CSV, em bytes.
+    Os índices de eficiência, em CSV, em bytes, com a configuração em cada
+    linha.
 
     CSV não tem abas, então aqui vai apenas a tabela principal. Espalhar as
     quatro gavetas em quatro arquivos seria pior de usar do que um Excel só, e
     quem quer as quatro tem o Excel ao lado.
 
+    **A configuração vai em quatro colunas no começo**, repetidas em toda
+    linha: modelo, tipo de retorno, orientação e tratamento do indesejável.
+    Até a T6 da quinzena 6 (22/10/2026), o CSV levava só os índices, e a regra
+    de 21/08/2026 pede que o tratamento viaje com o resultado também na
+    exportação. Colunas repetidas foram escolhidas, e não linhas de comentário
+    no topo, porque o Excel e o pandas leem o comentário como dado; é também o
+    formato dos gabaritos em `gabaritos/`. Os valores são os códigos do
+    contrato ("bcc", "VRS", "outputs", "input"), para o arquivo poder ser lido
+    por um programa. Na DDF a orientação é a lista das variáveis orientadas,
+    separadas por ponto e vírgula.
+
     O utf-8-sig é o que faz o Excel abrir os acentos corretamente.
     """
-    return resultado.indices_ordenados().to_csv(index=False).encode("utf-8-sig")
+    config = resultado.configuracao
+    tabela = resultado.indices_ordenados().copy()
+
+    if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+        orientacao = ";".join(config.orientadas_efetivas())
+    else:
+        orientacao = config.orientacao
+
+    tabela.insert(0, "modelo", config.modelo)
+    tabela.insert(1, "tipo_retorno", config.tipo_retorno)
+    tabela.insert(2, "orientacao", orientacao)
+    tabela.insert(3, "tratamento_indesejavel", config.tratamento_indesejavel or "nenhum")
+
+    return tabela.to_csv(index=False).encode("utf-8-sig")
 
 
 def nome_de_arquivo(resultado, extensao):
     """
     Um nome de arquivo que diz o que o arquivo é.
 
-    Ex.: "pandea_ddf_VRS.xlsx". O modelo e o tipo de retorno entram no nome
-    pela mesma razão que entram na aba de configuração: dois arquivos baixados
-    na mesma tarde, um em CRS e outro em VRS, precisam ser distinguíveis na
-    pasta de downloads sem abrir os dois.
+    Ex.: "pandea_ddf_VRS.xlsx" ou "pandea_bcc_VRS_outputs_inverso.xlsx". O
+    modelo e o tipo de retorno entram no nome pela mesma razão que entram na
+    aba de configuração: dois arquivos baixados na mesma tarde, um em CRS e
+    outro em VRS, precisam ser distinguíveis na pasta de downloads sem abrir os
+    dois.
+
+    Nos modelos radiais entram também a orientação e, quando há, o tratamento
+    do indesejável (T6 da quinzena 6). Sem eles, o BCC com "input" e o BCC com
+    "inverso" saíam com o mesmo nome. Na DDF a orientação não entra: é uma
+    lista de variáveis, e no nome do arquivo ficaria longa demais.
     """
     config = resultado.configuracao
-    return f"pandea_{config.modelo}_{config.tipo_retorno}.{extensao}"
+    partes = ["pandea", config.modelo, config.tipo_retorno]
+    if not REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
+        partes.append(config.orientacao)
+    if config.tratamento_indesejavel:
+        partes.append(config.tratamento_indesejavel)
+    return "_".join(partes) + f".{extensao}"
