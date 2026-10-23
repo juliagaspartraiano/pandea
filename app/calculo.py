@@ -133,6 +133,21 @@ def secao_calculo(tabela, config):
                 + str(erro)
             )
             return
+        except Exception as erro:
+            # Um erro que a biblioteca não previu. Sem isto, o Streamlit
+            # mostraria o rastro do Python, em inglês, no lugar da página. A
+            # frase diz o que a pessoa pode fazer, e o rastro fica guardado
+            # num painel fechado para quem for investigar. T4 da quinzena 6.
+            esquecer()
+            st.error(
+                "**O cálculo parou com um erro que o sistema não esperava.** "
+                "Não é um problema da sua planilha que a tela saiba apontar. "
+                "Recarregue a página e tente de novo. Se repetir, avise quem "
+                "mantém o sistema e mande junto a planilha e o painel abaixo."
+            )
+            with st.expander("Detalhe técnico"):
+                st.exception(erro)
+            return
 
         st.session_state[CHAVE_RESULTADO] = resultado
         st.session_state[CHAVE_TABELA] = tabela

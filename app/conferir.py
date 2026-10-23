@@ -178,6 +178,34 @@ def _colunas_com(classificacao: dict, papel: str):
     return [nome for nome, p in classificacao.items() if p == papel]
 
 
+def _onde_estao(tabela: pd.DataFrame, nome: str, identificadores: list):
+    """
+    Onde estão as células que impedem a coluna de ser de números.
+
+    Até a T4 da quinzena 6 (22/10/2026), a pendência dizia quantas células
+    havia, e a pessoa tinha de procurá-las na planilha. Agora diz quais, até
+    três, pelo que está escrito nelas e pela DMU da linha, que é o que a
+    pessoa acha no Excel. O número da linha não serve aqui: a leitura pode ter
+    descartado linhas vazias, e a contagem deixaria de bater com a do Excel.
+    """
+    coluna = tabela[nome]
+    convertida = pd.to_numeric(coluna, errors="coerce")
+    problemas = coluna[convertida.isna()]
+    if problemas.empty:
+        return ""
+
+    id_unico = identificadores[0] if len(identificadores) == 1 else None
+    exemplos = []
+    for indice, valor in problemas.head(3).items():
+        conteudo = "em branco" if pd.isna(valor) else f"`{valor}`"
+        if id_unico is not None:
+            exemplos.append(f"{conteudo} na DMU `{tabela.at[indice, id_unico]}`")
+        else:
+            exemplos.append(conteudo)
+    mais = " e outras" if len(problemas) > 3 else ""
+    return f" (por exemplo: {', '.join(exemplos)}{mais})"
+
+
 def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
     """
     Confere se a classificação forma um problema de DEA.
@@ -230,13 +258,16 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
         pendencias.append(
             "Falta pelo menos um **Input**. Input é o que a unidade consome "
             "e se quer economizar (custo, tempo, energia). Sem input não há "
-            "o que economizar, e não existe problema de DEA a montar."
+            "o que economizar, e não existe problema de DEA a montar. Marque "
+            "como **Input** pelo menos uma coluna, na lista acima."
         )
     if not desejaveis:
         pendencias.append(
             "Falta pelo menos um **Output desejável**. Output desejável é o "
             "que a unidade entrega e se quer aumentar (produção, vendas). Sem "
-            "ele não há o que aumentar, e não existe problema de DEA a montar."
+            "ele não há o que aumentar, e não existe problema de DEA a montar. "
+            "Marque como **Output desejável** pelo menos uma coluna, na lista "
+            "acima."
         )
 
     # --- Variáveis suficientes? --------------------------------------------
@@ -265,6 +296,11 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
     # O caso mais comum é o cabeçalho que ocupa duas linhas na planilha
     # (células mescladas): a segunda linha do cabeçalho é lida como se fosse
     # um dado, e vem vazia.
+    #
+    # Desde a T3 da quinzena 6 (22/10/2026), o `ler_dados` já descarta essas
+    # linhas e diz que descartou, então esta pendência não deve mais aparecer
+    # pela tela. Fica como segunda rede, para uma tabela que chegue aqui por
+    # outro caminho.
     vazias = tabela.index[tabela.isna().all(axis=1)]
     if len(vazias) > 0:
         posicoes = [tabela.index.get_loc(i) + 1 for i in vazias]
@@ -314,8 +350,10 @@ def _conferir_estrutura(tabela: pd.DataFrame, classificacao: dict):
 
         pendencias.append(
             f"A coluna `{nome}` está marcada como "
-            f"**{PAPEIS[papel]}**, mas não contém apenas números: {problema}. "
-            f"Corrija a planilha, ou marque esta coluna como **Ignorada**."
+            f"**{PAPEIS[papel]}**, mas não contém apenas números: {problema}"
+            f"{_onde_estao(sem_vazias, nome, identificadores)}. "
+            f"Corrija a planilha e suba de novo, ou marque esta coluna como "
+            f"**Ignorada**."
         )
 
     return pendencias

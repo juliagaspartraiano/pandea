@@ -277,6 +277,29 @@ def test_inverso_com_zero_e_recusado_e_input_calcula():
     assert not pagina.error
 
 
+def test_pendencia_de_texto_diz_onde_esta():
+    """
+    T4 da quinzena 6: a pendência aponta as células, pelo que está escrito e
+    pela DMU, em vez de só contar quantas são.
+    """
+    tabela = pd.read_excel(NAVIOS)
+    tabela[CUSTO] = tabela[CUSTO].astype(object)
+    tabela.loc[2, CUSTO] = "n/d"
+    pagina = abrir_pagina_de_dados("navios_com_texto.xlsx", planilha_em_bytes(tabela))
+    marcar(pagina, PAPEIS_DOS_NAVIOS)
+
+    aviso = textos(pagina.warning)
+    assert f"`n/d` na DMU `{tabela.loc[2, 'DMU']}`" in aviso
+    assert "marque esta coluna como **Ignorada**" in aviso
+
+
+def test_pendencia_de_input_diz_o_que_marcar():
+    pagina = abrir_pagina_de_dados(NAVIOS.name, NAVIOS.read_bytes())
+    marcar(pagina, {BARRIS: "desejavel"})
+
+    assert "Marque como **Input** pelo menos uma coluna" in textos(pagina.warning)
+
+
 def test_ccr_bloqueado_com_coluna_negativa():
     tabela = pd.read_excel(NAVIOS)
     tabela.loc[0, PARADA] = -5
