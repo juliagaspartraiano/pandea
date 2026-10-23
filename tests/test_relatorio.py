@@ -1,0 +1,164 @@
+r"""
+test_relatorio.py: o relatório em PDF, nos três modelos
+
+Este arquivo faz parte das FERRAMENTAS DE TRABALHO, e não do sistema.
+Lugar definitivo dele no projeto: tests/test_relatorio.py
+
+O que ele confere: que o PDF sai nos três modelos, que o que a pessoa escreveu
+e o tratamento do indesejável com os seus problemas entram nele, que as
+caixas da página tiram as seções desmarcadas, e que a página de relatório
+monta sem erro com um resultado. Entrou na T7 da quinzena 6.
+
+**Como o teste lê o PDF.** O PDF guarda o texto comprimido. Para procurar uma
+frase, o teste gera o documento sem compressão, trocando a classe da página
+por uma que desliga a compressão. O documento é o mesmo; só o arquivo fica
+maior. Assim não é preciso uma biblioteca a mais só para ler PDF.
+
+A aparência não é conferida aqui: foi vista com os olhos, página por página,
+em 22/10/2026.
+
+Como rodar:
+
+    uv run pytest
+"""
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+import pandea.relatorio as relatorio
+from pandea.contrato import ConfiguracaoDEA
+from pandea.core import calcular
+from pandea.io import ler_dados
+from pandea.relatorio import relatorio_em_pdf
+
+from test_tela import PREAMBULO, TEMPO_LIMITE
+
+
+RAIZ = Path(__file__).resolve().parent.parent
+NAVIOS = RAIZ / "data" / "DMUs_Inputs_Outputs.xlsx"
+
+CUSTO = "Custos operacionais ($)"
+PARADA = "Tempo de parada (dias)"
+GAS = "Quantidade de gás queimado (mmscf)"
+BARRIS = "Quantidade de barris produzidos"
+
+PROBLEMA_DE_EXEMPLO = "Um problema declarado de exemplo (Scheel, 2001)."
+
+
+@pytest.fixture(scope="module")
+def tabela():
+    return ler_dados(NAVIOS)
+
+
+def rodar(tabela, modelo, tipo_retorno, orientacao="simultanea", tratamento=None):
+    return calcular(tabela, ConfiguracaoDEA(
+        coluna_id="DMU",
+        inputs=[CUSTO, PARADA],
+        outputs_bons=[BARRIS],
+        outputs_indesejaveis=[GAS],
+        modelo=modelo,
+        tipo_retorno=tipo_retorno,
+        orientacao=orientacao,
+        tratamento_indesejavel=tratamento,
+    ))
+
+
+@pytest.fixture
+def sem_compressao(monkeypatch):
+    """Faz o relatório sair sem compressão, para o texto ser procurável."""
+    class Aberto(relatorio._Documento):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.set_compression(False)
+
+    monkeypatch.setattr(relatorio, "_Documento", Aberto)
+
+
+def tem(pdf, frase):
+    return frase.encode("latin-1") in pdf
+
+
+CASOS = [
+    ("ddf", "VRS", "simultanea", None),
+    ("bcc", "VRS", "outputs", "input"),
+    ("ccr", "CRS", "inputs", "inverso"),
+]
+
+
+@pytest.mark.parametrize("modelo, tipo_retorno, orientacao, tratamento", CASOS)
+def test_o_pdf_sai_nos_tres_modelos(tabela, modelo, tipo_retorno, orientacao, tratamento):
+    resultado = rodar(tabela, modelo, tipo_retorno, orientacao, tratamento)
+    pdf = relatorio_em_pdf(resultado, leitura="Uma leitura.", dados=tabela,
+                           incluir={"dados": True})
+
+    assert pdf.startswith(b"%PDF")
+    assert len(pdf) > 5000
+
+
+def test_a_leitura_e_o_tratamento_entram(tabela, sem_compressao):
+    resultado = rodar(tabela, "bcc", "VRS", "outputs", "inverso")
+    pdf = relatorio_em_pdf(
+        resultado,
+        leitura="As unidades da fronteira concentram-se em 2021.",
+        problemas_do_tratamento=[PROBLEMA_DE_EXEMPLO],
+    )
+
+    assert tem(pdf, "As unidades da fronteira concentram-se em 2021.")
+    assert tem(pdf, "output indesejável transformado em 1/b")
+    # O PDF escreve os parênteses com uma barra antes, então a busca vai até eles.
+    assert tem(pdf, "Um problema declarado de exemplo")
+
+
+def test_sem_leitura_a_secao_diz_que_nao_foi_escrita(tabela, sem_compressao):
+    pdf = relatorio_em_pdf(rodar(tabela, "ddf", "VRS"))
+
+    assert tem(pdf, "Nenhuma leitura foi escrita.")
+
+
+def test_as_caixas_tiram_as_secoes(tabela, sem_compressao):
+    resultado = rodar(tabela, "ddf", "VRS")
+    tudo = relatorio_em_pdf(resultado)
+    pouco = relatorio_em_pdf(
+        resultado, incluir={"grafico": False, "detalhe": False, "validacao": False}
+    )
+
+    assert tem(tudo, "Benchmarks") and not tem(pouco, "Benchmarks")
+    assert tem(tudo, "Validação") and not tem(pouco, "Validação")
+    assert tem(pouco, "Leitura dos resultados")
+
+
+def test_o_que_a_fonte_nao_escreve_e_trocado(tabela):
+    """Aspas curvas, travessão, letra grega e emoji não derrubam o PDF."""
+    resultado = rodar(tabela, "ddf", "VRS")
+    pdf = relatorio_em_pdf(resultado, leitura="“Beta” — β ≥ 0 🙂")
+
+    assert pdf.startswith(b"%PDF")
+    assert relatorio._texto("“Beta” — β ≥ 0") == '"Beta" - beta >= 0'
+
+
+def test_a_pagina_de_relatorio_monta_com_um_resultado(tabela):
+    pagina = AppTest.from_string(
+        PREAMBULO + "from app.relatorio import pagina_relatorio\npagina_relatorio()\n",
+        default_timeout=TEMPO_LIMITE,
+    )
+    pagina.session_state["resultado_do_calculo"] = rodar(tabela, "bcc", "VRS", "outputs", "input")
+    pagina.session_state["tabela_do_calculo"] = tabela
+    pagina.run()
+    assert not pagina.exception
+
+    pagina.text_area(key="leitura_do_relatorio").set_value("Minha leitura.").run()
+    pagina.checkbox(key="rel_grafico").uncheck().run()
+    assert not pagina.exception
+    assert pagina.session_state["leitura_do_relatorio__guardado"] == "Minha leitura."
+
+
+def test_a_pagina_sem_resultado_leva_aos_dados():
+    pagina = AppTest.from_string(
+        PREAMBULO + "from app.relatorio import pagina_relatorio\npagina_relatorio()\n",
+        default_timeout=TEMPO_LIMITE,
+    )
+    pagina.run()
+    assert not pagina.exception
+    assert any(b.label == "Ir para Dados e modelo" for b in pagina.button)
