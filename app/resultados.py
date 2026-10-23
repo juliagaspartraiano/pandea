@@ -408,6 +408,20 @@ def _bloco_baixar(resultado):
         "mesma tarde não fiquem indistinguíveis na pasta."
     )
 
+    # O PDF não sai daqui, e sim da página de relatório, porque ele leva a
+    # leitura escrita por quem analisou. O botão é o caminho para lá, a
+    # pedido de Julia em 22/10/2026: sem ele, quem chegava ao fim dos
+    # resultados não sabia que o relatório existia.
+    st.write("")
+    st.markdown("**Relatório em PDF**")
+    st.caption(
+        "Com a sua leitura dos resultados, em duas versões: para quem conhece "
+        "DEA e para quem não conhece."
+    )
+    navegacao.botao_ir_para_relatorio(
+        "Montar o relatório", tipo="secondary", chave="ir_relatorio_resultados"
+    )
+
 
 # ===========================================================================
 # A página

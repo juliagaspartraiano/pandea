@@ -84,6 +84,21 @@ def botao_ir_para_resultados(rotulo="Ver os resultados", tipo="primary", chave=N
     botao("resultados", rotulo, tipo, chave)
 
 
+def registrar_ida_para_relatorio(funcao):
+    """Guarda a função que leva para a página de relatório."""
+    registrar("relatorio", funcao)
+
+
+def ir_para_relatorio():
+    """Leva para a página de relatório."""
+    ir_para("relatorio")
+
+
+def botao_ir_para_relatorio(rotulo="Montar o relatório", tipo="primary", chave=None):
+    """O botão que leva para a página de relatório."""
+    botao("relatorio", rotulo, tipo, chave)
+
+
 # ===========================================================================
 # Links entre páginas
 # ===========================================================================

@@ -130,6 +130,11 @@ def montar_tela():
         icon=":material/insights:", url_path="resultados",
     )
 
+    pagina_de_relatorio = st.Page(
+        pagina_relatorio, title="Relatório",
+        icon=":material/description:", url_path="relatorio",
+    )
+
     def ir_para_dados():
         """Leva para a página de dados."""
         st.switch_page(pagina_de_dados)
@@ -138,10 +143,15 @@ def montar_tela():
         """Leva para a página de resultados."""
         st.switch_page(pagina_de_resultados)
 
+    def ir_para_relatorio():
+        """Leva para a página de relatório."""
+        st.switch_page(pagina_de_relatorio)
+
     # Deixa as funções disponíveis para qualquer página que precise delas, sem
     # que nenhuma precise conhecer a lista de páginas.
     navegacao.registrar_ida_para_dados(ir_para_dados)
     navegacao.registrar_ida_para_resultados(ir_para_resultados)
+    navegacao.registrar_ida_para_relatorio(ir_para_relatorio)
 
     pagina_de_sobre = st.Page(
         pagina_sobre, title="Sobre o projeto",
@@ -171,10 +181,7 @@ def montar_tela():
             ),
             pagina_de_dados,
             pagina_de_resultados,
-            st.Page(
-                pagina_relatorio, title="Relatório",
-                icon=":material/description:", url_path="relatorio",
-            ),
+            pagina_de_relatorio,
         ],
         "Saiba mais": [pagina_de_sobre],
     }

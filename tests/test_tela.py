@@ -357,3 +357,12 @@ def test_usar_a_ddf_troca_o_modelo_e_mantem_as_colunas(navios):
     # escolhido de novo, como da primeira vez.
     escolher_modelo(navios, "bcc")
     assert navios.selectbox(key="indesejavel_bcc").value is None
+
+
+def test_resultados_tem_o_botao_para_o_relatorio(navios):
+    """A pedido de Julia em 22/10/2026: o fim dos resultados leva ao relatório."""
+    calcular_pela_tela(navios)
+    pagina = abrir_resultados(navios)
+
+    botao = pagina.button(key="ir_relatorio_resultados")
+    assert botao.label == "Montar o relatório"
