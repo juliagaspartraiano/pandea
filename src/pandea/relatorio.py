@@ -280,6 +280,12 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
         pdf.set_xy(pdf.l_margin, y)
         pdf.cell(largura_rotulo - 2, altura, _texto(linha[coluna])[:24], align="R")
         valor = linha["indice_eficiencia"]
+        zero = pdf.l_margin + largura_rotulo
+        # A linha do zero, em cinza, para o losango de quem não tem barra ter
+        # onde se apoiar.
+        pdf.set_draw_color(170, 170, 170)
+        pdf.line(zero, y, zero, y + altura)
+        pdf.set_draw_color(0, 0, 0)
         if pd.notna(valor):
             cor = _COR_DA_SITUACAO.get(linha["situacao"], _COR_SEM_SOLUCAO)
             pdf.set_fill_color(*_rgb(cor))
@@ -288,17 +294,24 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
             # porcentagem, que é como o texto da explicação o descreve.
             rotulo = explicacao._pct(valor) if em_porcentagem else _numero(valor)
             if comprimento > 0:
-                pdf.rect(pdf.l_margin + largura_rotulo, y + 0.5, comprimento,
-                         altura - 1, style="F")
+                pdf.rect(zero, y + 0.5, comprimento, altura - 1, style="F")
             elif linha["situacao"] in _COR_DA_SITUACAO and linha["situacao"] != "ineficiente":
                 # Na DDF, quem está na fronteira tem beta 0 e não tem barra.
-                # Um quadradinho na cor dela marca o lugar, e a situação vai
-                # escrita ao lado do número, como no gráfico da tela.
-                lado = altura - 1
-                pdf.rect(pdf.l_margin + largura_rotulo, y + 0.5, lado, lado, style="F")
-                comprimento = lado
+                # Um losango na cor dela, centrado na linha do zero, marca o
+                # lugar, como no gráfico da tela. Centrado, e não começando no
+                # zero: um quadrado começando no zero tem largura, e parecia
+                # uma barra maior que a de uma unidade com 0,6% (Julia,
+                # 22/10/2026). A situação vai escrita ao lado do número.
+                meio = (altura - 1) / 2
+                centro_y = y + altura / 2
+                pdf.polygon(
+                    [(zero, centro_y - meio), (zero + meio, centro_y),
+                     (zero, centro_y + meio), (zero - meio, centro_y)],
+                    style="F",
+                )
+                comprimento = meio
                 rotulo = f"{rotulo}  {linha['situacao']}"
-            pdf.set_xy(pdf.l_margin + largura_rotulo + comprimento + 1, y)
+            pdf.set_xy(zero + comprimento + 1, y)
             pdf.cell(40, altura, _texto(rotulo))
         pdf.set_xy(pdf.l_margin, y + altura)
 
