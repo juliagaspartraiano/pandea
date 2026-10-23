@@ -450,9 +450,8 @@ def pagina_resultados():
     st.divider()
     _bloco_baixar(resultado)
 
-    st.divider()
-    estilo.cartao_adiante(
-        "<b>Comparar os três modelos lado a lado.</b> A mesma base rodada em "
-        "DDF, BCC e CCR, com os índices de eficiência numa tabela só. Fora do "
-        "escopo deste semestre, previsto para a aplicação da etapa 6."
-    )
+    # Aqui ficava, até 22/10/2026, o cartão "Comparar os três modelos lado a
+    # lado", anunciando uma função que ainda não existe. Saiu a pedido de
+    # Julia, porque o texto dizia "fora do escopo deste semestre" e "etapa 6"
+    # ao mesmo tempo, e a etapa 6 é deste semestre. Se a comparação entrar,
+    # o lugar dela é aqui; `estilo.cartao_adiante` continua disponível.
