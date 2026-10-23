@@ -109,8 +109,8 @@ O_QUE_O_TRATAMENTO_FAZ = {
 
 PROBLEMAS_DO_TRATAMENTO = {
     "input": (
-        "Descreve um processo que não existe: o que era resíduo da produção "
-        "passa a ser tratado como recurso comprado (Seiford e Zhu, 2002).",
+        "O que era resíduo da produção passa a ser tratado como recurso "
+        "comprado: descreve um processo que não existe (Seiford e Zhu, 2002).",
         "Admite produzir quantidade ilimitada do indesejável com os mesmos "
         "inputs (Färe e Grosskopf, 2003).",
         "Orientado a outputs, o indesejável só diminui por folga. Orientado a "

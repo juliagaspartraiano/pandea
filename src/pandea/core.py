@@ -49,7 +49,7 @@ from pandea.utils import (
 # `calcular_ddf` é reexportado de propósito: os notebooks fazem
 # `from pandea.core import calcular_ddf` desde julho, e a quinzena 3 prometeu
 # que a assinatura de antes continuaria valendo.
-from pandea.ddf import calcular_ddf, resolver_ddf     # noqa: F401
+from pandea.ddf import calcular_ddf, eficiencia_do_beta, resolver_ddf     # noqa: F401
 from pandea.radial import resolver_bcc, resolver_ccr
 
 
@@ -240,6 +240,20 @@ def calcular(tabela, config):
         }
         for r in registros
     ])
+
+    # Na DDF o índice é o beta, e a eficiência entre 0 e 1 vem numa coluna ao
+    # lado, logo depois dele. Pedido da Profa. Lidia em 23/10/2026. A
+    # conversão depende da direção, e mora em `ddf.eficiencia_do_beta`.
+    if config.modelo == "ddf":
+        indices.insert(
+            2,
+            "eficiencia",
+            [
+                eficiencia_do_beta(r["indice_eficiencia"], dados,
+                                   config.variaveis_orientadas)
+                for r in registros
+            ],
+        )
 
     # Folgas e alvos têm o mesmo formato: uma linha por DMU, uma coluna por
     # variável, na ordem em que os papéis aparecem na configuração.

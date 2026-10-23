@@ -172,17 +172,36 @@ def _bloco_tabela(resultado):
     # serve: em planilha, um sim ou não é mais fácil de filtrar do que texto.
     tabela = resultado.indices_ordenados().drop(columns=["eficiente"])
 
+    # Na DDF a tabela tem duas colunas de número: o beta, que é o índice do
+    # modelo, e a eficiência entre 0 e 1 convertida dele. Pedido da Profa.
+    # Lidia em 23/10/2026.
+    if resultado.configuracao.modelo == "ddf":
+        rotulo_do_indice = "beta (β)"
+    else:
+        rotulo_do_indice = "índice de eficiência"
+
     st.dataframe(
         tabela,
         width="stretch",
         hide_index=True,
         column_config={
             "indice_eficiencia": st.column_config.NumberColumn(
-                "índice de eficiência", format="%.4f"
+                rotulo_do_indice, format="%.4f"
+            ),
+            "eficiencia": st.column_config.NumberColumn(
+                "eficiência", format="%.4f"
             ),
             "situacao": st.column_config.TextColumn("situação"),
         },
     )
+
+    if resultado.configuracao.modelo == "ddf":
+        st.caption(
+            "A eficiência sai do beta, e a conta muda com a direção: "
+            "1/(1+β) quando a direção só aumenta outputs desejáveis, 1−β "
+            "quando só reduz inputs ou outputs indesejáveis, e (1−β)/(1+β) "
+            "quando faz as duas coisas."
+        )
 
 
 def _ponto_do_indice(alvo, folga, papel):

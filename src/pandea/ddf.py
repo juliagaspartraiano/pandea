@@ -287,6 +287,41 @@ def _folga_e_alvo(projetado, alvo, folga_positiva_quando_alvo_maior):
     return folga, alvo
 
 
+def eficiencia_do_beta(beta, dados, variaveis_orientadas=None):
+    """
+    O beta convertido para a eficiência entre 0 e 1, conforme a direção.
+
+    Pedido da Profa. Lidia em 23/10/2026: a tabela da DDF mostra o beta e, ao
+    lado, a eficiência. A conversão depende de para que lado a direção
+    empurra a unidade, porque o beta multiplica (1 + beta) no que aumenta e
+    (1 - beta) no que reduz:
+
+        só aumenta (outputs desejáveis)               1 / (1 + beta)
+        só reduz (inputs, outputs indesejáveis)       1 - beta
+        aumenta e reduz ao mesmo tempo                (1 - beta) / (1 + beta)
+
+    A terceira é a da direção padrão, e é a mesma que a fonte da base de
+    navios publica: o teste `test_fonte_ddf_navios.py` confere os 23 valores
+    por ela.
+
+    Devolve None quando o beta é None, que é a unidade que o solver não fechou.
+    """
+    if beta is None or pd.isna(beta):
+        return None
+
+    direcao = set(direcao_efetiva(dados, variaveis_orientadas))
+    aumenta = bool(direcao & set(dados.outputs_bons.columns))
+    reduz = bool(
+        direcao & (set(dados.inputs.columns) | set(dados.outputs_indesejaveis.columns))
+    )
+
+    if aumenta and reduz:
+        return (1 - beta) / (1 + beta)
+    if aumenta:
+        return 1 / (1 + beta)
+    return 1 - beta
+
+
 def resolver_ddf(dados, retornos, config=None, detalhar=True,
                  variaveis_orientadas=None):
     """
