@@ -39,7 +39,7 @@ RESUMO_DA_SITUACAO = (
     "conferidos contra gabarito publicado; no BCC, a orientação a inputs não "
     "tem número publicado e é conferida por propriedade. No BCC e no CCR, o "
     "output indesejável entra com um dos dois tratamentos, escolhido por quem "
-    "calcula. O relatório em arquivo ainda não entrou."
+    "calcula. O relatório sai em PDF, com a leitura escrita por quem analisou."
 )
 
 

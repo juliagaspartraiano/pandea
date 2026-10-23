@@ -245,17 +245,19 @@ def _validacao():
 def _manual():
     with st.expander("Manual de uso"):
         st.markdown("##### Como a planilha precisa estar")
-        # No mockup: "o sistema reconhece o formato brasileiro sozinho". Ainda
-        # não reconhece: decimal com vírgula é da quinzena 6. Prometer aqui
-        # faria a pessoa culpar os próprios dados quando a leitura falhasse.
+        # No mockup: "o sistema reconhece o formato brasileiro sozinho". Passou
+        # a reconhecer na T3 da quinzena 6 (22/10/2026), e só então a frase
+        # entrou aqui: prometer antes faria a pessoa culpar os próprios dados
+        # quando a leitura falhasse.
         st.markdown(
             "Uma linha por DMU e uma coluna por variável. A primeira linha é o "
-            "cabeçalho com o nome de cada coluna, em uma linha só, sem células "
-            "mescladas. Colunas que não entram na análise podem ficar na "
-            "planilha: basta marcá-las como ignoradas.\n\n"
-            "Por enquanto os números precisam usar ponto decimal. O "
-            "reconhecimento do formato brasileiro, com vírgula decimal, está "
-            "previsto para uma etapa seguinte."
+            "cabeçalho com o nome de cada coluna. Colunas que não entram na "
+            "análise podem ficar na planilha: basta marcá-las como ignoradas.\n\n"
+            "O sistema reconhece sozinho o formato brasileiro: o CSV que o "
+            "Excel em português grava, com ponto e vírgula e vírgula decimal, "
+            "e o código com zero à esquerda, como 001. Linha ou coluna "
+            "inteiramente vazia é descartada. O que ele ajustar aparece logo "
+            "abaixo da planilha lida."
         )
 
         st.markdown("##### O que cada tipo de coluna significa")

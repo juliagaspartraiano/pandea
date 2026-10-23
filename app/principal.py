@@ -6,21 +6,18 @@ Este arquivo não lê planilha, não classifica coluna e não calcula. Ele monta
 a moldura (configuração da página, estilo, barra lateral) e diz quais páginas
 existem. O conteúdo de cada uma está no seu próprio arquivo.
 
-As quatro páginas são as do mockup aprovado em 21/08/2026. Duas existem de
-verdade; as outras duas estão na tela dizendo o que falta para elas, e não
-escondidas, porque quem abre a ferramenta precisa ver para onde ela vai.
+As quatro páginas são as do mockup aprovado em 21/08/2026, e as quatro existem
+de verdade desde a T7 da quinzena 6 (22/10/2026), quando o relatório passou a
+gerar o PDF.
 
     1 · Início            app/inicio.py       feito
     2 · Dados e modelo    app/dados.py        feito
     3 · Resultados        app/resultados.py   feito
-    4 · Relatório         aqui, provisória    quinzena 6
+    4 · Relatório         app/relatorio.py    feito
 
 Fora dessa numeração, em seção própria da barra lateral, fica a página
 "Saiba mais" (`app/sobre.py`): o que é o projeto e como ele está andando.
 Ela não é passo de uso nenhum, e por isso não entra como página 5.
-
-Estado do trabalho: quinzena 1 fechada, e a quinzena 2 ligou a tela ao cálculo
-da DDF. O relatório entra na quinzena 6.
 """
 
 from pathlib import Path
