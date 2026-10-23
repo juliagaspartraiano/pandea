@@ -162,3 +162,31 @@ def test_a_pagina_sem_resultado_leva_aos_dados():
     pagina.run()
     assert not pagina.exception
     assert any(b.label == "Ir para Dados e modelo" for b in pagina.button)
+
+
+def test_as_eficientes_da_ddf_aparecem_no_grafico(tabela, sem_compressao):
+    """
+    Na DDF, quem está na fronteira tem beta 0 e não tem barra. Desde 22/10/2026
+    o gráfico da tela põe um losango na cor da situação e escreve a situação
+    ao lado do 0.0%, e o do PDF põe um quadradinho e escreve ao lado do número.
+    """
+    import pandas as pd
+    from pandea.viz import COR_EFICIENTE, plotar_betas
+
+    resultado = rodar(tabela, "ddf", "VRS")
+    indices = resultado.indices
+    figura = plotar_betas(pd.DataFrame({
+        "DMU": indices["DMU"], "beta": indices["indice_eficiencia"],
+        "situacao": indices["situacao"],
+    }))
+
+    losangos = [t for t in figura.data if t.type == "scatter"]
+    assert len(losangos) == 1
+    assert sorted(losangos[0].x) == ["A", "D", "E", "I", "R", "S", "T", "W"]
+    assert set(losangos[0].marker.color) == {COR_EFICIENTE}
+
+    verdes = next(t for t in figura.data if t.type == "bar" and t.name == "Eficiente")
+    assert all("0.0%" in r and "eficiente" in r for r in verdes.text)
+
+    pdf = relatorio_em_pdf(resultado)
+    assert tem(pdf, "0,0000  eficiente")

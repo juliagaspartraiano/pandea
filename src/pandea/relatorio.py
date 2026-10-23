@@ -276,11 +276,20 @@ def _secao_grafico(pdf, resultado):
             cor = _COR_DA_SITUACAO.get(linha["situacao"], _COR_SEM_SOLUCAO)
             pdf.set_fill_color(*_rgb(cor))
             comprimento = max(float(valor) / maximo * largura_total, 0)
+            rotulo = _numero(valor)
             if comprimento > 0:
                 pdf.rect(pdf.l_margin + largura_rotulo, y + 0.5, comprimento,
                          altura - 1, style="F")
+            elif linha["situacao"] in _COR_DA_SITUACAO and linha["situacao"] != "ineficiente":
+                # Na DDF, quem está na fronteira tem beta 0 e não tem barra.
+                # Um quadradinho na cor dela marca o lugar, e a situação vai
+                # escrita ao lado do número, como no gráfico da tela.
+                lado = altura - 1
+                pdf.rect(pdf.l_margin + largura_rotulo, y + 0.5, lado, lado, style="F")
+                comprimento = lado
+                rotulo = f"{rotulo}  {linha['situacao']}"
             pdf.set_xy(pdf.l_margin + largura_rotulo + comprimento + 1, y)
-            pdf.cell(16, altura, _numero(valor))
+            pdf.cell(40, altura, _texto(rotulo))
         pdf.set_xy(pdf.l_margin, y + altura)
 
     pdf.set_fill_color(255, 255, 255)

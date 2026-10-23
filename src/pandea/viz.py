@@ -150,7 +150,25 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
 
     # --- Passo 4: preparar rótulos ----------------------------------------
     # Rótulo em porcentagem (ex.: 0.70 -> "70%"). Mostrado em cima da barra.
-    rotulos_percent = [f"{b * 100:.1f}%" for b in tabela["beta"]]
+    #
+    # Quem está na fronteira tem β = 0, e uma barra de altura zero não
+    # aparece: a legenda mostrava "Eficiente" em verde e o gráfico não tinha
+    # verde nenhum. Desde 22/10/2026, a pedido de Julia, essas unidades
+    # mantêm o "0.0%" e ganham ao lado dele a situação escrita na cor dela,
+    # num rótulo de pé, e um losango da mesma cor na linha do zero (Passo 5).
+    cor_da_situacao = {chave: cor for chave, _, cor in GRUPOS_DE_SITUACAO}
+    na_fronteira = [
+        sit in NA_FRONTEIRA and abs(b) < 1e-9
+        for b, sit in zip(tabela["beta"], tabela["situacao"])
+    ]
+    # Os espaços duros no começo afastam o rótulo do losango.
+    rotulos_percent = [
+        ("   " if fronteira else "")
+        + f"{b * 100:.1f}%"
+        + (f"  <span style='color:{cor_da_situacao[sit]}'>{sit}</span>"
+           if fronteira else "")
+        for b, sit, fronteira in zip(tabela["beta"], tabela["situacao"], na_fronteira)
+    ]
 
     # Texto que aparece ao passar o mouse: nome, β cru e situação.
     texto_hover = [
@@ -168,6 +186,36 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
         fig, list(tabela["DMU"].astype(str)), list(tabela["beta"]),
         rotulos_percent, texto_hover, list(tabela["situacao"]),
     )
+
+    # O rótulo de quem está na fronteira fica de pé. Deitado, o Plotly o
+    # encolhia para caber na largura da barra e ele ficava ilegível; sem
+    # encolher, numa tela estreita um "eficiente" encostava no do vizinho. De
+    # pé, cabe em qualquer largura. As barras vermelhas ficam como sempre.
+    for chave, nome, _ in GRUPOS_DE_SITUACAO:
+        if chave in NA_FRONTEIRA:
+            fig.update_traces(
+                textangle=-90, constraintext="none", cliponaxis=False,
+                selector=dict(type="bar", name=nome),
+            )
+
+    # O losango no lugar da barra que não existe. Fica fora da legenda, que
+    # já tem a cor, e repete o texto do mouse da barra.
+    fronteira = tabela[na_fronteira]
+    if not fronteira.empty:
+        fig.add_trace(go.Scatter(
+            x=list(fronteira["DMU"].astype(str)),
+            y=[0] * len(fronteira),
+            mode="markers",
+            marker=dict(
+                symbol="diamond", size=11,
+                color=[cor_da_situacao[s] for s in fronteira["situacao"]],
+                line=dict(color="white", width=1),
+            ),
+            hovertext=[t for t, f in zip(texto_hover, na_fronteira) if f],
+            hoverinfo="text",
+            showlegend=False,
+            cliponaxis=False,
+        ))
 
     fig.update_layout(
         title=titulo,
