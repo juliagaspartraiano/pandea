@@ -2,6 +2,17 @@
 
 ## O que já foi entregue
 
+### 22/10/2026 · Acabamento e relatório em PDF
+
+A planilha passou a ser lida com mais tolerância, inclusive no formato brasileiro de
+números, e cada mensagem de erro diz o que fazer. Com output indesejável no BCC ou no CCR,
+um clique troca o cálculo para a DDF. A planilha exportada informa como o resultado foi
+calculado. A nova página de relatório gera um PDF com os dados e os resultados, em uma
+versão para quem não conhece DEA, e pode sugerir um rascunho da leitura dos resultados. Os
+gráficos de barras distinguem as unidades eficientes, as fracamente eficientes e as
+ineficientes. A conferência contra os casos publicados passou a rodar sozinha a cada envio
+de código.
+
 ### 09/10/2026 · Output indesejável no BCC e no CCR
 
 Com uma coluna marcada como output indesejável, o BCC e o CCR passaram a calcular, com um
@@ -77,9 +88,8 @@ montada à mão ou de programa fechado.
 
 ### Novembro de 2026
 
-Acabamento: leitura de planilha em mais formatos, mensagem de erro que diz o que fazer,
-gráficos e exportação do relatório. E a base de embarcações rodando nos três modelos, de
-ponta a ponta.
+Teste de uso da ferramenta pela orientação, e os ajustes que ele apontar. E a base de
+embarcações rodando nos três modelos, de ponta a ponta.
 
 ### Dezembro de 2026
 
@@ -87,4 +97,4 @@ Relatório final e publicação do código com licença aberta.
 
 ---
 
-*Última atualização: 25/09/2026.*
+*Última atualização: 23/10/2026.*
