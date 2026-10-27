@@ -15,6 +15,7 @@ a data e o motivo, e o antigo fica.
 | `ddf_navios_VRS.csv` | rodada do motor, 24/08 | DDF, orientação simultânea | VRS | 23 | 8 |
 | `ddf_navios_CRS.csv` | rodada do motor, 24/08 | DDF, orientação simultânea | CRS | 23 | 6 |
 | `ddf_navios_VRS_ferreira2024.csv` | **fonte publicada**, Tabela 19 | DDF 2, a mesma formulação | VRS | 23 | 8 |
+| `ddf1_navios_VRS_ferreira2024.csv` | **fonte publicada**, Tabela 15 | DDF 1, direção só no gás | VRS | 23 | 8 |
 | `bcc_varejo_VRS_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 2 | BCC orientado a outputs | VRS | 45 | 12 |
 | `bcc_varejo_grupo2_VRS_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 4 | BCC orientado a outputs | VRS | 34 | 9 |
 | `bcc_varejo_grupo2_alvos_saboia2020.csv` | **fonte publicada**, Saboia Junior (2020), Tabela 5 | alvos do anterior | VRS | 25 | |
@@ -114,6 +115,31 @@ provam correção: os outros dez comparam o motor com ele mesmo.
 **Com isso, os β guardados nos dois primeiros arquivos passam a valer também como correção**,
 e não só como detecção de mudança: são os mesmos números que, convertidos, reproduzem a
 fonte.
+
+## A DDF 1 contra a fonte, 27/10/2026
+
+O mesmo trabalho roda uma segunda DDF, que chama de **DDF 1**: direção de só reduzir o gás
+queimado, com os barris e os inputs fixos (Tabela 15). No PANDEA é a DDF com
+`variaveis_orientadas` igual à coluna do gás, que existe desde 21/09. Entrou na T1 da
+quinzena 7, no mesmo `tests/test_fonte_ddf_navios.py`, que roda os dois casos.
+
+| O que foi conferido | Resultado |
+|---|---|
+| 23 índices, em VRS | batem nas duas casas publicadas |
+| as 8 DMUs eficientes | as mesmas da DDF 2: A, D, E, I, R, S, T, W |
+| 23 conjuntos de benchmarks | 22 idênticos |
+
+**A conversão é a mesma da DDF 2**, `(1 - β) / (1 + β)`: é a equação 16 do trabalho, que
+cita Caiado et al. (2020), e vale ali para as duas DDF. **Não é a que a tela mostra para essa
+direção.** A coluna de eficiência de 23/10 (`ddf.eficiencia_do_beta`) usa `1 - β` quando a
+direção só reduz. O β é o mesmo, e a coluna diverge da fonte: na DMU B, 0,58 na tela e 0,41
+no trabalho. Fica para a Profa. Lidia decidir qual conversão a tela usa.
+
+**A diferença de benchmark é a DMU J**, e ela não é de corte. A tabela lista E e W; o motor
+lista E, T e W, com λ de T igual a 0,506. Resolvendo a PL da J só com E e W, o melhor β é
+0,068, que daria eficiência 0,87, e o trabalho publica 0,72, que é o β de 0,162 do motor. O
+índice publicado só se alcança com T, então é a lista publicada que perdeu a T. O teste
+trata a J como exceção nomeada, com o motivo escrito.
 
 ## Tolerância: dois critérios, e o motivo de serem dois
 
