@@ -90,6 +90,12 @@ São quatro páginas, na ordem em que se usa:
 **Dados e modelo** é onde o problema é definido:
 
 - carregar a planilha (CSV ou Excel), por upload ou pelo exemplo pronto;
+- ler a planilha do jeito que ela costuma chegar de outras pessoas: o CSV que o Excel
+  em português grava (ponto e vírgula, vírgula decimal, acentos do Windows) é lido como
+  está, linha ou coluna inteiramente vazia é descartada, e um código como "001"
+  continua texto, sem virar o número 1. O que a leitura ajustou sozinha aparece no
+  quadro **Ajustei a leitura**, logo abaixo da faixa do que foi lido. O `.xls` antigo
+  não é lido, e a tela pede para salvar como `.xlsx`;
 - mostrar a tabela como foi lida, e permitir ajustar a leitura (pular linhas do topo,
   escolher a aba) depois de você ver o arquivo, e não antes;
 - dizer o que é cada coluna: identificador da DMU, input, output desejável, output
@@ -103,8 +109,9 @@ São quatro páginas, na ordem em que se usa:
 - no BCC e no CCR com coluna de output indesejável, **escolher o tratamento** no campo
   "Output indesejável": a coluna como input, ou o inverso 1/b como output desejável.
   Nenhum vem marcado, e a tela mostra os problemas de cada um ao lado, e lembra que a DDF
-  é a formulação adequada para esse dado. O inverso não aceita zero nem valor negativo na
-  coluna;
+  é a formulação adequada para esse dado. O botão **Usar a DDF**, no mesmo quadro, troca
+  o modelo sem desfazer a classificação das colunas. O inverso não aceita zero nem valor
+  negativo na coluna;
 - escolher **a que variáveis o modelo é orientado**, quando ele for a DDF. Pode ser
   qualquer combinação, de qualquer papel: todos os outputs (que é como a tela começa e
   como a conferência dos 23 navios foi feita), só um output, um input e um output. Uma
@@ -113,19 +120,42 @@ São quatro páginas, na ordem em que se usa:
 - conferir se isso forma um problema de DEA e dizer, em português, o que ainda falta.
   Quando não falta nada, o botão **Calcular** liga.
 
+Toda mensagem que impede o caminho da planilha ao resultado termina dizendo o que fazer.
+A lista delas, com a origem de cada uma, está em `docs/mensagens.md`.
+
 **Resultados** mostra o que saiu:
 
 - o resumo: quantas unidades, quantas na fronteira, a média do índice das demais (o β na
   DDF, a eficiência no BCC), e a frase que diz como ler o número deste modelo;
 - o gráfico da distância de cada unidade até a fronteira. No BCC o eixo não começa no
   zero, porque o índice se amontoa perto de 1 e a barra desde o zero esconderia as
-  diferenças;
-- a tabela dos índices de eficiência, da melhor para a pior;
+  diferenças. Na DDF a unidade na fronteira tem índice zero e não teria barra, então
+  aparece como um losango na linha do zero, com a palavra "eficiente" no rótulo;
+- a tabela dos índices de eficiência, da melhor para a pior. Na DDF, uma coluna de
+  eficiência fica ao lado do β, calculada conforme a direção: 1/(1+β) quando a direção
+  só aumenta, 1−β quando só reduz e (1−β)/(1+β) quando faz os dois;
 - o detalhe de uma DMU por vez, com os alvos nas variáveis que o índice move, as folgas
   e as unidades de referência com o λ de cada uma;
-- os botões para baixar o resultado.
+- os botões para baixar o resultado, e o botão **Montar o relatório**, que leva à
+  página seguinte.
 
-**Relatório** ainda é esboço, e diz o que vai conter.
+**Relatório** monta o documento que sai da análise, em PDF:
+
+- primeiro, para quem é o relatório. A versão para quem conhece DEA usa os termos do
+  método. A versão para quem não conhece explica o que a análise faz, dá uma frase por
+  unidade (o que ela poderia mudar e quem serve de exemplo) e põe as tabelas técnicas
+  num anexo no fim;
+- o título e um campo "Sobre os dados", onde se escreve o que os dados são. A planilha,
+  o número de unidades e as colunas usadas entram sozinhos no cabeçalho;
+- as caixas do que entra: configuração, índices, gráfico, folgas e alvos, dados de
+  entrada e validação. A prévia mostra as seções que vão sair;
+- a leitura dos resultados, escrita por quem analisou. O botão **Sugerir um rascunho**
+  preenche o campo com os padrões que estão nos números, sem dizer causa, para a pessoa
+  corrigir e completar;
+- os botões para baixar o PDF, o Excel e o CSV.
+
+O tratamento do output indesejável, quando houver, entra na configuração do PDF com os
+problemas declarados daquela alternativa, os mesmos que a página de dados mostra.
 
 Duas regras atravessam a tela. **Número nenhum aparece sem dizer de onde veio**, porque o
 índice não significa a mesma coisa nos três modelos: na DDF o zero é eficiente, nos
@@ -174,21 +204,33 @@ Pela tela, o download traz o mesmo conteúdo em dois formatos:
 - **Excel**, com cinco abas: a configuração que gerou os números, os índices de
   eficiência, as folgas, os alvos e os benchmarks. A aba da configuração existe para que
   o arquivo diga sozinho de onde veio, meses depois;
-- **CSV**, só com os índices, porque CSV não tem abas.
+- **CSV**, só com os índices, porque CSV não tem abas. A configuração vai em quatro
+  colunas no começo, repetidas em toda linha: modelo, tipo de retorno, orientação e
+  tratamento do output indesejável.
 
-O nome do arquivo traz o modelo e o tipo de retorno, para que dois downloads da mesma
-tarde não fiquem indistinguíveis na pasta.
+O nome do arquivo traz o modelo e o tipo de retorno, e nos radiais também a orientação e
+o tratamento, para que dois downloads da mesma tarde não fiquem indistinguíveis na pasta.
+
+A página de relatório gera também um **PDF**, descrito acima.
 
 ## A conferência automática
 
-Um comando responde se o motor continua devolvendo os mesmos números de sempre:
+Um comando responde se o motor continua devolvendo os mesmos números de sempre, e se a
+tela, a leitura, a exportação e o relatório continuam fazendo o que fazem:
 
 ```
 uv run pytest
 ```
 
-São 56 conferências, e levam cerca de dois minutos, porque o BCC resolve quatro bases
-nas duas orientações.
+São 201 conferências. Na máquina levam de 7 a 15 minutos, porque o BCC e o CCR resolvem as
+bases nas duas orientações, e a tela é dirigida nos três modelos.
+
+**A conferência também roda sozinha.** A cada envio ao `main`, o GitHub monta o ambiente
+pelo `uv.lock` e roda o `pytest`, pelo arquivo `.github/workflows/conferencia.yml`. Lá
+leva cerca de 1 minuto. Quando um teste reprova, o GitHub manda e-mail ao dono do
+repositório, e o resultado de cada rodada fica na aba Actions. Isso não impede o site de
+republicar: o Streamlit publica qualquer envio ao `main`. Por isso o `pytest` continua
+sendo rodado na máquina antes de enviar.
 
 | O que confere | Contra o quê | O que prova |
 |---|---|---|
@@ -198,6 +240,12 @@ nas duas orientações.
 | DDF: a orientação escolhida e as regras dos valores negativos | as instruções da orientadora de 21/09 | que as regras valem |
 | BCC a outputs: 171 índices, os eficientes, as referências, os λ e os alvos | quatro trabalhos publicados, calculados no SIAD | **que o número está certo** |
 | BCC a inputs: eficientes, escala do índice e alvos das eficientes | três propriedades da teoria | que o cálculo se comporta como deve |
+| CCR: os 69 índices, nas duas orientações, e o BCC nunca abaixo do CCR | Freitas Alves (2016), Tabela 7 | **que o número está certo** |
+| BCC e CCR com output indesejável, nos tratamentos "input" e "inverso" | a regra de 21/08 e as recusas do inverso | que os tratamentos calculam e recusam o que devem |
+| A tela dirigida nos três modelos, e as recusas que ela mostra | o motor chamado direto com a mesma planilha | que a tela manda ao motor o que a pessoa escolheu |
+| A leitura de planilhas de terceiros | os casos da planilha real de 24/08 | que a leitura tolera e diz o que ajustou |
+| O Excel e o CSV exportados | a configuração do cálculo | que o arquivo diz como o resultado foi feito |
+| O PDF e as frases para quem não conhece DEA | os resultados já conferidos acima | que o relatório leva o que foi escolhido, e diz a coisa certa |
 
 **A exigência é diferença zero nas conferências contra o próprio motor**, porque os
 arquivos guardados têm todas as casas decimais, e ali qualquer diferença é mudança de
@@ -225,7 +273,9 @@ pandea/
 │   ├── core.py          # o caminho comum aos modelos, e a porta única
 │   ├── ddf.py           # o cálculo da DDF
 │   ├── radial.py        # o cálculo do BCC e do CCR, nas duas orientações
-│   └── viz.py           # os gráficos
+│   ├── viz.py           # os gráficos
+│   ├── relatorio.py     # o relatório em PDF
+│   └── explicacao.py    # as frases para quem não conhece DEA
 ├── app/                 # a tela de navegador
 │   ├── principal.py     # monta a navegação e as quatro páginas
 │   ├── inicio.py        # página 1: o que a ferramenta faz
@@ -235,7 +285,7 @@ pandea/
 │   ├── conferir.py      #   ver se forma um problema de DEA, e escolher o modelo
 │   ├── calculo.py       #   o botão que roda, e o resultado que fica guardado
 │   ├── resultados.py    # página 3: o que saiu do cálculo
-│   ├── relatorio.py     # página 4: esboço
+│   ├── relatorio.py     # página 4: o documento que sai da análise
 │   ├── estilo.py        # as peças visuais repetidas
 │   └── navegacao.py     # como uma página leva para outra
 ├── streamlit_app.py     # a porta de entrada da tela
@@ -246,9 +296,12 @@ pandea/
 ├── instantaneos/        # folgas, alvos e benchmarks, para acusar mudança
 ├── tests/               # a conferência automática
 ├── conftest.py          # diz aos testes onde a biblioteca mora
+├── .github/workflows/   # a conferência rodando no GitHub a cada envio
 ├── outputs/             # os resultados gerados
 ├── docs/design.md       # as regras visuais da tela
 ├── docs/modelo-novo.md  # como um modelo novo entra no motor
+├── docs/mensagens.md    # toda mensagem de erro da tela, e o que ela pede
+├── docs/evolucao.md     # o que já foi entregue, e o que vem pela frente
 └── CLAUDE.md            # histórico de decisões do projeto
 ```
 

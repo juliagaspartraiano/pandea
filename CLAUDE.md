@@ -823,3 +823,61 @@ Excel ele viaja. Fica para a quinzena 6, que é a da exportação.
 
 São 131 testes. O que a entrada do CCR mostrou está no fim de `docs/modelo-novo.md`.
 
+
+## 31. Sessões de 22 e 23/10/2026: o acabamento e o relatório em PDF, a quinzena 6
+
+A quinzena 6 do cronograma vai de 26/10 a 08/11. As T1 a T7 saíram antes de ela começar,
+em 22/10. O plano e o registro tarefa por tarefa estão no repositório de trabalho, em
+`projetos/dea-ic/quinzena-6-plano.md`.
+
+**A tela tem teste** (T1, `tests/test_tela.py`): o `AppTest` dirige a página de dados nos
+três modelos e compara os índices com o motor chamado direto, com diferença zero. Confere
+também as recusas e a volta do BCC para a DDF. O `AppTest` não atravessa a navegação, então
+a página de resultados é rodada à parte, com o resultado posto no estado da sessão, e
+conferida por abrir sem erro. O CCR nas 69 IES leva 40 dos 60 segundos do arquivo.
+
+**A conferência roda sozinha** (T2, `.github/workflows/conferencia.yml`): a cada envio ao
+`main`, `uv sync --group trabalho --locked` e `uv run pytest`, com limite de 20 minutos. No
+GitHub a suíte leva cerca de 1 minuto, contra 7 na máquina: no Linux chamar o CBC custa bem
+menos. O site publica com teste passando ou não; o `pytest` na máquina continua vindo antes
+do envio.
+
+**A leitura tolera planilhas de terceiros** (T3, `tests/test_leitura.py`): linha e coluna
+vazias descartadas, CSV do Excel em português, código "001" mantido como texto. O que foi
+ajustado vai em `tabela.attrs["leitura"]`, e a tela mostra no quadro "Ajustei a leitura".
+As filiais do varejo passaram a chegar como "001", e três testes da eficiência fraca foram
+ajustados por isso.
+
+**Toda mensagem diz o que fazer** (T4): o inventário está em `docs/mensagens.md`. Quando
+alguém travar, conferir ali se a trava tinha mensagem.
+
+**"Usar a DDF"** (T5): botão no quadro dos tratamentos (`app/conferir.py`), que troca o
+modelo sem perder a classificação das colunas.
+
+**A exportação diz como foi calculada** (T6, `tests/test_exportacao.py`): o CSV leva modelo,
+tipo de retorno, orientação e tratamento em quatro colunas repetidas no começo, e o nome do
+arquivo distingue os tratamentos (`io.nome_de_arquivo`).
+
+**O relatório em PDF** (T7, `src/pandea/relatorio.py`, com a `fpdf2`; página em
+`app/relatorio.py`). O tratamento do indesejável entra com os problemas declarados, os
+mesmos de `PROBLEMAS_DO_TRATAMENTO`. Depois, a pedido de Julia: a versão para quem não
+conhece DEA (`src/pandea/explicacao.py`, com teste próprio), com uma frase por unidade
+tirada dos alvos que o motor já calculou, e as tabelas num anexo; o título e o "Sobre os
+dados" no cabeçalho; o botão "Sugerir um rascunho", que descreve padrões sem dizer causa.
+
+**Ajustes da tela no mesmo período:** na DDF as eficientes aparecem como losango na linha
+do zero, com "eficiente" no rótulo, na tela e no PDF; saiu o cartão "Comparar os três
+modelos lado a lado", que anunciava uma função inexistente; a página de resultados ganhou o
+botão "Montar o relatório". Em 23/10, a pedido da Profa. Lidia na reunião, a DDF ganhou a
+coluna de eficiência ao lado do β, conforme a direção (1/(1+β), 1−β ou (1−β)/(1+β)); na
+direção padrão os 23 valores batem com Ferreira (2024).
+
+**Ficou de fora, de propósito:** o `xlrd` para `.xls` (a mensagem pede `.xlsx`), o PuLP 4,
+a base de navios nos três modelos (quinzena 7) e o repositório público (quinzena 8).
+**A licença MIT** (`LICENSE`, `CITATION.cff` e a seção do README) continua sem commit,
+esperando o titular, que depende da resposta da AGIR sobre o registro no INPI.
+
+**O que falta para fechar o Marco 5:** o teste de uso com a Profa. Lidia, usando o site
+sozinha, e a correção do que travar.
+
+São 201 testes, todos passando em 27/10, em 13 minutos na máquina.
