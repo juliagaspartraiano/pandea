@@ -278,3 +278,19 @@ def test_o_botao_poe_o_rascunho_no_campo(tabela):
     texto = pagina.text_area(key="leitura_do_relatorio").value
     assert texto.startswith("Por Ano, as unidades na fronteira")
     assert pagina.button(key="sugerir_rascunho").label == "Trocar pelo rascunho"
+
+
+def test_a_tabela_da_ddf_traz_a_eficiencia(tabela, sem_compressao):
+    """
+    T5 da quinzena 7: a tela mostra o beta e a eficiência lado a lado desde
+    23/10/2026, e o PDF só trazia o beta. Agora traz os dois, com a mesma
+    frase da conversão. Nos radiais, nada muda.
+    """
+    ddf = relatorio_em_pdf(rodar(tabela, "ddf", "VRS"))
+    bcc = relatorio_em_pdf(rodar(tabela, "bcc", "VRS", "outputs", "input"))
+
+    assert tem(ddf, "Eficiência")
+    assert tem(ddf, "A eficiência sai do beta")
+    assert not tem(bcc, "A eficiência sai do beta")
+    # O sinal de menos da frase não vira "?" na Helvetica.
+    assert "?" not in relatorio._texto(relatorio.CONVERSAO_DA_EFICIENCIA)

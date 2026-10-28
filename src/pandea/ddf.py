@@ -287,6 +287,17 @@ def _folga_e_alvo(projetado, alvo, folga_positiva_quando_alvo_maior):
     return folga, alvo
 
 
+# A conversão de `eficiencia_do_beta` em uma frase, para quem lê a tabela. A
+# tela e o relatório usam esta mesma, para as duas nunca explicarem a conta
+# de jeitos diferentes.
+CONVERSAO_DA_EFICIENCIA = (
+    "A eficiência sai do beta, e a conta muda com a direção: "
+    "1/(1+β) quando a direção só aumenta outputs desejáveis, 1−β "
+    "quando só reduz inputs ou outputs indesejáveis, e (1−β)/(1+β) "
+    "quando faz as duas coisas."
+)
+
+
 def eficiencia_do_beta(beta, dados, variaveis_orientadas=None):
     """
     O beta convertido para a eficiência entre 0 e 1, conforme a direção.

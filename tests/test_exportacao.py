@@ -105,3 +105,28 @@ def test_o_excel_traz_o_tratamento_na_aba_de_configuracao(tabela):
     assert configuracao["Tratamento do indesejável"].startswith(
         "output indesejável transformado em 1/b"
     )
+
+
+def test_o_nome_da_ddf_diz_quando_a_direcao_nao_e_a_padrao(tabela):
+    """
+    T5 da quinzena 7: a DDF de direção padrão e a de direção só no gás saíam
+    com o mesmo nome, e uma sobrescrevia a outra na pasta de downloads.
+    """
+    def ddf(direcao):
+        return calcular(tabela, ConfiguracaoDEA(
+            coluna_id="DMU",
+            inputs=[CUSTO, PARADA],
+            outputs_bons=[BARRIS],
+            outputs_indesejaveis=[GAS],
+            modelo="ddf",
+            tipo_retorno="VRS",
+            variaveis_orientadas=direcao,
+        ))
+
+    # A direção padrão escrita à mão é a padrão: o nome não muda.
+    assert nome_de_arquivo(ddf([BARRIS, GAS]), "xlsx") == "pandea_ddf_VRS.xlsx"
+    assert nome_de_arquivo(ddf([GAS]), "xlsx") == "pandea_ddf_VRS_direcao_indesejaveis.xlsx"
+    assert (
+        nome_de_arquivo(ddf([CUSTO, BARRIS]), "csv")
+        == "pandea_ddf_VRS_direcao_inputs_desejaveis.csv"
+    )

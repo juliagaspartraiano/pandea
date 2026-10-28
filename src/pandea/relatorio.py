@@ -48,6 +48,7 @@ from fpdf.enums import XPos, YPos
 
 from pandea import explicacao
 from pandea.contrato import INDICE_MENOR_E_MELHOR, NOME_DO_MODELO
+from pandea.ddf import CONVERSAO_DA_EFICIENCIA
 from pandea.io import _tabela_da_configuracao
 from pandea.viz import COR_EFICIENTE, COR_FRACA, COR_INEFICIENTE
 
@@ -82,7 +83,7 @@ _COR_DO_TITULO = "#1F3A5F"
 # Latin-1, que tem todos os acentos do português e não tem estes.
 _TROCAS = {
     "“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-",
-    "…": "...", "β": "beta", "λ": "lambda", "θ": "theta", "φ": "phi",
+    "…": "...", "β": "beta", "λ": "lambda", "θ": "theta", "φ": "phi", "−": "-",
     "≥": ">=", "≤": "<=", "≠": "!=", "•": "-", " ": " ",
 }
 
@@ -235,6 +236,20 @@ def _secao_indices(pdf, resultado):
     _titulo_de_secao(pdf, "Índices de eficiência")
     coluna = resultado.configuracao.coluna_id
     ordenados = resultado.indices_ordenados()
+
+    # Na DDF, o beta e a eficiência entre 0 e 1 lado a lado, como na tela
+    # desde 23/10/2026. Até a T5 da quinzena 7 o PDF só trazia o beta.
+    if "eficiencia" in ordenados.columns:
+        linhas = [
+            (linha[coluna], _numero(linha["indice_eficiencia"]),
+             _numero(linha["eficiencia"]), linha["situacao"])
+            for _, linha in ordenados.iterrows()
+        ]
+        _tabela(pdf, [coluna, "Beta", "Eficiência", "Situação"], linhas,
+                larguras=(55, 40, 40, 45))
+        _paragrafo(pdf, CONVERSAO_DA_EFICIENCIA, tamanho=8, estilo="I")
+        return
+
     linhas = [
         (linha[coluna], _numero(linha["indice_eficiencia"]), linha["situacao"])
         for _, linha in ordenados.iterrows()

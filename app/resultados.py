@@ -34,6 +34,7 @@ import pandas as pd
 import streamlit as st
 
 from pandea.contrato import NOME_DO_INDICE, REGRAS_DO_MODELO
+from pandea.ddf import CONVERSAO_DA_EFICIENCIA
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
 from pandea.viz import plotar_betas, plotar_indices_radiais
 
@@ -196,12 +197,7 @@ def _bloco_tabela(resultado):
     )
 
     if resultado.configuracao.modelo == "ddf":
-        st.caption(
-            "A eficiência sai do beta, e a conta muda com a direção: "
-            "1/(1+β) quando a direção só aumenta outputs desejáveis, 1−β "
-            "quando só reduz inputs ou outputs indesejáveis, e (1−β)/(1+β) "
-            "quando faz as duas coisas."
-        )
+        st.caption(CONVERSAO_DA_EFICIENCIA)
 
 
 def _ponto_do_indice(alvo, folga, papel):

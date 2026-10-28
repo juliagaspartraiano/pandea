@@ -746,13 +746,35 @@ def nome_de_arquivo(resultado, extensao):
 
     Nos modelos radiais entram também a orientação e, quando há, o tratamento
     do indesejável (T6 da quinzena 6). Sem eles, o BCC com "input" e o BCC com
-    "inverso" saíam com o mesmo nome. Na DDF a orientação não entra: é uma
-    lista de variáveis, e no nome do arquivo ficaria longa demais.
+    "inverso" saíam com o mesmo nome.
+
+    Na DDF a orientação é uma lista de variáveis, e os nomes delas deixariam o
+    nome do arquivo longo demais. Na direção padrão (todos os outputs) nada
+    entra, e o nome continua o de sempre. Fora dela, entram os papéis que a
+    direção move: "pandea_ddf_VRS_direcao_indesejaveis.xlsx" é a direção só
+    no gás. Até a T5 da quinzena 7 nada entrava, e a DDF de direção padrão e a
+    de direção só no gás saíam com o mesmo nome, uma sobrescrevendo a outra na
+    pasta de downloads. Duas direções diferentes com os mesmos papéis ainda
+    saem iguais; a aba de configuração diz qual é qual.
     """
     config = resultado.configuracao
     partes = ["pandea", config.modelo, config.tipo_retorno]
     if not REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
         partes.append(config.orientacao)
+    else:
+        direcao = set(config.orientadas_efetivas())
+        padrao = set(config.outputs_bons) | set(config.outputs_indesejaveis)
+        if direcao != padrao:
+            papeis = [
+                rotulo
+                for rotulo, colunas in (
+                    ("inputs", config.inputs),
+                    ("desejaveis", config.outputs_bons),
+                    ("indesejaveis", config.outputs_indesejaveis),
+                )
+                if direcao & set(colunas)
+            ]
+            partes.append("direcao_" + "_".join(papeis))
     if config.tratamento_indesejavel:
         partes.append(config.tratamento_indesejavel)
     return "_".join(partes) + f".{extensao}"
