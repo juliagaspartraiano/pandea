@@ -283,7 +283,8 @@ def _exportar(resultado, escolhas, leitura, publico, titulo, sobre):
     )
     st.caption(
         "O PDF leva o que estiver marcado acima e a sua leitura. O Excel e o "
-        "CSV são os mesmos da página de resultados."
+        "CSV são os mesmos da página de resultados. O CSV é para programas; "
+        "para abrir no Excel, use o botão Excel."
     )
 
 

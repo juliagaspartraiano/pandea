@@ -414,13 +414,16 @@ def _bloco_baixar(resultado):
     direita.caption(
         "Só os índices de eficiência, com o modelo, o tipo de retorno, a "
         "orientação e o tratamento em cada linha. CSV não tem abas, e quatro "
-        "arquivos soltos seriam piores de usar do que um Excel só."
+        "arquivos soltos seriam piores de usar do que um Excel só. Sai no "
+        "formato que programas leem, com vírgula entre as colunas e ponto "
+        "decimal: para abrir no Excel, use o botão ao lado."
     )
 
     st.caption(
         "O nome do arquivo traz o modelo, o tipo de retorno e, nos modelos "
-        "radiais, a orientação e o tratamento, para que dois downloads da "
-        "mesma tarde não fiquem indistinguíveis na pasta."
+        "radiais, a orientação e o tratamento; na DDF, a direção, quando não "
+        "é a padrão. Assim dois downloads da mesma tarde não ficam "
+        "indistinguíveis na pasta."
     )
 
     # O PDF não sai daqui, e sim da página de relatório, porque ele leva a
