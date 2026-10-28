@@ -46,6 +46,8 @@ from pandea.utils import (
     conferir_inverso_possivel,
     conferir_modelo_diante_da_translacao,
     direcao_efetiva,
+    lados_transladados,
+    motivo_da_orientacao_diante_da_translacao,
     motivo_do_bloqueio_por_negativos,
     motivo_sem_tratamento_do_indesejavel,
 )
@@ -902,6 +904,22 @@ def secao_conferencia(tabela: pd.DataFrame, classificacao: dict):
         motivo = motivo_sem_tratamento_do_indesejavel(
             modelo, _colunas_com(classificacao, "indesejavel"), tratamento
         )
+        if motivo is not None:
+            pendencias.append(motivo.replace("\n", " "))
+
+    # Modelo radial orientado ao lado de uma variável transladada: também é
+    # pendência, porque basta trocar a orientação no campo acima. Regra da
+    # Profa. Lidia de 27/10/2026. A frase é a da biblioteca, a mesma da recusa
+    # do cálculo.
+    if tipo_retorno is not None:
+        lados = lados_transladados(
+            _variaveis_negativas(tabela, classificacao),
+            inputs=_colunas_com(classificacao, "input"),
+            outputs_bons=_colunas_com(classificacao, "desejavel"),
+            outputs_indesejaveis=_colunas_com(classificacao, "indesejavel"),
+            tratamento=tratamento,
+        )
+        motivo = motivo_da_orientacao_diante_da_translacao(modelo, orientacao, lados)
         if motivo is not None:
             pendencias.append(motivo.replace("\n", " "))
 

@@ -311,6 +311,30 @@ def test_ccr_bloqueado_com_coluna_negativa():
     assert "CCR está bloqueado para esta tabela" in textos(pagina.info)
 
 
+def test_bcc_nao_se_orienta_ao_lado_transladado():
+    """
+    A regra da Profa. Lidia de 27/10/2026, pela tela.
+
+    Com o tempo de parada negativo, o input é transladado. Orientado a inputs,
+    o BCC fica pendente, com a frase da biblioteca; orientado a outputs, o
+    botão liga.
+    """
+    tabela = pd.read_excel(NAVIOS)
+    tabela.loc[0, PARADA] = -5
+    pagina = abrir_pagina_de_dados("navios_com_negativo.xlsx", planilha_em_bytes(tabela))
+    marcar(pagina, PAPEIS_DOS_NAVIOS)
+    escolher_modelo(pagina, "bcc")
+    pagina.selectbox(key="indesejavel_bcc").set_value("input").run()
+
+    pagina.selectbox(key="orientacao_bcc").set_value("inputs").run()
+    assert botao_calcular(pagina).disabled
+    assert "O BCC não pode ser orientado a inputs" in textos(pagina.warning)
+
+    pagina.selectbox(key="orientacao_bcc").set_value("outputs").run()
+    assert not botao_calcular(pagina).disabled
+    assert "não pode ser orientado" not in textos(pagina.warning)
+
+
 # ===========================================================================
 # 3. Trocar de modelo não desarruma o que já estava escolhido
 # ===========================================================================

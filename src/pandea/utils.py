@@ -16,6 +16,7 @@ from typing import List                     # só para documentar os tipos das g
 
 from pandea.contrato import (
     MODELOS_IMPLEMENTADOS,
+    NOME_DA_ORIENTACAO,
     NOME_DO_MODELO,
     NOME_DO_TRATAMENTO,
     REGRAS_DO_MODELO,
@@ -499,6 +500,117 @@ def conferir_modelo_diante_da_translacao(dados, config):
     """
     transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
     motivo = motivo_do_bloqueio_por_negativos(config.modelo, list(transladadas))
+    if motivo is not None:
+        raise ValueError(motivo)
+
+
+# ===========================================================================
+# A TERCEIRA REGRA DA TRANSLAÇÃO, DECIDIDA EM 27/10/2026
+# ===========================================================================
+# No modelo radial, a orientação não pode ser o lado da variável transladada.
+# Profa. Lidia, pelo WhatsApp: "translação no BCC não pode orientar a essa
+# variável". É a invariância à translação do BCC (Tschaffon e Angulo-Meza,
+# 2014, p. 1032): o orientado a inputs não muda quando os outputs são
+# transladados, e o orientado a outputs não muda quando os inputs são. No lado
+# da orientação, o índice multiplica a variável, e multiplicar um valor
+# deslocado dá um número que depende da constante escolhida.
+#
+# É a mesma ideia da regra 2 da DDF, em que a variável transladada não recebe
+# melhoria. Na DDF a direção é escolhida por variável, e a transladada sai
+# dela; no radial a direção é um lado inteiro, e o lado inteiro fica proibido.
+
+
+def lados_transladados(variaveis_negativas, inputs, outputs_bons,
+                       outputs_indesejaveis, tratamento=None):
+    """
+    Em que lado da PL cada variável transladada entra.
+
+    Devolve {"inputs": [...], "outputs": [...]}.
+
+    O lado do output indesejável depende do tratamento. Com "input", a coluna
+    vai para o lado dos inputs, e é ali que ela pesa. Com "inverso", uma coluna
+    negativa já é recusada antes (`conferir_inverso_possivel`), e sem
+    tratamento escolhido o que falta é a escolha, que a tela cobra como
+    pendência; nos dois casos ela não entra aqui. Na DDF o indesejável não
+    tem tratamento, e quem usa esta função é só o radial.
+
+    Recebe nomes de coluna, e não o pacote classificado, porque a tela precisa
+    da resposta antes de calcular, a partir da planilha e da classificação.
+    """
+    lados = {"inputs": [], "outputs": []}
+    for nome in variaveis_negativas:
+        if nome in inputs:
+            lados["inputs"].append(nome)
+        elif nome in outputs_bons:
+            lados["outputs"].append(nome)
+        elif nome in outputs_indesejaveis and tratamento == "input":
+            lados["inputs"].append(nome)
+    return lados
+
+
+def motivo_da_orientacao_diante_da_translacao(modelo, orientacao, lados):
+    """
+    Por que esta orientação não pode ser usada com estas variáveis transladadas.
+
+    Devolve o texto pronto, ou None quando não há impedimento. Separada da
+    conferência pelo mesmo motivo de `motivo_do_bloqueio_por_negativos`: a
+    tela mostra a mesma frase como pendência, antes de calcular.
+
+    A regra vale para o modelo que se orienta por um lado inteiro, que é o
+    radial. A DDF tem a regra 2, em `direcao_efetiva`.
+    """
+    if REGRAS_DO_MODELO[modelo]["orienta_variaveis"]:
+        return None
+    no_lado = lados.get(orientacao) or []
+    if not no_lado:
+        return None
+
+    nome_modelo = NOME_DO_MODELO[modelo]
+    lista = ", ".join(f"'{c}'" for c in no_lado)
+    lado = "inputs" if orientacao == "inputs" else "outputs"
+    outro = "outputs" if orientacao == "inputs" else "inputs"
+    porque = (
+        f"O {nome_modelo} não pode ser orientado a {lado} com esta tabela.\n"
+        f"Por que: {lista} tem valor negativo, foi transladada e entra do lado "
+        f"dos {lado}. Na translação soma-se uma constante à variável inteira, "
+        f"e no lado da orientação o índice multiplica a variável: o resultado "
+        f"passaria a depender da constante escolhida. Com a translação, o "
+        f"{nome_modelo} não se orienta ao lado da variável transladada.\n"
+    )
+
+    if lados.get(outro):
+        outras = ", ".join(f"'{c}'" for c in lados[outro])
+        return porque + (
+            f"O que fazer: a orientação a {outro} também não serve, porque "
+            f"{outras} foi transladada do outro lado. Use a DDF, escolhendo "
+            f"na direção as variáveis que não foram transladadas; ou marque "
+            f"como ignorada uma das colunas negativas."
+        )
+    return porque + (
+        f"O que fazer: escolha a {NOME_DA_ORIENTACAO[outro]}."
+    )
+
+
+def conferir_orientacao_diante_da_translacao(dados, config):
+    """
+    Regra 3: o radial não se orienta ao lado da variável transladada.
+
+    Chamada no passo 3 do `calcular`, junto com as outras recusas da entrada.
+    Não devolve nada. Levanta ValueError quando a orientação é impossível.
+    """
+    transladadas = getattr(dados, "variaveis_transladadas", {}) or {}
+    if not transladadas:
+        return
+    lados = lados_transladados(
+        list(transladadas),
+        inputs=list(dados.inputs.columns),
+        outputs_bons=list(dados.outputs_bons.columns),
+        outputs_indesejaveis=list(dados.outputs_indesejaveis.columns),
+        tratamento=config.tratamento_indesejavel,
+    )
+    motivo = motivo_da_orientacao_diante_da_translacao(
+        config.modelo, config.orientacao, lados
+    )
     if motivo is not None:
         raise ValueError(motivo)
 

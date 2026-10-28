@@ -57,6 +57,7 @@ decididas com a Profa. Lidia em 21/09/2026 e não mudam sem ela.
 | Orientar variável transladada | `utils.direcao_efetiva` | tirar a variável da orientação |
 | Nenhuma variável sobra para orientar | `utils.direcao_efetiva` | escolher a orientação à mão, ou tirar a coluna negativa |
 | "Inverso" com zero ou negativo | `utils.motivo_do_bloqueio_do_inverso` | usar o tratamento "input", ou a DDF |
+| BCC orientado ao lado da variável transladada (27/10/2026) | `utils.motivo_da_orientacao_diante_da_translacao` | escolher a outra orientação; com transladadas dos dois lados, usar a DDF ou ignorar uma coluna negativa |
 
 ## 4. O cálculo
 

@@ -1,5 +1,5 @@
 """
-test_orientacao_e_negativos.py: as duas regras da reunião de 21/09/2026
+test_orientacao_e_negativos.py: as regras da orientação e dos valores negativos
 
 Este arquivo faz parte das FERRAMENTAS DE TRABALHO, e não do sistema.
 Lugar definitivo dele no projeto: tests/test_orientacao_e_negativos.py
@@ -7,7 +7,9 @@ Lugar definitivo dele no projeto: tests/test_orientacao_e_negativos.py
 O que ele confere, em duas frases. Primeira: a DDF pode ser orientada a
 qualquer combinação de variáveis, e a direção de sempre continua dando o
 número de sempre. Segunda: variável negativa não entra na direção, e modelo
-que só existe em CRS não roda com ela.
+que só existe em CRS não roda com ela. As duas são da reunião de 21/09/2026.
+A terceira, de 27/10/2026, está no fim: o modelo radial não se orienta ao lado
+da variável transladada.
 
 Por que ele existe. As duas regras vieram da Profa. Lidia em 21/09/2026, e as
 duas são recusas. Recusa é o tipo de comportamento que se perde sem ninguém
@@ -40,7 +42,9 @@ from pandea.utils import (
     colunas_com_negativos,
     conferir_modelo_diante_da_translacao,
     direcao_efetiva,
+    lados_transladados,
     limpar_nomes_colunas,
+    motivo_da_orientacao_diante_da_translacao,
     motivo_do_bloqueio_por_negativos,
 )
 
@@ -385,3 +389,126 @@ def test_direcao_que_fica_vazia_e_recusada(tabela_com_negativo):
 
     with pytest.raises(ValueError, match="Não sobrou nenhuma variável"):
         direcao_efetiva(dados, None)
+
+
+# ===========================================================================
+# A terceira regra, de 27/10/2026: o radial não se orienta ao lado da
+# variável transladada
+# ===========================================================================
+# Profa. Lidia, pelo WhatsApp: "translação no BCC não pode orientar a essa
+# variável". O BCC orientado a inputs não muda com a translação dos outputs, e
+# o orientado a outputs não muda com a dos inputs; o lado da orientação é o
+# que fica proibido. As contas aqui são do BCC, porque o CCR já é bloqueado
+# por qualquer negativo, pela regra 1.
+
+@pytest.fixture(scope="module")
+def tabela_com_gas_negativo(tabela):
+    """
+    A base de navios com o gás deslocado para baixo, para ter negativo.
+
+    O gás vai de 32,93 a 1.000; tirando 100, sete unidades ficam negativas. É
+    o caso do output indesejável transladado, que é o da pergunta de 27/10.
+    """
+    com_negativo = tabela.copy()
+    com_negativo[OUTPUTS_INDESEJAVEIS[0]] = com_negativo[OUTPUTS_INDESEJAVEIS[0]] - 100
+    return com_negativo
+
+
+def test_bcc_com_output_transladado_nao_se_orienta_a_outputs(tabela_com_negativo):
+    """Output transladado: a orientação a outputs é recusada, e a mensagem diz para ir a inputs."""
+    config = configurar(
+        modelo="bcc",
+        orientacao="outputs",
+        outputs_bons=OUTPUTS_BONS + ["Lucro"],
+        outputs_indesejaveis=[],
+    )
+
+    with pytest.raises(ValueError) as erro:
+        calcular(tabela_com_negativo, config)
+
+    mensagem = str(erro.value)
+    assert "Lucro" in mensagem
+    assert "orientado a outputs" in mensagem
+    assert "orientação a inputs" in mensagem
+
+
+def test_bcc_com_output_transladado_calcula_a_inputs(tabela_com_negativo):
+    """O mesmo problema, orientado a inputs, calcula: a regra proíbe um lado, e não o modelo."""
+    config = configurar(
+        modelo="bcc",
+        orientacao="inputs",
+        outputs_bons=OUTPUTS_BONS + ["Lucro"],
+        outputs_indesejaveis=[],
+    )
+
+    resultado = calcular(tabela_com_negativo, config)
+
+    assert len(resultado.indices) == len(tabela_com_negativo)
+
+
+def test_bcc_com_input_transladado_nao_se_orienta_a_inputs(tabela_com_negativo):
+    """Input transladado: o simétrico. A inputs recusa, a outputs calcula."""
+    recusada = configurar(
+        modelo="bcc",
+        orientacao="inputs",
+        inputs=INPUTS + ["Lucro"],
+        outputs_indesejaveis=[],
+    )
+    with pytest.raises(ValueError, match="orientação a outputs"):
+        calcular(tabela_com_negativo, recusada)
+
+    aceita = configurar(
+        modelo="bcc",
+        orientacao="outputs",
+        inputs=INPUTS + ["Lucro"],
+        outputs_indesejaveis=[],
+    )
+    calcular(tabela_com_negativo, aceita)
+
+
+def test_gas_transladado_com_tratamento_input_conta_como_input(tabela_com_gas_negativo):
+    """
+    O indesejável com o tratamento "input" entra do lado dos inputs.
+
+    É ali que ele pesa na PL, então é esse o lado que a regra olha: com o gás
+    transladado, a orientação a inputs é recusada e a a outputs calcula.
+    """
+    dados = classificar(tabela_com_gas_negativo)
+    assert OUTPUTS_INDESEJAVEIS[0] in dados.variaveis_transladadas
+
+    recusada = configurar(modelo="bcc", orientacao="inputs", tratamento_indesejavel="input")
+    with pytest.raises(ValueError, match="orientação a outputs"):
+        calcular(tabela_com_gas_negativo, recusada)
+
+    aceita = configurar(modelo="bcc", orientacao="outputs", tratamento_indesejavel="input")
+    calcular(tabela_com_gas_negativo, aceita)
+
+
+def test_lado_do_indesejavel_depende_do_tratamento():
+    """Sem tratamento, ou com o inverso (que recusa negativo antes), o indesejável não entra na conta."""
+    gas = OUTPUTS_INDESEJAVEIS[0]
+    for tratamento, esperado in (
+        ("input", {"inputs": [gas], "outputs": []}),
+        ("inverso", {"inputs": [], "outputs": []}),
+        (None, {"inputs": [], "outputs": []}),
+    ):
+        lados = lados_transladados(
+            [gas], INPUTS, OUTPUTS_BONS, OUTPUTS_INDESEJAVEIS, tratamento
+        )
+        assert lados == esperado, tratamento
+
+
+def test_transladadas_dos_dois_lados_mandam_para_a_ddf():
+    """Um input e um output transladados: nenhuma orientação serve, e a mensagem indica a DDF."""
+    lados = {"inputs": ["Prejuizo"], "outputs": ["Lucro"]}
+    for orientacao in ("inputs", "outputs"):
+        motivo = motivo_da_orientacao_diante_da_translacao("bcc", orientacao, lados)
+        assert motivo is not None
+        assert "DDF" in motivo
+        assert "Prejuizo" in motivo and "Lucro" in motivo
+
+
+def test_a_ddf_nao_passa_pela_terceira_regra():
+    """A DDF se orienta por variável e tem a regra 2; esta não se aplica a ela."""
+    lados = {"inputs": ["Prejuizo"], "outputs": ["Lucro"]}
+    assert motivo_da_orientacao_diante_da_translacao("ddf", "simultanea", lados) is None

@@ -105,7 +105,10 @@ São quatro páginas, na ordem em que se usa:
   usar no lugar;
 - escolher a **orientação do BCC e do CCR**, a inputs ou a outputs. O BCC existe só com
   retornos variáveis (VRS) e o CCR só com retornos constantes (CRS), e a tela já os
-  oferece assim. No CCR o índice é o mesmo nas duas orientações, e os alvos mudam;
+  oferece assim. No CCR o índice é o mesmo nas duas orientações, e os alvos mudam.
+  Com variável negativa, que é transladada, o BCC não se orienta ao lado dela: input
+  transladado pede orientação a outputs, e output transladado, a inputs. O gás com o
+  tratamento "input" conta como input;
 - no BCC e no CCR com coluna de output indesejável, **escolher o tratamento** no campo
   "Output indesejável": a coluna como input, ou o inverso 1/b como output desejável.
   Nenhum vem marcado, e a tela mostra os problemas de cada um ao lado, e lembra que a DDF
@@ -237,7 +240,7 @@ sendo rodado na máquina antes de enviar.
 | DDF: os 23 índices, em CRS e em VRS, pelas duas portas do cálculo | `gabaritos/`, rodada de 24/08 | que o motor não mudou |
 | DDF: folgas, alvos e benchmarks | `instantaneos/`, rodada de 16/09 | que o motor não mudou |
 | DDF: os 23 índices, as 8 eficientes e as referências, em VRS, na direção padrão e na direção só no gás | o Projeto Final de onde a base saiu, Tabelas 19 e 15 | **que o número está certo** |
-| DDF: a orientação escolhida e as regras dos valores negativos | as instruções da orientadora de 21/09 | que as regras valem |
+| A orientação escolhida e as regras dos valores negativos, na DDF e no BCC | as instruções da orientadora de 21/09 e de 27/10 | que as regras valem |
 | BCC a outputs: 171 índices, os eficientes, as referências, os λ e os alvos | quatro trabalhos publicados, calculados no SIAD | **que o número está certo** |
 | BCC a inputs: eficientes, escala do índice e alvos das eficientes | três propriedades da teoria | que o cálculo se comporta como deve |
 | CCR: os 69 índices, nas duas orientações, e o BCC nunca abaixo do CCR | Freitas Alves (2016), Tabela 7 | **que o número está certo** |

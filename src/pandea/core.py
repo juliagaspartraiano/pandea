@@ -42,6 +42,7 @@ from pandea.utils import (
     classificar_variaveis,
     conferir_inverso_possivel,
     conferir_modelo_diante_da_translacao,
+    conferir_orientacao_diante_da_translacao,
     direcao_efetiva,
     tipo_de_retorno_efetivo,
 )
@@ -144,6 +145,9 @@ def calcular(tabela, config):
         ValueError quando a direção escolhida inclui variável transladada, que
         é a outra metade da mesma regra.
 
+        ValueError quando o modelo radial é orientado ao lado de uma variável
+        transladada, que é a terceira regra, de 27/10/2026.
+
     Exemplo:
         config = ConfiguracaoDEA(
             coluna_id="DMU",
@@ -193,6 +197,11 @@ def calcular(tabela, config):
     # acima: no meio da PL o erro sairia falando de divisão por zero.
     # Decisão de Julia em 09/10/2026, na T5 da quinzena 5.
     conferir_inverso_possivel(dados, config)
+
+    # No radial, a orientação não pode ser o lado da variável transladada: ali
+    # o índice multiplica a variável, e o resultado dependeria da constante
+    # somada. Regra da Profa. Lidia, 27/10/2026.
+    conferir_orientacao_diante_da_translacao(dados, config)
 
     # Havendo variável transladada, a translação exige VRS. Se o resultado
     # guardasse a configuração pedida em vez da usada, ele diria CRS tendo
