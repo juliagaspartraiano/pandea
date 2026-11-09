@@ -187,6 +187,16 @@ CSS = """
   border-radius: 8px;
 }
 .pandea-sugestoes a.botao:hover { background: #22364A; }
+.pandea-sugestoes .outro {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.pandea-sugestoes .outro a,
+.pandea-sugestoes .outro a:visited {
+  color: #101E2B !important;
+  font-weight: 600;
+  text-decoration: underline !important;
+}
 .pandea-sugestoes a.botao:focus-visible {
   outline: 3px solid #101E2B;
   outline-offset: 2px;
@@ -733,18 +743,35 @@ EMAIL_DE_SUGESTOES = "juliatraiano@id.uff.br"
 ASSUNTO_DAS_SUGESTOES = "PANDEA: sugestão"
 
 
+def _gmail_de_sugestoes():
+    """
+    O endereço que abre o Gmail já na tela de escrever, com destinatário e
+    assunto preenchidos.
+
+    O botão era um link `mailto:`, e Julia viu em 09/11/2026 que ele só abria
+    uma aba em branco: `mailto:` depende de um programa de e-mail configurado
+    no computador, e quem usa e-mail só pelo navegador não tem. O Gmail pelo
+    navegador é o caso mais comum (o e-mail da UFF também é Google), e quem
+    usa outro serviço tem o endereço escrito logo abaixo do botão.
+    """
+    return (
+        "https://mail.google.com/mail/?view=cm&fs=1"
+        f"&to={EMAIL_DE_SUGESTOES}&su={quote(ASSUNTO_DAS_SUGESTOES)}"
+    )
+
+
 def convite_de_sugestoes():
     """
-    A caixa "Sugestões e feedback": título, frase e o botão de e-mail.
+    A caixa "Sugestões e feedback": título, frase, botão e endereço.
 
     Aparece no fim de "Sobre o projeto" e no fim do Relatório, que é onde a
     pessoa termina de usar a ferramenta (pedido de Julia em 09/11/2026). Mora
     aqui para que os dois lugares digam a mesma frase.
 
-    O botão é um link `mailto:` com cara de botão, e não um `st.button`: o
-    botão do Streamlit roda código no servidor, e quem precisa abrir é o
-    programa de e-mail no computador da pessoa. O endereço vai escrito no
-    próprio botão, para quem usa e-mail só pelo navegador poder copiar.
+    O botão é um link com cara de botão, e não um `st.button`: o botão do
+    Streamlit roda código no servidor, e o que precisa abrir é o e-mail de
+    quem está usando. Ele abre o Gmail em outra aba; embaixo, o endereço fica
+    escrito, com o `mailto:` para quem tem programa de e-mail.
     """
     assunto = quote(ASSUNTO_DAS_SUGESTOES)
     st.markdown(
@@ -752,8 +779,11 @@ def convite_de_sugestoes():
         '<div class="titulo">Sugestões e feedback</div>'
         "<p>Sentiu falta de algo ou tem uma ideia para a ferramenta?</p>"
         '<div class="centro">'
-        f'<a class="botao" href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
-        f"Escreva para {EMAIL_DE_SUGESTOES}</a>"
+        f'<a class="botao" href="{_gmail_de_sugestoes()}" target="_blank" '
+        'rel="noopener">Escrever pelo Gmail</a>'
+        '<div class="outro">Usa outro e-mail? Escreva para '
+        f'<a href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
+        f"{EMAIL_DE_SUGESTOES}</a></div>"
         "</div></div>",
         unsafe_allow_html=True,
     )
@@ -764,13 +794,13 @@ def sugestoes_lateral():
     O link de sugestões da barra lateral, logo abaixo do menu, com contorno.
 
     Substitui o link que ficava no rodapé (pedido de Julia em 09/11/2026):
-    lá embaixo, em letra de 11 px, ninguém via.
+    lá embaixo, em letra de 11 px, ninguém via. Abre o Gmail, pelo mesmo
+    motivo do botão de `convite_de_sugestoes`.
     """
-    assunto = quote(ASSUNTO_DAS_SUGESTOES)
     st.markdown(
-        f'<a class="pandea-sugestoes-lateral" '
-        f'href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}" '
-        f'title="Abre o e-mail para {EMAIL_DE_SUGESTOES}">'
+        f'<a class="pandea-sugestoes-lateral" href="{_gmail_de_sugestoes()}" '
+        'target="_blank" rel="noopener" '
+        f'title="Abre o Gmail para escrever a {EMAIL_DE_SUGESTOES}">'
         "✉ Sugestões e feedback</a>",
         unsafe_allow_html=True,
     )
