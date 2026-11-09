@@ -50,7 +50,8 @@ from pandea.utils import (
 # `calcular_ddf` é reexportado de propósito: os notebooks fazem
 # `from pandea.core import calcular_ddf` desde julho, e a quinzena 3 prometeu
 # que a assinatura de antes continuaria valendo.
-from pandea.ddf import calcular_ddf, eficiencia_do_beta, resolver_ddf     # noqa: F401
+from pandea.ddf import (calcular_ddf, eficiencia_do_beta,             # noqa: F401
+                        formula_da_eficiencia, resolver_ddf)
 from pandea.radial import resolver_bcc, resolver_ccr
 
 
@@ -305,6 +306,10 @@ def calcular(tabela, config):
         benchmarks=benchmarks,
         alvos=tabela_por_variavel("alvos"),
         avisos=avisos,
+        formula_da_eficiencia=(
+            formula_da_eficiencia(dados, config.variaveis_orientadas)
+            if config.modelo == "ddf" else None
+        ),
     )
 
     # A situação das fracamente eficientes muda de nome desde 05/10/2026: a

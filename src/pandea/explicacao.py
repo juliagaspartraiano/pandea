@@ -119,7 +119,7 @@ def o_que_a_analise_faz(resultado):
         f"unidades que obtêm os melhores resultados para os recursos que "
         f"usam. Elas formam a fronteira: a referência desta amostra. Para "
         f"cada uma das outras, a análise mede a distância até essa fronteira "
-        f"e aponta unidades que servem de exemplo."
+        f"e aponta unidades que servem de exemplo (referência)."
     )
 
     if REGRAS_DO_MODELO[config.modelo]["orienta_variaveis"]:
@@ -290,7 +290,7 @@ def frase_da_unidade(resultado, unidade, dados=None):
     if situacao == "eficiente":
         n = quantas_tem_como_referencia(resultado, unidade)
         if n:
-            return (f"Está na fronteira e serve de exemplo para {n} "
+            return (f"Está na fronteira e serve de exemplo (referência) para {n} "
                     f"{_plural(n, 'outra unidade', 'outras unidades')}.")
         return "Está na fronteira."
 
@@ -466,7 +466,7 @@ def _frase_dos_exemplos(resultado):
     contagem = outras.groupby("referencia")[coluna].nunique().sort_values(ascending=False)
     citadas = [f"{ref} (para {int(n)} {_plural(int(n), 'outra', 'outras')})"
                for ref, n in contagem.head(REFERENCIAS_CITADAS).items()]
-    return (f"As unidades que mais servem de exemplo para as outras são "
+    return (f"As unidades que mais servem de exemplo (referência) para as outras são "
             f"{_lista(citadas)}.")
 
 

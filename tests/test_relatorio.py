@@ -76,8 +76,24 @@ def sem_compressao(monkeypatch):
     monkeypatch.setattr(relatorio, "_Documento", Aberto)
 
 
+def _texto_do_pdf(pdf):
+    """
+    O texto do PDF, lido como um leitor de PDF leria.
+
+    Desde 09/11/2026 o relatório embute a Liberation Sans, e com fonte embutida
+    o texto vai para o arquivo como números de desenho de letra, não como as
+    letras. Procurar a frase nos bytes, como antes, deixou de funcionar.
+    """
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    paginas = PdfReader(BytesIO(pdf)).pages
+    return " ".join(" ".join(p.extract_text().split()) for p in paginas)
+
+
 def tem(pdf, frase):
-    return frase.encode("latin-1") in pdf
+    return " ".join(frase.split()) in _texto_do_pdf(pdf)
 
 
 CASOS = [
@@ -130,12 +146,17 @@ def test_as_caixas_tiram_as_secoes(tabela, sem_compressao):
 
 
 def test_o_que_a_fonte_nao_escreve_e_trocado(tabela):
-    """Aspas curvas, travessão, letra grega e emoji não derrubam o PDF."""
+    """
+    Aspas curvas, travessão e letra grega saem como são, desde a troca para a
+    Liberation Sans em 09/11/2026; o emoji, que nem ela escreve, vira "?" e
+    não derruba o PDF.
+    """
     resultado = rodar(tabela, "ddf", "VRS")
     pdf = relatorio_em_pdf(resultado, leitura="“Beta” — β ≥ 0 🙂")
 
     assert pdf.startswith(b"%PDF")
-    assert relatorio._texto("“Beta” — β ≥ 0") == '"Beta" - beta >= 0'
+    assert relatorio._texto("“Beta” — β ≥ 0 🙂") == "“Beta” — β ≥ 0 ?"
+    assert tem(pdf, "β ≥ 0")
 
 
 def test_a_pagina_de_relatorio_monta_com_um_resultado(tabela):
@@ -290,7 +311,24 @@ def test_a_tabela_da_ddf_traz_a_eficiencia(tabela, sem_compressao):
     bcc = relatorio_em_pdf(rodar(tabela, "bcc", "VRS", "outputs", "input"))
 
     assert tem(ddf, "Eficiência")
-    assert tem(ddf, "A eficiência sai do beta")
-    assert not tem(bcc, "A eficiência sai do beta")
-    # O sinal de menos da frase não vira "?" na Helvetica.
+    assert tem(ddf, "A eficiência sai do Beta (β)")
+    assert not tem(bcc, "A eficiência sai do Beta (β)")
+    # O β e o sinal de menos da frase saem como são.
     assert "?" not in relatorio._texto(relatorio.CONVERSAO_DA_EFICIENCIA)
+    # Pedido da Profa. Lidia em 09/11/2026: a letra grega ao lado do beta e
+    # a conta da eficiência no cabeçalho, com o β.
+    assert tem(ddf, "Eficiência = (1−β)/(1+β)")
+    # Julia, 09/11/2026: o cabeçalho é "Beta (β)", com a palavra e a letra.
+    assert tem(ddf, "Beta (β)")
+
+
+def test_o_modelo_vem_em_destaque_e_os_alvos_antes_das_folgas(tabela, sem_compressao):
+    """Pedidos da Profa. Lidia em 09/11/2026, no relatório técnico."""
+    resultado = rodar(tabela, "ddf", "VRS")
+    pdf = relatorio_em_pdf(resultado, dados=tabela)
+    texto = _texto_do_pdf(pdf)
+
+    assert "MODELO USADO" in texto
+    assert texto.index("MODELO USADO") < texto.index("Sobre os dados")
+    assert texto.index("Alvos") < texto.index("Folgas")
+    assert "Entre parênteses, quanto a folga representa" in texto

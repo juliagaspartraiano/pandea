@@ -129,7 +129,7 @@ def test_eficiente_diz_para_quantas_serve_de_exemplo(tabela):
 
     assert n > 0
     assert explicacao.frase_da_unidade(resultado, "A", tabela) == (
-        f"Está na fronteira e serve de exemplo para {n} outras unidades."
+        f"Está na fronteira e serve de exemplo (referência) para {n} outras unidades."
     )
     assert explicacao.referencias(resultado, "A") == []
 
@@ -235,4 +235,4 @@ def test_sem_coluna_de_grupo_o_rascunho_pula_essa_parte():
     texto = explicacao.rascunho_da_leitura(resultado, dados)
 
     assert not texto.startswith("Por ")
-    assert texto.startswith("As unidades que mais servem de exemplo para as outras são FACAMP")
+    assert texto.startswith("As unidades que mais servem de exemplo (referência) para as outras são FACAMP")

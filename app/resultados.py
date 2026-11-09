@@ -31,12 +31,13 @@ erro sairia daqui em um print, numa apresentação, num relatório.
 """
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from pandea.contrato import NOME_DO_INDICE, REGRAS_DO_MODELO
 from pandea.ddf import CONVERSAO_DA_EFICIENCIA
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
-from pandea.viz import plotar_betas, plotar_indices_radiais
+from pandea.viz import COR_INEFICIENTE, plotar_betas, plotar_indices_radiais
 
 from app import calculo, estilo, navegacao
 
@@ -162,6 +163,13 @@ def _bloco_tabela(resultado):
         "Da mais eficiente para a menos. Quem ordena é a biblioteca, porque a "
         "ponta boa da escala muda com o modelo."
     )
+    # Pedido da Profa. Lidia em 09/11/2026: quem não sabe que dá para
+    # reordenar não tenta.
+    st.info(
+        "Para ordenar as DMUs de outro jeito, clique no título da coluna. Um "
+        "clique ordena do menor para o maior, outro inverte.",
+        icon="↕️",
+    )
 
     # A coluna "eficiente" não aparece aqui, e a "situacao" sim, embora as duas
     # digam quase a mesma coisa. A diferença está no caso que quase nunca
@@ -177,7 +185,7 @@ def _bloco_tabela(resultado):
     # modelo, e a eficiência entre 0 e 1 convertida dele. Pedido da Profa.
     # Lidia em 23/10/2026.
     if resultado.configuracao.modelo == "ddf":
-        rotulo_do_indice = "beta (β)"
+        rotulo_do_indice = "Beta (β)"
     else:
         rotulo_do_indice = "índice de eficiência"
 
@@ -190,7 +198,7 @@ def _bloco_tabela(resultado):
                 rotulo_do_indice, format="%.4f"
             ),
             "eficiencia": st.column_config.NumberColumn(
-                "eficiência", format="%.4f"
+                resultado.nome_da_eficiencia(), format="%.4f"
             ),
             "situacao": st.column_config.TextColumn("situação"),
         },
@@ -281,16 +289,77 @@ def _tabela_das_folgas(variaveis, papeis, observados, alvo, folga):
         "sobra": [folga[n] for n in com_folga],
         "referências usam": [alvo[n] for n in com_folga],
     }
+    porcentagens = None
     if observados is not None:
+        # Quanto a sobra é do observado. Pedido da Profa. Lidia em 09/11/2026:
+        # com variáveis em escalas tão diferentes (dias, dólares, barris), o
+        # número da sobra sozinho não diz se a melhoria é grande ou pequena.
+        porcentagens = [
+            abs(folga[n]) / abs(observados[n]) * 100 if observados[n] else None
+            for n in com_folga
+        ]
         dados = {
             "variável": dados["variável"],
             "papel": dados["papel"],
             "observado": [observados[n] for n in com_folga],
             "referências usam": dados["referências usam"],
             "sobra": dados["sobra"],
+            "pode melhorar": porcentagens,
         }
 
-    st.dataframe(pd.DataFrame(dados), width="stretch", hide_index=True)
+    st.dataframe(
+        pd.DataFrame(dados),
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "pode melhorar": st.column_config.NumberColumn(
+                "pode melhorar", format="%.1f%%",
+                help="A sobra como porcentagem do valor observado.",
+            ),
+        },
+    )
+
+    if porcentagens and any(p is not None for p in porcentagens):
+        _grafico_das_folgas(com_folga, observados, alvo, porcentagens)
+
+
+def _grafico_das_folgas(variaveis, observados, alvo, porcentagens):
+    """
+    A diferença entre o observado e o que as referências usam, em barras.
+
+    Pedido da Profa. Lidia em 09/11/2026. As barras são em porcentagem do
+    observado, e não no valor de cada variável, porque dias e dólares no mesmo
+    eixo achatariam a variável de escala menor até sumir.
+    """
+    pares = [(v, p) for v, p in zip(variaveis, porcentagens) if p is not None]
+    nomes = [v for v, _ in pares]
+    valores = [p for _, p in pares]
+
+    figura = go.Figure(go.Bar(
+        x=valores,
+        y=nomes,
+        orientation="h",
+        marker_color=COR_INEFICIENTE,
+        text=[f"{p:.1f}%".replace(".", ",") for p in valores],
+        textposition="outside",
+        customdata=[[observados[v], alvo[v]] for v in nomes],
+        hovertemplate=(
+            "%{y}<br>observado: %{customdata[0]:,.4f}"
+            "<br>referências usam: %{customdata[1]:,.4f}"
+            "<br>pode melhorar: %{x:.1f}%<extra></extra>"
+        ),
+    ))
+    figura.update_layout(
+        height=90 + 45 * len(nomes),
+        margin=dict(l=10, r=40, t=10, b=30),
+        xaxis=dict(title="quanto pode melhorar (% do observado)",
+                   ticksuffix="%", range=[0, max(valores) * 1.25 or 1]),
+        yaxis=dict(autorange="reversed"),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        showlegend=False,
+    )
+    st.plotly_chart(figura, width="stretch", config={"displayModeBar": False})
 
 
 def _bloco_detalhe(resultado, tabela_de_dados):

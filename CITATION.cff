@@ -1,0 +1,24 @@
+# Faz o GitHub mostrar o botão "Cite this repository" quando o repositório abrir.
+# Antes do commit, preencher a lacuna marcada com PREENCHER.
+cff-version: 1.2.0
+message: "Se usar o PANDEA em um trabalho, cite-o assim."
+title: "PANDEA: Plataforma de Análise por Envoltória de Dados"
+type: software
+authors:
+  - given-names: "Julia"
+    family-names: "Gaspar Traiano"
+    affiliation: "Universidade Federal Fluminense"
+  - given-names: "Lidia"
+    family-names: "Angulo Meza"
+    affiliation: "Universidade Federal Fluminense"
+version: "0.1.0"
+date-released: "PREENCHER: DATA EM QUE O REPOSITÓRIO ABRIR (AAAA-MM-DD)"
+license: MIT
+repository-code: "https://github.com/juliagaspartraiano/pandea"
+url: "https://pandea.streamlit.app"
+keywords:
+  - "análise envoltória de dados"
+  - "DEA"
+  - "eficiência"
+  - "output indesejável"
+  - "função distância direcional"

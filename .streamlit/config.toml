@@ -33,10 +33,12 @@ font = '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helveti
 headingFont = '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
 codeFont = '"Cascadia Mono", Consolas, "SF Mono", ui-monospace, "Roboto Mono", monospace'
 
-# Escala. O corpo do mockup é 15px, e os títulos sobem pouco: 26, 17 e 13.5.
-# É uma escala apertada de propósito, de documento e não de página de venda.
+# Escala. O corpo do mockup é 15px. Os títulos de seção (st.subheader, que é o
+# h3: "Planilha", "O que é cada coluna", "Modelo") eram 13.5px, menores que o
+# corpo, e a Profa. Lidia pediu maiores em 09/11/2026. Agora: 26, 24, 21, 17,
+# 15 e 13.5.
 baseFontSize = 15
-headingFontSizes = ["1.734rem", "1.134rem", "0.9rem", "0.9rem", "0.834rem", "0.834rem"]
+headingFontSizes = ["1.734rem", "1.6rem", "1.4rem", "1.134rem", "1rem", "0.9rem"]
 headingFontWeights = [600, 600, 600, 600, 700, 700]
 
 # Cantos. Cartões em 8, botões em 6.

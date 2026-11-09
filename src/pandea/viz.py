@@ -220,7 +220,7 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     fig.update_layout(
         title=titulo,
         xaxis_title="Unidade (DMU)",
-        yaxis_title="β  (0 = eficiente; maior = mais a melhorar)",
+        yaxis_title="Beta (β): 0 = eficiente; maior = mais a melhorar",
         yaxis_tickformat=".0%",     # eixo Y também em porcentagem
         plot_bgcolor="white",
         bargap=0.3,

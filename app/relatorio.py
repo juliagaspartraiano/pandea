@@ -73,7 +73,7 @@ SECOES_PARA_QUEM_NAO_CONHECE = [
     ("O que esta análise faz", None, "A DEA em dois parágrafos, e como ler o número deste modelo.", 3),
     ("Resumo", None, "Quantas unidades estão na fronteira e quantas podem melhorar.", 2),
     ("Leitura dos resultados", None, "O texto escrito por quem analisou.", 3),
-    ("Unidade por unidade", "indices", "Uma frase por unidade: o que poderia mudar e quem serve de exemplo.", 4),
+    ("Unidade por unidade", "indices", "Uma frase por unidade: o que poderia mudar e quem serve de exemplo (referência).", 4),
     ("Distância até a fronteira", "grafico", "Uma barra por unidade, em porcentagem.", 3),
     ("Como ler com cuidado", None, "O que o resultado não diz, em linguagem simples.", 3),
     ("Os cálculos foram conferidos", "validacao", "Contra qual resultado publicado o modelo foi conferido.", 2),
@@ -139,7 +139,7 @@ def _para_quem():
     if publico == "leigo":
         st.caption(
             "O relatório explica o que a análise faz e diz, em uma frase por "
-            "unidade, o que ela poderia mudar e quem serve de exemplo. As "
+            "unidade, o que ela poderia mudar e quem serve de exemplo (referência). As "
             "tabelas técnicas marcadas abaixo vão para um anexo no fim."
         )
     else:
@@ -201,7 +201,7 @@ def _leitura(resultado):
         "Entra no relatório logo depois do resumo. O sistema descreve os "
         "números; interpretar o que eles significam é seu. O rascunho aponta "
         "padrões que estão nos números (onde as unidades na fronteira se "
-        "concentram, quem mais serve de exemplo, o que mais precisa mudar), "
+        "concentram, quem mais serve de exemplo (referência), o que mais precisa mudar), "
         "e deixa as causas para você."
     )
     guardada = _lembrar(CHAVE_LEITURA, "")

@@ -413,6 +413,13 @@ Picazo-Tadeo, A. J.; Beltrán-Esteve, M.; Gómez-Limón, J. A. (2012).
 *Assessing eco-efficiency with directional distance functions.*
 European Journal of Operational Research, 220(3), 798–809.
 
+## Licença
+
+Código distribuído sob a licença MIT: qualquer pessoa pode usar, copiar e modificar,
+desde que mantenha o aviso de autoria. O texto completo está em [LICENSE](LICENSE). Para
+citar o PANDEA, use os dados de [CITATION.cff](CITATION.cff), que o GitHub mostra no
+botão "Cite this repository".
+
 ---
 
 Projeto de trabalho de disciplina em Engenharia de Produção. O `CLAUDE.md` guarda o

@@ -114,7 +114,7 @@ NOME_DO_MODELO = {
 # escreve ao lado do número tem de ser a mesma da exportação e do relatório. Na
 # DDF o índice é o beta; nos radiais é a eficiência, de 0 a 1.
 NOME_DO_INDICE = {
-    "ddf": "beta (β)",
+    "ddf": "Beta (β)",
     "bcc": "eficiência",
     "ccr": "eficiência",
 }
@@ -693,6 +693,20 @@ class ResultadoDEA:
     benchmarks: Optional[pd.DataFrame] = None
     alvos: Optional[pd.DataFrame] = None
     avisos: List[str] = field(default_factory=list)
+    # Na DDF, a conta que levou o beta à eficiência entre 0 e 1, escrita com o
+    # β, como "(1−β)/(1+β)". Nos radiais é None, porque o índice já é a
+    # eficiência. Pedido da Profa. Lidia em 09/11/2026.
+    formula_da_eficiencia: Optional[str] = None
+
+    def nome_da_eficiencia(self):
+        """
+        O cabeçalho da coluna de eficiência entre 0 e 1, com a conta ao lado
+        quando ela existe: "eficiência = (1−β)/(1+β)". A tela, o Excel e o
+        relatório usam este mesmo.
+        """
+        if self.formula_da_eficiencia:
+            return f"eficiência = {self.formula_da_eficiencia}"
+        return "eficiência"
 
     def como_ler_o_indice(self):
         """
@@ -700,10 +714,16 @@ class ResultadoDEA:
         quer dizer neste resultado. Serve à tela e ao relatório.
         """
         if INDICE_MENOR_E_MELHOR[self.configuracao.modelo]:
-            return (
-                "O índice de eficiência é o beta: 0 significa eficiente, e "
+            texto = (
+                "O índice de eficiência é o Beta (β): 0 significa eficiente, e "
                 "quanto maior o valor, mais longe da fronteira está a unidade."
             )
+            if self.formula_da_eficiencia:
+                texto += (
+                    f" A eficiência entre 0 e 1 é {self.formula_da_eficiencia}, "
+                    "e 1 significa eficiente."
+                )
+            return texto
         return (
             "O índice de eficiência vai de 0 a 1: 1 significa eficiente, e "
             "quanto menor o valor, mais longe da fronteira está a unidade."

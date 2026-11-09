@@ -135,6 +135,35 @@ def test_o_excel_sai_formatado(tabela):
                 assert largura >= min(max(len(t) for t in textos), 100)
 
 
+def test_os_benchmarks_do_excel_ficam_numa_linha_por_dmu(tabela):
+    """
+    09/11/2026, pedido da Profa. Lidia: no Excel, cada DMU numa linha só, com
+    as referências e os lambdas lado a lado, do maior lambda para o menor.
+    Os pares têm de ser os mesmos da tabela longa.
+    """
+    resultado = rodar(tabela, "bcc", "VRS", "outputs", "inverso")
+    larga = pd.read_excel(
+        io.BytesIO(resultado_em_excel(resultado)), sheet_name="benchmarks"
+    )
+    longa = resultado.benchmarks
+
+    assert larga["DMU"].is_unique
+    assert list(larga["DMU"]) == list(dict.fromkeys(longa["DMU"]))
+    assert list(larga.columns[1:3]) == ["Referência 1", "λ 1"]
+
+    n = (len(larga.columns) - 1) // 2
+    for _, linha in larga.iterrows():
+        refs = [linha[f"Referência {i}"] for i in range(1, n + 1)
+                if pd.notna(linha[f"Referência {i}"])]
+        lams = [linha[f"λ {i}"] for i in range(1, n + 1)
+                if pd.notna(linha[f"λ {i}"])]
+        assert lams == sorted(lams, reverse=True)
+        dela = longa[longa["DMU"] == linha["DMU"]]
+        assert dict(zip(refs, lams)) == pytest.approx(
+            dict(zip(dela["referencia"], dela["lambda"]))
+        )
+
+
 def test_o_nome_da_ddf_diz_quando_a_direcao_nao_e_a_padrao(tabela):
     """
     T5 da quinzena 7: a DDF de direção padrão e a de direção só no gás saíam

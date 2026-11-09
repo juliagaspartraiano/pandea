@@ -44,5 +44,6 @@ dependencies = [
 # tela não abre em nenhum momento.
 trabalho = [
     "jupyter>=1.0",     # para rodar os notebooks
+    "pypdf>=5",         # para os testes lerem o texto do relatório em PDF
     "pytest>=8.0",      # para rodar a conferência automática
 ]

@@ -34,13 +34,19 @@ mostra. Transformar o gráfico do Plotly em imagem pede o kaleido, que pede o
 Chrome, e o servidor do Streamlit Community Cloud não tem Chrome. Um gráfico
 de barras é uma lista de retângulos, e as cores são as mesmas de `viz.py`.
 
-**A fonte é a Helvetica que vem com a fpdf2**, e não um arquivo de fonte no
-repositório. Ela escreve todos os acentos do português. O que ela não escreve
-(aspas curvas, travessão, letras gregas, emoji no texto da pessoa) é trocado
-por um equivalente simples em `_texto`, em vez de o PDF falhar.
+**A fonte é a Liberation Sans, guardada em `fontes/`**, desde 09/11/2026.
+Até então era a Helvetica que vem com a fpdf2, que não escreve letra grega, e
+o β saía como "beta". A Profa. Lidia pediu o β ao lado do beta e a conta da
+eficiência com ele, e Julia escolheu trazer uma fonte que o escreve. A
+Liberation Sans tem as mesmas medidas da Helvetica, então nada muda de lugar
+na página, e a licença dela (SIL Open Font License, em `fontes/LICENSE`)
+permite levá-la junto com o programa. O que nem ela escreve (emoji no texto
+da pessoa, por exemplo) vira "?" em `_texto`, em vez de o PDF falhar.
 """
 
 from datetime import date
+from functools import lru_cache
+from pathlib import Path
 
 import pandas as pd
 from fpdf import FPDF
@@ -79,25 +85,39 @@ _COR_DA_SITUACAO = {
 _COR_SEM_SOLUCAO = "#9E9E9E"
 _COR_DO_TITULO = "#1F3A5F"
 
-# Trocas para o que a Helvetica não escreve. A fonte usa a codificação
-# Latin-1, que tem todos os acentos do português e não tem estes.
-_TROCAS = {
-    "“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-",
-    "…": "...", "β": "beta", "λ": "lambda", "θ": "theta", "φ": "phi", "−": "-",
-    "≥": ">=", "≤": "<=", "≠": "!=", "•": "-", " ": " ",
+# A fonte do relatório e os quatro estilos dela. O nome "Pandea" é só como a
+# fpdf2 a chama por dentro.
+FONTE = "Pandea"
+_PASTA_DAS_FONTES = Path(__file__).resolve().parent / "fontes"
+_ARQUIVOS_DA_FONTE = {
+    "": "LiberationSans-Regular.ttf",
+    "B": "LiberationSans-Bold.ttf",
+    "I": "LiberationSans-Italic.ttf",
+    "BI": "LiberationSans-BoldItalic.ttf",
 }
 
 
-# ===========================================================================
-# Pequenas peças
-# ===========================================================================
+@lru_cache(maxsize=1)
+def _letras_da_fonte():
+    """Os caracteres que a fonte sabe desenhar, lidos do próprio arquivo."""
+    from fontTools.ttLib import TTFont
+
+    arquivo = _PASTA_DAS_FONTES / _ARQUIVOS_DA_FONTE[""]
+    return frozenset(TTFont(arquivo).getBestCmap())
+
 
 def _texto(valor):
-    """O texto pronto para a Helvetica: trocas feitas, o resto vira '?'."""
-    texto = str(valor)
-    for de, para in _TROCAS.items():
-        texto = texto.replace(de, para)
-    return texto.encode("latin-1", errors="replace").decode("latin-1")
+    """
+    O texto pronto para a fonte: o que ela não desenha vira '?'.
+
+    O beta sai como "Beta (β)", igual à tela e ao Excel, que é como as frases
+    da biblioteca já o escrevem. Julia preferiu assim em 09/11/2026, em vez de
+    trocar a palavra pela letra só no relatório.
+    """
+    letras = _letras_da_fonte()
+    return "".join(
+        c if ord(c) in letras or c in "\n\t" else "?" for c in str(valor)
+    )
 
 
 def _numero(valor, casas=4):
@@ -120,9 +140,14 @@ def _rgb(cor):
 class _Documento(FPDF):
     """A página A4 com o rodapé do PANDEA e o número da página."""
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for estilo, arquivo in _ARQUIVOS_DA_FONTE.items():
+            self.add_font(FONTE, style=estilo, fname=str(_PASTA_DAS_FONTES / arquivo))
+
     def footer(self):
         self.set_y(-12)
-        self.set_font("Helvetica", size=7)
+        self.set_font(FONTE, size=7)
         self.set_text_color(120, 120, 120)
         self.cell(
             0, 5,
@@ -140,7 +165,7 @@ def _titulo_de_secao(pdf, titulo):
     pdf.ln(4)
     if pdf.get_y() > pdf.h - 40:
         pdf.add_page()
-    pdf.set_font("Helvetica", style="B", size=12)
+    pdf.set_font(FONTE, style="B", size=12)
     pdf.set_text_color(*_rgb(_COR_DO_TITULO))
     pdf.cell(0, 8, _texto(titulo), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_draw_color(*_rgb(_COR_DO_TITULO))
@@ -151,7 +176,7 @@ def _titulo_de_secao(pdf, titulo):
 
 
 def _paragrafo(pdf, texto, tamanho=10, estilo=""):
-    pdf.set_font("Helvetica", style=estilo, size=tamanho)
+    pdf.set_font(FONTE, style=estilo, size=tamanho)
     pdf.multi_cell(0, 5, _texto(texto), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
 
@@ -161,7 +186,7 @@ def _tabela(pdf, cabecalho, linhas, larguras=None, tamanho=8, alinhar_numeros=Tr
 
     `linhas` já vem com os valores escritos como texto.
     """
-    pdf.set_font("Helvetica", size=tamanho)
+    pdf.set_font(FONTE, size=tamanho)
     # A tabela pinta o fundo com a cor de preenchimento corrente; sem isto,
     # herdaria a cor da última barra do gráfico.
     pdf.set_fill_color(255, 255, 255)
@@ -181,6 +206,51 @@ def _tabela(pdf, cabecalho, linhas, larguras=None, tamanho=8, alinhar_numeros=Tr
             for valor in valores:
                 linha.cell(_texto(valor))
     pdf.ln(2)
+
+
+def _quadro_do_modelo(pdf, resultado):
+    """
+    O modelo usado, em destaque, logo abaixo do título.
+
+    Pedido da Profa. Lidia em 09/11/2026: o modelo aparecia só numa linha
+    cinza depois de "Sobre os dados", e é ele que diz como ler todo o resto
+    do documento. Agora vem antes dos dados, num quadro com fundo claro: o
+    nome do modelo em corpo maior e, abaixo, retorno, orientação e tratamento.
+    """
+    config = resultado.configuracao
+    nome = NOME_DO_MODELO[config.modelo]
+    resto = config.descricao()[len(nome):].lstrip(", ")
+    resto = resto[:1].upper() + resto[1:]
+
+    x, y = pdf.l_margin, pdf.get_y()
+    largura = pdf.w - pdf.l_margin - pdf.r_margin
+    pdf.set_font(FONTE, size=9)
+    linhas_do_resto = len(pdf.multi_cell(largura - 10, 4.5, _texto(resto),
+                                         dry_run=True, output="LINES"))
+    altura = 6 + 7 + linhas_do_resto * 4.5 + 4
+
+    pdf.set_fill_color(*_rgb("#EAF0F6"))
+    pdf.set_draw_color(*_rgb(_COR_DO_TITULO))
+    pdf.rect(x, y, largura, altura, style="DF")
+    pdf.set_fill_color(*_rgb(_COR_DO_TITULO))
+    pdf.rect(x, y, 1.6, altura, style="F")
+
+    pdf.set_xy(x + 5, y + 3)
+    pdf.set_font(FONTE, style="B", size=7.5)
+    pdf.set_text_color(*_rgb(_COR_DO_TITULO))
+    pdf.cell(0, 4, _texto("MODELO USADO"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_x(x + 5)
+    pdf.set_font(FONTE, style="B", size=14)
+    pdf.cell(0, 8, _texto(nome), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(0, 0, 0)
+    pdf.set_x(x + 5)
+    pdf.set_font(FONTE, size=9)
+    pdf.multi_cell(largura - 10, 4.5, _texto(resto),
+                   new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    pdf.set_draw_color(0, 0, 0)
+    pdf.set_fill_color(255, 255, 255)
+    pdf.set_y(y + altura)
 
 
 def _secao_configuracao(pdf, resultado, problemas_do_tratamento):
@@ -245,7 +315,7 @@ def _secao_indices(pdf, resultado):
              _numero(linha["eficiencia"]), linha["situacao"])
             for _, linha in ordenados.iterrows()
         ]
-        _tabela(pdf, [coluna, "Beta", "Eficiência", "Situação"], linhas,
+        _tabela(pdf, [coluna, "Beta (β)", resultado.nome_da_eficiencia().capitalize(), "Situação"], linhas,
                 larguras=(55, 40, 40, 45))
         _paragrafo(pdf, CONVERSAO_DA_EFICIENCIA, tamanho=8, estilo="I")
         return
@@ -273,7 +343,7 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     maximo = valores.max() if pd.notna(valores.max()) and valores.max() > 0 else 1
 
     # A legenda.
-    pdf.set_font("Helvetica", size=8)
+    pdf.set_font(FONTE, size=8)
     for rotulo, cor in (("Eficiente", COR_EFICIENTE),
                         ("Fracamente eficiente", COR_FRACA),
                         ("Ineficiente", COR_INEFICIENTE)):
@@ -286,7 +356,7 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     altura = 4 if len(ordenados) <= 40 else 3
     largura_rotulo = 35
     largura_total = pdf.w - pdf.l_margin - pdf.r_margin - largura_rotulo - 18
-    pdf.set_font("Helvetica", size=6 if altura == 3 else 7)
+    pdf.set_font(FONTE, size=6 if altura == 3 else 7)
 
     for _, linha in ordenados.iterrows():
         if pdf.get_y() + altura > pdf.h - 18:
@@ -335,15 +405,55 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     _paragrafo(pdf, legenda or resultado.como_ler_o_indice(), tamanho=8, estilo="I")
 
 
-def _secao_detalhe(pdf, resultado):
+def _folga_com_porcentagem(folga, observado):
+    """
+    A folga e, entre parênteses, quanto ela é do valor observado.
+
+    Pedido da Profa. Lidia em 09/11/2026: a porcentagem diz o tamanho da
+    melhoria, o que o número sozinho não diz quando as variáveis têm escalas
+    tão diferentes (dias, dólares, barris). Sem o observado, ou com ele zero,
+    sai só a folga.
+    """
+    texto = _numero(folga)
+    if (observado is None or pd.isna(observado) or observado == 0
+            or pd.isna(folga) or abs(folga) == 0):
+        return texto
+    return f"{texto} ({explicacao._pct(abs(folga) / abs(observado))})"
+
+
+def _secao_detalhe(pdf, resultado, dados=None):
     coluna = resultado.configuracao.coluna_id
-    for titulo, gaveta in (("Folgas", resultado.folgas), ("Alvos", resultado.alvos)):
+
+    # Os alvos antes das folgas, pedido da Profa. Lidia em 09/11/2026: primeiro
+    # aonde a unidade chega, depois o que ainda sobra.
+    observados = None
+    if dados is not None and coluna in dados.columns:
+        observados = dados.set_index(coluna)
+
+    for titulo, gaveta in (("Alvos", resultado.alvos), ("Folgas", resultado.folgas)):
         if gaveta is None:
             continue
         _titulo_de_secao(pdf, titulo)
         variaveis = [c for c in gaveta.columns if c != coluna]
+        if titulo == "Folgas" and observados is not None:
+            _paragrafo(
+                pdf,
+                "Entre parênteses, quanto a folga representa do valor "
+                "observado da unidade.",
+                tamanho=8,
+            )
+
+            def escrever(linha, v):
+                try:
+                    observado = float(observados.loc[linha[coluna], v])
+                except (KeyError, TypeError, ValueError):
+                    observado = None
+                return _folga_com_porcentagem(linha[v], observado)
+        else:
+            def escrever(linha, v):
+                return _numero(linha[v])
         linhas = [
-            [linha[coluna]] + [_numero(linha[v]) for v in variaveis]
+            [linha[coluna]] + [escrever(linha, v) for v in variaveis]
             for _, linha in gaveta.iterrows()
         ]
         tamanho = 7 if len(variaveis) <= 5 else 6
@@ -433,23 +543,23 @@ def _secao_unidades(pdf, resultado, dados):
         pdf.rect(pdf.l_margin, pdf.get_y() + 1.3, 2.5, 2.5, style="F")
         pdf.set_fill_color(255, 255, 255)
         pdf.set_x(pdf.l_margin + 4)
-        pdf.set_font("Helvetica", style="B", size=9)
+        pdf.set_font(FONTE, style="B", size=9)
         pdf.cell(
             0, 5,
             _texto(f"{unidade}: {_situacao_simples(linha['situacao'], linha['indice_eficiencia'], resultado.configuracao.modelo)}"),
             new_x=XPos.LMARGIN, new_y=YPos.NEXT,
         )
         pdf.set_x(pdf.l_margin + 4)
-        pdf.set_font("Helvetica", size=9)
+        pdf.set_font(FONTE, size=9)
         pdf.multi_cell(0, 4.5, _texto(explicacao.frase_da_unidade(resultado, unidade, dados)),
                        new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         exemplos = explicacao.referencias(resultado, unidade)
         if exemplos:
             pdf.set_x(pdf.l_margin + 4)
-            pdf.set_font("Helvetica", style="I", size=8)
+            pdf.set_font(FONTE, style="I", size=8)
             pdf.multi_cell(
                 0, 4.5,
-                _texto(f"Unidades que servem de exemplo: {explicacao._lista(exemplos)}."),
+                _texto(f"Unidades que servem de exemplo (referência): {explicacao._lista(exemplos)}."),
                 new_x=XPos.LMARGIN, new_y=YPos.NEXT,
             )
         pdf.ln(1.5)
@@ -505,7 +615,7 @@ def _corpo_para_quem_nao_conhece(pdf, resultado, leitura, escolhas, dados,
     if escolhas["indices"]:
         _secao_indices(pdf, resultado)
     if escolhas["detalhe"]:
-        _secao_detalhe(pdf, resultado)
+        _secao_detalhe(pdf, resultado, dados)
     if escolhas["dados"] and dados is not None:
         _secao_dados(pdf, resultado, dados)
 
@@ -575,14 +685,16 @@ def relatorio_em_pdf(resultado, leitura="", incluir=None, dados=None,
     # ferramenta não sabe o que os dados são (empresa, período, origem). O que
     # ela sabe (quantas unidades, de qual planilha, o papel de cada coluna)
     # vem logo abaixo, escrito sozinho. Pedido de Julia em 22/10/2026.
-    pdf.set_font("Helvetica", style="B", size=16)
+    pdf.set_font(FONTE, style="B", size=16)
     pdf.set_text_color(*_rgb(_COR_DO_TITULO))
     pdf.multi_cell(0, 8, _texto(titulo.strip() if titulo and titulo.strip()
                                 else "Relatório de eficiência"),
                    new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_text_color(0, 0, 0)
-    pdf.ln(1)
-    pdf.set_font("Helvetica", style="B", size=9)
+    pdf.ln(2)
+    _quadro_do_modelo(pdf, resultado)
+    pdf.ln(3)
+    pdf.set_font(FONTE, style="B", size=9)
     pdf.cell(0, 5, _texto("Sobre os dados"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     if descricao_dos_dados and descricao_dos_dados.strip():
         _paragrafo(pdf, descricao_dos_dados.strip(), tamanho=9)
@@ -590,8 +702,7 @@ def relatorio_em_pdf(resultado, leitura="", incluir=None, dados=None,
     pdf.set_text_color(90, 90, 90)
     _paragrafo(
         pdf,
-        f"Calculado com {resultado.configuracao.descricao()}. Gerado pelo "
-        f"PANDEA em {hoje:%d/%m/%Y}.",
+        f"Gerado pelo PANDEA em {hoje:%d/%m/%Y}.",
         tamanho=8,
     )
     pdf.set_text_color(0, 0, 0)
@@ -613,7 +724,7 @@ def relatorio_em_pdf(resultado, leitura="", incluir=None, dados=None,
     if escolhas["grafico"]:
         _secao_grafico(pdf, resultado)
     if escolhas["detalhe"]:
-        _secao_detalhe(pdf, resultado)
+        _secao_detalhe(pdf, resultado, dados)
     if escolhas["dados"] and dados is not None:
         _secao_dados(pdf, resultado, dados)
     if escolhas["validacao"]:

@@ -104,31 +104,34 @@ def _aviso():
 
 
 def _abertura():
-    """O nome, a expansão da sigla e a frase de abertura, com o quadro ao lado."""
-    esquerda, direita = st.columns([1.35, 1], gap="large")
+    """
+    O nome, a expansão da sigla e a frase de abertura, centralizados.
 
-    with esquerda:
-        estilo.olho("Iniciação Científica · Engenharia de Produção · UFF")
-        st.markdown(
-            '<div class="pandea-abertura">'
-            '<div class="titulo">'
-            f"{estilo.simbolo()}"
-            "<div>"
-            '<div class="nome">PANDEA</div>'
-            '<div class="extenso">Plataforma Aberta de Análise por Envoltória '
-            "de Dados</div>"
-            "</div>"
-            "</div>"
-            '<div class="fio"></div>'
-            '<p class="lede">Calcula eficiência por DEA a partir de uma planilha '
-            "comum, no navegador, sem instalar nada e sem escrever uma linha de "
-            "código. A formulação matemática é a mesma da literatura: o que se "
-            "remove aqui é a barreira operacional, não o rigor.</p>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+    Até 09/11/2026 o quadro das instituições ficava à direita. A Profa. Lidia
+    sugeriu levá-lo para o fim da página e dar o centro ao PANDEA, maior.
+    """
+    st.markdown(
+        '<div class="pandea-abertura centro">'
+        '<div class="pandea-olho">Iniciação Científica · Engenharia de Produção · UFF</div>'
+        f"{estilo.simbolo()}"
+        '<div class="nome">PANDEA</div>'
+        '<div class="extenso">Plataforma Aberta de Análise por Envoltória '
+        "de Dados</div>"
+        '<div class="fio"></div>'
+        '<p class="lede">Calcula eficiência por DEA a partir de uma planilha '
+        "comum, no navegador, sem instalar nada e sem escrever uma linha de "
+        "código. A formulação matemática é a mesma da literatura: o que se "
+        "remove aqui é a barreira operacional, não o rigor.</p>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
-    with direita:
+
+def _instituicoes():
+    """O quadro da UFF e do CNPq, no fim da página."""
+    _, meio, _ = st.columns([1, 2, 1])
+
+    with meio:
         # A assinatura da UFF ja traz o nome da universidade por extenso, entao
         # o texto ao lado dela nomeia so a unidade. Repetir "Universidade
         # Federal Fluminense" em letra ao lado da marca que diz isso mesmo
@@ -316,6 +319,8 @@ def pagina_inicio():
     _validacao()
     st.divider()
     _manual()
+    st.divider()
+    _instituicoes()
 
 
 # ===========================================================================

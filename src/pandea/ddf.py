@@ -291,7 +291,7 @@ def _folga_e_alvo(projetado, alvo, folga_positiva_quando_alvo_maior):
 # tela e o relatório usam esta mesma, para as duas nunca explicarem a conta
 # de jeitos diferentes.
 CONVERSAO_DA_EFICIENCIA = (
-    "A eficiência sai do beta, e a conta muda com a direção: "
+    "A eficiência sai do Beta (β), e a conta muda com a direção: "
     "1/(1+β) quando a direção só aumenta outputs desejáveis, 1−β "
     "quando só reduz inputs ou outputs indesejáveis, e (1−β)/(1+β) "
     "quando faz as duas coisas."
@@ -320,6 +320,30 @@ def eficiencia_do_beta(beta, dados, variaveis_orientadas=None):
     if beta is None or pd.isna(beta):
         return None
 
+    formula = formula_da_eficiencia(dados, variaveis_orientadas)
+    if formula == FORMULA_AUMENTA_E_REDUZ:
+        return (1 - beta) / (1 + beta)
+    if formula == FORMULA_SO_AUMENTA:
+        return 1 / (1 + beta)
+    return 1 - beta
+
+
+# As três contas escritas como aparecem para quem lê. Pedido da Profa. Lidia
+# em 09/11/2026: o cabeçalho da coluna de eficiência mostra a conta que gerou
+# o número, na tela, no Excel e no relatório.
+FORMULA_SO_AUMENTA = "1/(1+β)"
+FORMULA_SO_REDUZ = "1−β"
+FORMULA_AUMENTA_E_REDUZ = "(1−β)/(1+β)"
+
+
+def formula_da_eficiencia(dados, variaveis_orientadas=None):
+    """
+    Qual das três contas converte o beta nesta direção, escrita com o β.
+
+    É a mesma decisão de `eficiencia_do_beta`, que pergunta aqui qual conta
+    usar. Assim o cabeçalho da coluna e o número embaixo dele não têm como
+    discordar.
+    """
     direcao = set(direcao_efetiva(dados, variaveis_orientadas))
     aumenta = bool(direcao & set(dados.outputs_bons.columns))
     reduz = bool(
@@ -327,10 +351,10 @@ def eficiencia_do_beta(beta, dados, variaveis_orientadas=None):
     )
 
     if aumenta and reduz:
-        return (1 - beta) / (1 + beta)
+        return FORMULA_AUMENTA_E_REDUZ
     if aumenta:
-        return 1 / (1 + beta)
-    return 1 - beta
+        return FORMULA_SO_AUMENTA
+    return FORMULA_SO_REDUZ
 
 
 def resolver_ddf(dados, retornos, config=None, detalhar=True,

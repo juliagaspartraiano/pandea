@@ -27,6 +27,7 @@ from io import StringIO # o mesmo, para texto já decodificado
 import pandas as pd     # "pandas": ferramenta que trabalha com tabelas (como um Excel dentro do Python)
 
 from pandea.contrato import (
+    NOME_DO_INDICE,
     NOME_DO_MODELO,
     NOME_DO_TIPO_RETORNO,
     NOME_DO_TRATAMENTO,
@@ -671,7 +672,8 @@ def resultado_em_excel(resultado):
         indices        uma linha por DMU, da mais eficiente para a menos
         folgas         uma linha por DMU, uma coluna por variável
         alvos          uma linha por DMU, uma coluna por variável
-        benchmarks     uma linha por par (DMU, referência), com o lambda
+        benchmarks     uma linha por DMU, com as referências e os lambdas
+                       lado a lado, do maior lambda para o menor
 
     A configuração vem primeiro de propósito: é a primeira aba que abre, e é a
     que responde "de onde saiu isto".
@@ -688,13 +690,19 @@ def resultado_em_excel(resultado):
         configuracao.to_excel(
             escritor, sheet_name="configuracao", index=False
         )
-        resultado.indices_ordenados().to_excel(
+        # Na aba dos índices, as duas colunas de número ganham o nome que a
+        # tela mostra, com o β e a conta da eficiência. Pedido da Profa. Lidia
+        # em 09/11/2026. O CSV fica com os códigos, porque é para programa ler.
+        resultado.indices_ordenados().rename(columns={
+            "indice_eficiencia": NOME_DO_INDICE[resultado.configuracao.modelo],
+            "eficiencia": resultado.nome_da_eficiencia(),
+        }).to_excel(
             escritor, sheet_name="indices", index=False
         )
         for nome, tabela in (
             ("folgas", resultado.folgas),
             ("alvos", resultado.alvos),
-            ("benchmarks", resultado.benchmarks),
+            ("benchmarks", _benchmarks_numa_linha(resultado.benchmarks)),
         ):
             if tabela is not None:
                 tabela.to_excel(escritor, sheet_name=nome, index=False)
@@ -703,6 +711,36 @@ def resultado_em_excel(resultado):
             _formatar_aba(aba)
 
     return memoria.getvalue()
+
+
+def _benchmarks_numa_linha(benchmarks):
+    """
+    Os benchmarks com uma linha por DMU: a DMU, depois a referência 1 e o
+    lambda 1, a referência 2 e o lambda 2, e assim por diante, do maior
+    lambda para o menor. Pedido da Profa. Lidia em 09/11/2026.
+
+    A DMU com menos referências fica com as últimas células vazias. O CSV e a
+    tela continuam com uma linha por par (DMU, referência).
+    """
+    if benchmarks is None or len(benchmarks) == 0:
+        return benchmarks
+
+    coluna_id = benchmarks.columns[0]
+    linhas = []
+    # sort=False mantém as DMUs na ordem dos dados, como nas outras abas.
+    for dmu, pares in benchmarks.groupby(coluna_id, sort=False):
+        linha = {coluna_id: dmu}
+        pares = pares.sort_values("lambda", ascending=False, kind="stable")
+        for n, (referencia, lam) in enumerate(
+            zip(pares["referencia"], pares["lambda"]), start=1
+        ):
+            linha[f"Referência {n}"] = referencia
+            linha[f"λ {n}"] = lam
+        linhas.append(linha)
+
+    # A linha com mais referências decide as colunas; as outras ficam com vazio.
+    mais_longa = max(linhas, key=len)
+    return pd.DataFrame(linhas, columns=list(mais_longa))
 
 
 # As cores são as do Excel para "Plano de Fundo 2": mais escura 25% no

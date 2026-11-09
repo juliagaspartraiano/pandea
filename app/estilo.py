@@ -194,6 +194,33 @@ CSS = """
   margin: 0;
 }
 
+/* A abertura centralizada, desde 09/11/2026: o símbolo em cima, grande, e o
+   nome embaixo, sem o quadro das instituições ao lado (foi para o fim da
+   página). */
+.pandea-abertura.centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.pandea-abertura.centro .simbolo {
+  width: 150px; height: 150px; flex: none;
+  display: block;
+}
+.pandea-abertura.centro .nome {
+  font-family: var(--p-serif);
+  font-size: 58px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1;
+  color: var(--p-ink);
+  margin: 6px 0 0;
+}
+.pandea-abertura.centro .extenso { font-size: 17px; margin-top: 8px; }
+.pandea-abertura.centro .fio { width: 48px; margin: 16px auto 14px; }
+.pandea-abertura.centro .lede { font-size: 16px; }
+
 /* ==========================================================================
    O brasão: as marcas institucionais.
 
@@ -419,6 +446,16 @@ CSS = """
    O mockup separa blocos por 18px e seções por 26px. O padrão do Streamlit é
    mais apertado, e num documento denso a diferença é entre ler e escanear.
    ========================================================================== */
+/* ==========================================================================
+   A barra de ferramentas das tabelas.
+   O Streamlit põe sobre cada st.dataframe quatro ícones (mostrar colunas,
+   baixar CSV, buscar, tela cheia). As tabelas do PANDEA são curtas e o
+   relatório já entrega os dados, então os ícones saem.
+   ========================================================================== */
+[data-testid="stElementContainer"]:has([data-testid="stDataFrame"]) [data-testid="stElementToolbar"] {
+  display: none;
+}
+
 [data-testid="stVerticalBlock"] { gap: .85rem; }
 h2 { margin-top: .4rem; }
 hr { margin: 1.4rem 0; }
