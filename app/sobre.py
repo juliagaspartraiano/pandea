@@ -109,3 +109,7 @@ def pagina_sobre():
     st.divider()
 
     st.markdown(AGRADECIMENTOS)
+
+    st.divider()
+
+    estilo.convite_de_sugestoes()

@@ -343,3 +343,8 @@ def pagina_relatorio():
 
     with direita:
         _previa(resultado, escolhas, publico, titulo)
+
+    # Depois de exportar, a pessoa terminou de usar: é a hora de pedir a
+    # opinião dela. Só aparece com cálculo feito, que é quando há uso a avaliar.
+    st.divider()
+    estilo.convite_de_sugestoes()

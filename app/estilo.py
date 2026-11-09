@@ -23,6 +23,7 @@ docs/design.md.
 from base64 import b64encode
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 import streamlit as st
 
@@ -638,6 +639,46 @@ def olho(texto: str):
     st.markdown(f'<div class="pandea-olho">{texto}</div>', unsafe_allow_html=True)
 
 
+# Para onde vão as sugestões e os feedbacks de quem usa o site. Decisão de
+# Julia em 09/11/2026: link de e-mail, e não formulário, enquanto o público for
+# pequeno; o formulário volta à mesa se aparecer spam, se quase ninguém
+# escrever ou quando o repositório abrir. O endereço mora só aqui, e a barra
+# lateral e a página "Sobre o projeto" o importam.
+EMAIL_DE_SUGESTOES = "juliatraiano@id.uff.br"
+ASSUNTO_DAS_SUGESTOES = "PANDEA: sugestão"
+
+
+def link_de_sugestoes():
+    """
+    O link `mailto:` que abre o programa de e-mail com endereço e assunto.
+
+    O endereço aparece escrito como texto do link, e não "clique aqui": quem
+    usa e-mail só pelo navegador não tem programa configurado, o link não abre
+    nada, e o endereço visível é o que resta para copiar.
+    """
+    assunto = quote(ASSUNTO_DAS_SUGESTOES)
+    return (
+        f'<a href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
+        f"{EMAIL_DE_SUGESTOES}</a>"
+    )
+
+
+def convite_de_sugestoes():
+    """
+    O bloco "Sugestões e feedback", com a frase e o link.
+
+    Aparece no fim de "Sobre o projeto" e no fim do Relatório, que é onde a
+    pessoa termina de usar a ferramenta (pedido de Julia em 09/11/2026). Mora
+    aqui para que os dois lugares digam a mesma frase.
+    """
+    st.markdown("### Sugestões e feedback")
+    st.markdown(
+        "Encontrou um erro, sentiu falta de algo ou tem uma ideia para a "
+        f"ferramenta? Escreva para {link_de_sugestoes()}.",
+        unsafe_allow_html=True,
+    )
+
+
 def rodape_lateral():
     """
     A filiação institucional, no pé da barra lateral.
@@ -653,7 +694,8 @@ def rodape_lateral():
         "Universidade Federal Fluminense<br>"
         "Engenharia de Produção<br>"
         "Apoio: CNPq<br>"
-        "Código aberto na publicação do trabalho"
+        "Código aberto na publicação do trabalho<br><br>"
+        f"Sugestões e feedback:<br>{link_de_sugestoes()}"
         "</div>",
         unsafe_allow_html=True,
     )
