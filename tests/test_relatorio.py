@@ -331,4 +331,10 @@ def test_o_modelo_vem_em_destaque_e_os_alvos_antes_das_folgas(tabela, sem_compre
     assert "MODELO USADO" in texto
     assert texto.index("MODELO USADO") < texto.index("Sobre os dados")
     assert texto.index("Alvos") < texto.index("Folgas")
-    assert "Entre parênteses, quanto a folga representa" in texto
+    assert texto.index("Folgas") < texto.index("Quanto ainda dá para melhorar pelas folgas")
+    assert "Onde estão as folgas" in texto
+    assert "pode reduzir" in texto
+
+    # Sem a planilha não há observado, e a seção das barras não entra.
+    sem_dados = _texto_do_pdf(relatorio_em_pdf(resultado))
+    assert "Quanto ainda dá para melhorar" not in sem_dados

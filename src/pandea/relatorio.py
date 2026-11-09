@@ -405,20 +405,163 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     _paragrafo(pdf, legenda or resultado.como_ler_o_indice(), tamanho=8, estilo="I")
 
 
-def _folga_com_porcentagem(folga, observado):
-    """
-    A folga e, entre parênteses, quanto ela é do valor observado.
+# A cor das barras de folga: o azul de dado, e não as cores de situação do
+# gráfico de distância, porque aqui a barra é tamanho de melhoria, não juízo
+# sobre a unidade.
+_COR_DA_FOLGA = "#1F6FA8"
+_COR_DO_TRILHO = "#E4EAF0"
 
-    Pedido da Profa. Lidia em 09/11/2026: a porcentagem diz o tamanho da
-    melhoria, o que o número sozinho não diz quando as variáveis têm escalas
-    tão diferentes (dias, dólares, barris). Sem o observado, ou com ele zero,
-    sai só a folga.
+
+def _melhorias_pelas_folgas(resultado, dados):
     """
-    texto = _numero(folga)
-    if (observado is None or pd.isna(observado) or observado == 0
-            or pd.isna(folga) or abs(folga) == 0):
-        return texto
-    return f"{texto} ({explicacao._pct(abs(folga) / abs(observado))})"
+    Cada folga diferente de zero, como melhoria em porcentagem do observado.
+
+    Devolve uma lista de dicionários (unidade, variavel, verbo, folga,
+    observado, pct), na ordem da tabela de índices. Input e output indesejável
+    se REDUZEM; output desejável se AUMENTA. Folga sem observado (ou com
+    observado zero) fica de fora, porque não há porcentagem a dar.
+    """
+    config = resultado.configuracao
+    coluna = config.coluna_id
+    if resultado.folgas is None or dados is None or coluna not in dados.columns:
+        return []
+    verbo = {n: "reduzir" for n in config.inputs}
+    verbo.update({n: "reduzir" for n in config.outputs_indesejaveis})
+    verbo.update({n: "aumentar" for n in config.outputs_bons})
+
+    observados = dados.set_index(coluna)
+    folgas = resultado.folgas.set_index(coluna)
+    melhorias = []
+    for unidade in resultado.indices_ordenados()[coluna]:
+        if unidade not in folgas.index:
+            continue
+        for variavel in [c for c in folgas.columns if c in verbo]:
+            folga = folgas.loc[unidade, variavel]
+            try:
+                observado = float(observados.loc[unidade, variavel])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if pd.isna(folga) or not observado or abs(folga / observado) < 0.0005:
+                continue
+            melhorias.append({
+                "unidade": unidade, "variavel": variavel,
+                "verbo": verbo[variavel], "folga": abs(float(folga)),
+                "observado": observado,
+                "pct": abs(float(folga)) / abs(observado),
+            })
+    return melhorias
+
+
+def _barra(pdf, x, y, largura, altura, fracao):
+    """Um trilho cinza de 0 a 100% com a parte preenchida em azul."""
+    pdf.set_fill_color(*_rgb(_COR_DO_TRILHO))
+    pdf.rect(x, y, largura, altura, style="F")
+    pdf.set_fill_color(*_rgb(_COR_DA_FOLGA))
+    pdf.rect(x, y, max(min(fracao, 1), 0) * largura, altura, style="F")
+    pdf.set_fill_color(255, 255, 255)
+
+
+def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
+    """
+    Quanto cada unidade ainda pode melhorar pelas folgas, em barras.
+
+    Pedido de Julia em 09/11/2026, a partir da sugestão da Profa. Lidia: a
+    porcentagem entre parênteses na tabela de folgas ficava difícil de ler.
+    Aqui a tabela fica só com os números, e a leitura vem em duas partes:
+
+    1. por variável: em quantas unidades ela tem folga e quanto, em média, dá
+       para melhorar. É o que diz onde está a sobra do conjunto;
+    2. por unidade: uma barra de 0 a 100% para cada folga, com a frase
+       "pode reduzir 84%: 5,55 dos 6,62 observados".
+
+    As barras vão de 0 a 100% sempre, e não até a maior folga, para que a
+    mesma largura queira dizer a mesma coisa em todas as linhas.
+    """
+    melhorias = _melhorias_pelas_folgas(resultado, dados)
+    if not melhorias:
+        return
+
+    _titulo_de_secao(pdf, "Quanto ainda dá para melhorar pelas folgas")
+    _paragrafo(
+        pdf,
+        "A folga é o que sobra depois do ajuste do índice de eficiência: mesmo "
+        "chegando à fronteira, a unidade ainda poderia reduzir mais um input "
+        "(ou aumentar mais um output), porque as unidades de referência fazem "
+        "o mesmo com isso. Cada barra mostra essa sobra em porcentagem do "
+        "valor que a unidade tem hoje. A barra cheia seria 100%.",
+        tamanho=9,
+    )
+    pdf.ln(2)
+
+    largura_util = pdf.w - pdf.l_margin - pdf.r_margin
+    largura_rotulo = 56
+    largura_barra = 50
+
+    # --- 1. Por variável ----------------------------------------------------
+    total = len(resultado.indices)
+    pdf.set_font(FONTE, style="B", size=9)
+    pdf.cell(0, 5, _texto("Onde estão as folgas"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.ln(1)
+    por_variavel = {}
+    for m in melhorias:
+        por_variavel.setdefault(m["variavel"], []).append(m)
+    ordem = sorted(por_variavel, key=lambda v: -len(por_variavel[v]))
+    pdf.set_font(FONTE, size=8)
+    for variavel in ordem:
+        grupo = por_variavel[variavel]
+        media = sum(m["pct"] for m in grupo) / len(grupo)
+        y = pdf.get_y()
+        pdf.set_xy(pdf.l_margin, y)
+        pdf.cell(largura_rotulo - 2, 5, _texto(variavel)[:40])
+        _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, media)
+        pdf.set_xy(pdf.l_margin + largura_rotulo + largura_barra + 3, y)
+        n = len(grupo)
+        pdf.cell(0, 5, _texto(
+            f"{grupo[0]['verbo']} {explicacao._pct(media)} em média, "
+            f"em {n} de {total} {'unidade' if n == 1 else 'unidades'}"
+        ), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_y(y + 6)
+
+    maior = max(melhorias, key=lambda m: m["pct"])
+    pdf.ln(1)
+    _paragrafo(
+        pdf,
+        f"A variável com folga em mais unidades é {ordem[0]}. A maior folga "
+        f"relativa é a de {maior['unidade']} em {maior['variavel']}: dá para "
+        f"{maior['verbo']} {explicacao._pct(maior['pct'])} do valor atual "
+        f"além do que o índice já pede.",
+        tamanho=8, estilo="I",
+    )
+
+    # --- 2. Por unidade -----------------------------------------------------
+    pdf.ln(3)
+    pdf.set_font(FONTE, style="B", size=9)
+    pdf.cell(0, 5, _texto("Folga por unidade"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.ln(1)
+    unidades = []
+    for m in melhorias:
+        if m["unidade"] not in unidades:
+            unidades.append(m["unidade"])
+    for unidade in unidades:
+        linhas = [m for m in melhorias if m["unidade"] == unidade]
+        if pdf.get_y() + 6 + 5 * len(linhas) > pdf.h - 18:
+            pdf.add_page()
+        pdf.set_font(FONTE, style="B", size=8.5)
+        pdf.cell(0, 5, _texto(str(unidade)), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font(FONTE, size=8)
+        for m in linhas:
+            y = pdf.get_y()
+            pdf.set_xy(pdf.l_margin + 4, y)
+            pdf.cell(largura_rotulo - 6, 5, _texto(m["variavel"])[:38])
+            _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, m["pct"])
+            pdf.set_xy(pdf.l_margin + largura_rotulo + largura_barra + 3, y)
+            pdf.cell(
+                largura_util - largura_rotulo - largura_barra - 3, 5,
+                _texto(f"pode {m['verbo']} {explicacao._pct(m['pct'])}: "
+                       f"{_numero(m['folga'], 2)} dos {_numero(m['observado'], 2)}"),
+            )
+            pdf.set_y(y + 5)
+        pdf.ln(1.5)
 
 
 def _secao_detalhe(pdf, resultado, dados=None):
@@ -426,38 +569,19 @@ def _secao_detalhe(pdf, resultado, dados=None):
 
     # Os alvos antes das folgas, pedido da Profa. Lidia em 09/11/2026: primeiro
     # aonde a unidade chega, depois o que ainda sobra.
-    observados = None
-    if dados is not None and coluna in dados.columns:
-        observados = dados.set_index(coluna)
-
     for titulo, gaveta in (("Alvos", resultado.alvos), ("Folgas", resultado.folgas)):
         if gaveta is None:
             continue
         _titulo_de_secao(pdf, titulo)
         variaveis = [c for c in gaveta.columns if c != coluna]
-        if titulo == "Folgas" and observados is not None:
-            _paragrafo(
-                pdf,
-                "Entre parênteses, quanto a folga representa do valor "
-                "observado da unidade.",
-                tamanho=8,
-            )
-
-            def escrever(linha, v):
-                try:
-                    observado = float(observados.loc[linha[coluna], v])
-                except (KeyError, TypeError, ValueError):
-                    observado = None
-                return _folga_com_porcentagem(linha[v], observado)
-        else:
-            def escrever(linha, v):
-                return _numero(linha[v])
         linhas = [
-            [linha[coluna]] + [escrever(linha, v) for v in variaveis]
+            [linha[coluna]] + [_numero(linha[v]) for v in variaveis]
             for _, linha in gaveta.iterrows()
         ]
         tamanho = 7 if len(variaveis) <= 5 else 6
         _tabela(pdf, [coluna] + variaveis, linhas, tamanho=tamanho)
+        if titulo == "Folgas":
+            _secao_melhoria_pelas_folgas(pdf, resultado, dados)
 
     if resultado.benchmarks is not None:
         _titulo_de_secao(pdf, "Benchmarks")
