@@ -767,9 +767,18 @@ def _gmail_de_sugestoes():
 _SCRIPT_DA_JANELA = """
 <script>
 (function () {
+  // No celular, o Gmail pelo navegador não abre a tela de escrever, e quem
+  // abre o e-mail é o aplicativo. Lá o mailto: é o que funciona, porque o
+  // telefone sempre tem um aplicativo de e-mail (visto por Julia em 09/11).
+  var celular = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   document.querySelectorAll("a.pandea-gmail").forEach(function (link) {
     if (link.dataset.janela) return;
     link.dataset.janela = "1";
+    if (celular) {
+      link.href = link.dataset.mailto;
+      link.removeAttribute("target");
+      return;
+    }
     link.addEventListener("click", function (evento) {
       var largura = 640, altura = 680;
       var esquerda = Math.max(0, (window.screen.width - largura) / 2);
@@ -812,6 +821,7 @@ def convite_de_sugestoes():
         "<p>Sentiu falta de algo ou tem uma ideia para a ferramenta?</p>"
         '<div class="centro">'
         f'<a class="botao pandea-gmail" href="{_gmail_de_sugestoes()}" target="_blank" '
+        f'data-mailto="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}" '
         'rel="noopener">Escrever pelo Gmail</a>'
         '<div class="outro">Usa outro e-mail? Escreva para '
         f'<a href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
@@ -831,6 +841,8 @@ def sugestoes_lateral():
     _html_com_janela(
         f'<a class="pandea-sugestoes-lateral pandea-gmail" '
         f'href="{_gmail_de_sugestoes()}" target="_blank" rel="noopener" '
+        f'data-mailto="mailto:{EMAIL_DE_SUGESTOES}?subject='
+        f'{quote(ASSUNTO_DAS_SUGESTOES)}" '
         f'title="Abre o Gmail para escrever a {EMAIL_DE_SUGESTOES}">'
         "✉ Sugestões e feedback</a>"
     )
