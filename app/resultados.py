@@ -37,6 +37,7 @@ import streamlit as st
 from pandea.contrato import NOME_DO_INDICE, REGRAS_DO_MODELO
 from pandea.ddf import CONVERSAO_DA_EFICIENCIA
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
+from pandea.relatorio import melhorias_pelas_folgas
 from pandea.viz import COR_INEFICIENTE, plotar_betas, plotar_indices_radiais
 
 from app import calculo, estilo, navegacao
@@ -362,6 +363,97 @@ def _grafico_das_folgas(variaveis, observados, alvo, porcentagens):
     st.plotly_chart(figura, width="stretch", config={"displayModeBar": False})
 
 
+def _bloco_folgas_do_conjunto(resultado, tabela_de_dados):
+    """
+    Quanto ainda dá para melhorar pelas folgas, no conjunto inteiro.
+
+    É a seção de mesmo nome do PDF, trazida para a tela a pedido de Julia em
+    09/11/2026, com a mesma conta (`relatorio.melhorias_pelas_folgas`) e as
+    mesmas duas partes: por variável, onde estão as folgas; por unidade, cada
+    folga em barra. As barras vão de 0 a 100%, como no PDF, para que a mesma
+    largura queira dizer a mesma coisa em todas as linhas.
+
+    A parte por unidade fica fechada num expansor: com 23 unidades ela é
+    longa, e o detalhe de uma unidade só já está logo abaixo, em "Uma DMU de
+    cada vez".
+    """
+    melhorias = melhorias_pelas_folgas(resultado, tabela_de_dados)
+    if not melhorias:
+        return
+
+    # A linha de separação vem daqui, e não de pagina_resultados, para não
+    # sobrar uma linha dupla quando o bloco não aparece.
+    st.divider()
+    st.subheader("Quanto ainda dá para melhorar pelas folgas")
+    st.markdown(
+        "A folga é o que sobra depois do ajuste do índice de eficiência: mesmo "
+        "chegando à fronteira, a unidade ainda poderia reduzir mais um input "
+        "(ou aumentar mais um output), porque as unidades de referência fazem "
+        "o mesmo com isso. Cada barra mostra essa sobra em porcentagem do "
+        "valor que a unidade tem hoje. A barra cheia seria 100%."
+    )
+
+    barra = st.column_config.ProgressColumn(
+        "quanto", format="percent", min_value=0, max_value=1,
+    )
+
+    # --- Por variável -------------------------------------------------------
+    total = len(resultado.indices)
+    por_variavel = {}
+    for m in melhorias:
+        por_variavel.setdefault(m["variavel"], []).append(m)
+    ordem = sorted(por_variavel, key=lambda v: -len(por_variavel[v]))
+
+    st.markdown("**Onde estão as folgas**")
+    st.dataframe(
+        pd.DataFrame({
+            "variável": ordem,
+            "pode": [por_variavel[v][0]["verbo"] for v in ordem],
+            "quanto": [
+                sum(m["pct"] for m in por_variavel[v]) / len(por_variavel[v])
+                for v in ordem
+            ],
+            "unidades com folga": [
+                f"{len(por_variavel[v])} de {total}" for v in ordem
+            ],
+        }),
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "quanto": st.column_config.ProgressColumn(
+                "quanto, em média", format="percent", min_value=0, max_value=1,
+                help="A média, entre as unidades com folga nessa variável, da "
+                     "sobra como porcentagem do valor observado.",
+            ),
+        },
+    )
+
+    maior = max(melhorias, key=lambda m: m["pct"])
+    porcentagem = f"{maior['pct'] * 100:.1f}%".replace(".", ",")
+    st.caption(
+        f"A variável com folga em mais unidades é {ordem[0]}. A maior folga "
+        f"relativa é a de {maior['unidade']} em {maior['variavel']}: dá para "
+        f"{maior['verbo']} {porcentagem} do valor atual além do que o índice "
+        f"já pede."
+    )
+
+    # --- Por unidade --------------------------------------------------------
+    with st.expander("Folga por unidade"):
+        st.dataframe(
+            pd.DataFrame({
+                "unidade": [str(m["unidade"]) for m in melhorias],
+                "variável": [m["variavel"] for m in melhorias],
+                "pode": [m["verbo"] for m in melhorias],
+                "quanto": [m["pct"] for m in melhorias],
+                "sobra": [m["folga"] for m in melhorias],
+                "observado": [m["observado"] for m in melhorias],
+            }),
+            width="stretch",
+            hide_index=True,
+            column_config={"quanto": barra},
+        )
+
+
 def _bloco_detalhe(resultado, tabela_de_dados):
     """Uma DMU por vez: quanto falta em cada variável e contra quem ela é comparada."""
     st.subheader("Uma DMU de cada vez")
@@ -544,6 +636,8 @@ def pagina_resultados():
 
     st.divider()
     _bloco_tabela(resultado)
+
+    _bloco_folgas_do_conjunto(resultado, calculo.tabela_calculada())
 
     st.divider()
     _bloco_detalhe(resultado, calculo.tabela_calculada())

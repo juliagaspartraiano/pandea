@@ -65,7 +65,8 @@ def _configurar_pagina():
 
 def _barra_lateral(paginas):
     """
-    A coluna da esquerda inteira, na ordem: assinatura, menu, estado, filiação.
+    A coluna da esquerda inteira, na ordem: assinatura, menu, caixa de
+    sugestões, estado, filiação.
 
     **Por que o menu é desenhado aqui, e não pelo Streamlit.** O widget de
     navegação dele fica sempre no topo da barra lateral, venha ele antes ou
@@ -86,6 +87,9 @@ def _barra_lateral(paginas):
                 estilo.olho(secao)
             for pagina in lista:
                 st.page_link(pagina, use_container_width=True)
+
+        # Logo abaixo de "Referências", o último item do menu.
+        estilo.sugestoes_lateral()
 
         st.divider()
         estilo.olho("Estado")

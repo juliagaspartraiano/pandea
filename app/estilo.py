@@ -144,6 +144,72 @@ CSS = """
   margin-bottom: 6px;
 }
 
+/* ==========================================================================
+   A caixa de sugestões e feedback, no fim de "Sobre o projeto" e do
+   Relatório. Fundo do bambu da marca clareado pela metade (#D8BE91), com
+   borda no bambu cheio (#B07C22), a pedido de Julia em 09/11/2026: o bambu
+   cheio ficou pesado demais como fundo.
+
+   As cores são as fixas da marca, e não tokens, pelo mesmo motivo da marca:
+   a caixa é da mesma cor nos dois modos. Texto em tinta (#101E2B) sobre esse
+   fundo dá cerca de 9:1.
+   O botão é tinta com letra no papel da marca, para ser a coisa mais escura
+   da caixa e chamar o clique.
+   ========================================================================== */
+.pandea-sugestoes {
+  background: #D8BE91;
+  border: 1px solid #B07C22;
+  color: #101E2B;
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin: 8px 0 16px;
+}
+.pandea-sugestoes .titulo {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.pandea-sugestoes p {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pandea-sugestoes .centro { text-align: center; }
+.pandea-sugestoes a.botao,
+.pandea-sugestoes a.botao:visited {
+  display: inline-block;
+  background: #101E2B;
+  color: #F7FAFC !important;
+  text-decoration: none !important;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 10px 18px;
+  border-radius: 8px;
+}
+.pandea-sugestoes a.botao:hover { background: #22364A; }
+.pandea-sugestoes a.botao:focus-visible {
+  outline: 3px solid #101E2B;
+  outline-offset: 2px;
+}
+
+/* O link de sugestões da barra lateral, logo abaixo do menu (pedido de Julia
+   em 09/11/2026). Primeiro foi uma caixa cheia, como a das páginas, e ficou
+   chamativa demais para a barra. Agora é só um contorno no bambu, sem fundo,
+   com a letra no latão do sistema, que tem contraste nos dois modos. */
+a.pandea-sugestoes-lateral,
+a.pandea-sugestoes-lateral:visited {
+  display: block;
+  margin: 10px 0 4px;
+  padding: 7px 12px;
+  border: 1px solid #B07C22;
+  border-radius: 8px;
+  color: var(--p-brass) !important;
+  text-decoration: none !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+a.pandea-sugestoes-lateral:hover { background: rgba(176, 124, 34, 0.10); }
+
 /* O rodapé da barra lateral: a filiação institucional. */
 .pandea-rodape {
   font-size: 11px;
@@ -667,33 +733,45 @@ EMAIL_DE_SUGESTOES = "juliatraiano@id.uff.br"
 ASSUNTO_DAS_SUGESTOES = "PANDEA: sugestão"
 
 
-def link_de_sugestoes():
-    """
-    O link `mailto:` que abre o programa de e-mail com endereço e assunto.
-
-    O endereço aparece escrito como texto do link, e não "clique aqui": quem
-    usa e-mail só pelo navegador não tem programa configurado, o link não abre
-    nada, e o endereço visível é o que resta para copiar.
-    """
-    assunto = quote(ASSUNTO_DAS_SUGESTOES)
-    return (
-        f'<a href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
-        f"{EMAIL_DE_SUGESTOES}</a>"
-    )
-
-
 def convite_de_sugestoes():
     """
-    O bloco "Sugestões e feedback", com a frase e o link.
+    A caixa "Sugestões e feedback": título, frase e o botão de e-mail.
 
     Aparece no fim de "Sobre o projeto" e no fim do Relatório, que é onde a
     pessoa termina de usar a ferramenta (pedido de Julia em 09/11/2026). Mora
     aqui para que os dois lugares digam a mesma frase.
+
+    O botão é um link `mailto:` com cara de botão, e não um `st.button`: o
+    botão do Streamlit roda código no servidor, e quem precisa abrir é o
+    programa de e-mail no computador da pessoa. O endereço vai escrito no
+    próprio botão, para quem usa e-mail só pelo navegador poder copiar.
     """
-    st.markdown("### Sugestões e feedback")
+    assunto = quote(ASSUNTO_DAS_SUGESTOES)
     st.markdown(
-        "Encontrou um erro, sentiu falta de algo ou tem uma ideia para a "
-        f"ferramenta? Escreva para {link_de_sugestoes()}.",
+        '<div class="pandea-sugestoes">'
+        '<div class="titulo">Sugestões e feedback</div>'
+        "<p>Sentiu falta de algo ou tem uma ideia para a ferramenta?</p>"
+        '<div class="centro">'
+        f'<a class="botao" href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
+        f"Escreva para {EMAIL_DE_SUGESTOES}</a>"
+        "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def sugestoes_lateral():
+    """
+    O link de sugestões da barra lateral, logo abaixo do menu, com contorno.
+
+    Substitui o link que ficava no rodapé (pedido de Julia em 09/11/2026):
+    lá embaixo, em letra de 11 px, ninguém via.
+    """
+    assunto = quote(ASSUNTO_DAS_SUGESTOES)
+    st.markdown(
+        f'<a class="pandea-sugestoes-lateral" '
+        f'href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}" '
+        f'title="Abre o e-mail para {EMAIL_DE_SUGESTOES}">'
+        "✉ Sugestões e feedback</a>",
         unsafe_allow_html=True,
     )
 
@@ -713,8 +791,7 @@ def rodape_lateral():
         "Universidade Federal Fluminense<br>"
         "Engenharia de Produção<br>"
         "Apoio: CNPq<br>"
-        "Código aberto na publicação do trabalho<br><br>"
-        f"Sugestões e feedback:<br>{link_de_sugestoes()}"
+        "Código aberto na publicação do trabalho"
         "</div>",
         unsafe_allow_html=True,
     )

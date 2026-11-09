@@ -405,14 +405,28 @@ def _secao_grafico(pdf, resultado, legenda=None, em_porcentagem=False):
     _paragrafo(pdf, legenda or resultado.como_ler_o_indice(), tamanho=8, estilo="I")
 
 
-# A cor das barras de folga: o azul de dado, e não as cores de situação do
-# gráfico de distância, porque aqui a barra é tamanho de melhoria, não juízo
-# sobre a unidade.
-_COR_DA_FOLGA = "#1F6FA8"
+# As cores das barras de folga: uma por variável, a pedido de Julia em
+# 09/11/2026, para a mesma variável ter a mesma cor em todas as unidades e na
+# parte "Onde estão as folgas". Ficam de fora o verde, o amarelo e o vermelho
+# do gráfico de distância, porque aqui a barra é tamanho de melhoria, não
+# juízo sobre a unidade. Com mais variáveis que cores, a lista recomeça.
+_CORES_DAS_FOLGAS = (
+    "#1F6FA8",  # azul
+    "#C05F1E",  # laranja
+    "#6A4C93",  # roxo
+    "#138D90",  # verde-azulado
+    "#B5487A",  # rosa
+    "#8A5E14",  # latão
+    "#4E6076",  # cinza-azulado
+)
 _COR_DO_TRILHO = "#E4EAF0"
+# A faixa atrás do nome de cada unidade e o fio que fecha o bloco dela, para
+# separar uma unidade da outra (pedido de Julia em 09/11/2026).
+_COR_DA_FAIXA = "#EEF2F6"
+_COR_DO_FIO = "#C9D3DD"
 
 
-def _melhorias_pelas_folgas(resultado, dados):
+def melhorias_pelas_folgas(resultado, dados):
     """
     Cada folga diferente de zero, como melhoria em porcentagem do observado.
 
@@ -420,6 +434,9 @@ def _melhorias_pelas_folgas(resultado, dados):
     observado, pct), na ordem da tabela de índices. Input e output indesejável
     se REDUZEM; output desejável se AUMENTA. Folga sem observado (ou com
     observado zero) fica de fora, porque não há porcentagem a dar.
+
+    É pública porque a tela de Resultados mostra a mesma leitura (pedido de
+    Julia em 09/11/2026), e as duas precisam dar os mesmos números.
     """
     config = resultado.configuracao
     coluna = config.coluna_id
@@ -452,11 +469,11 @@ def _melhorias_pelas_folgas(resultado, dados):
     return melhorias
 
 
-def _barra(pdf, x, y, largura, altura, fracao):
-    """Um trilho cinza de 0 a 100% com a parte preenchida em azul."""
+def _barra(pdf, x, y, largura, altura, fracao, cor=_CORES_DAS_FOLGAS[0]):
+    """Um trilho cinza de 0 a 100% com a parte preenchida na cor dada."""
     pdf.set_fill_color(*_rgb(_COR_DO_TRILHO))
     pdf.rect(x, y, largura, altura, style="F")
-    pdf.set_fill_color(*_rgb(_COR_DA_FOLGA))
+    pdf.set_fill_color(*_rgb(cor))
     pdf.rect(x, y, max(min(fracao, 1), 0) * largura, altura, style="F")
     pdf.set_fill_color(255, 255, 255)
 
@@ -477,7 +494,7 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
     As barras vão de 0 a 100% sempre, e não até a maior folga, para que a
     mesma largura queira dizer a mesma coisa em todas as linhas.
     """
-    melhorias = _melhorias_pelas_folgas(resultado, dados)
+    melhorias = melhorias_pelas_folgas(resultado, dados)
     if not melhorias:
         return
 
@@ -506,6 +523,10 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
     for m in melhorias:
         por_variavel.setdefault(m["variavel"], []).append(m)
     ordem = sorted(por_variavel, key=lambda v: -len(por_variavel[v]))
+    cor_de = {
+        v: _CORES_DAS_FOLGAS[i % len(_CORES_DAS_FOLGAS)]
+        for i, v in enumerate(ordem)
+    }
     pdf.set_font(FONTE, size=8)
     for variavel in ordem:
         grupo = por_variavel[variavel]
@@ -513,7 +534,8 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
         y = pdf.get_y()
         pdf.set_xy(pdf.l_margin, y)
         pdf.cell(largura_rotulo - 2, 5, _texto(variavel)[:40])
-        _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, media)
+        _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, media,
+               cor_de[variavel])
         pdf.set_xy(pdf.l_margin + largura_rotulo + largura_barra + 3, y)
         n = len(grupo)
         pdf.cell(0, 5, _texto(
@@ -535,6 +557,12 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
 
     # --- 2. Por unidade -----------------------------------------------------
     pdf.ln(3)
+    # O título não fica sozinho no pé da página: só começa aqui se couber
+    # junto com o bloco da primeira unidade.
+    primeira = melhorias[0]["unidade"]
+    n_primeira = sum(1 for m in melhorias if m["unidade"] == primeira)
+    if pdf.get_y() + 6 + 12 + 5 * n_primeira > pdf.h - 18:
+        pdf.add_page()
     pdf.set_font(FONTE, style="B", size=9)
     pdf.cell(0, 5, _texto("Folga por unidade"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(1)
@@ -544,16 +572,22 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
             unidades.append(m["unidade"])
     for unidade in unidades:
         linhas = [m for m in melhorias if m["unidade"] == unidade]
-        if pdf.get_y() + 6 + 5 * len(linhas) > pdf.h - 18:
+        if pdf.get_y() + 12 + 5 * len(linhas) > pdf.h - 18:
             pdf.add_page()
+        # O nome da unidade numa faixa clara, de margem a margem.
+        pdf.set_fill_color(*_rgb(_COR_DA_FAIXA))
         pdf.set_font(FONTE, style="B", size=8.5)
-        pdf.cell(0, 5, _texto(str(unidade)), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 6, _texto(f" {unidade}"), fill=True,
+                 new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_fill_color(255, 255, 255)
+        pdf.ln(1)
         pdf.set_font(FONTE, size=8)
         for m in linhas:
             y = pdf.get_y()
             pdf.set_xy(pdf.l_margin + 4, y)
             pdf.cell(largura_rotulo - 6, 5, _texto(m["variavel"])[:38])
-            _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, m["pct"])
+            _barra(pdf, pdf.l_margin + largura_rotulo, y + 1, largura_barra, 3, m["pct"],
+                   cor_de[m["variavel"]])
             pdf.set_xy(pdf.l_margin + largura_rotulo + largura_barra + 3, y)
             pdf.cell(
                 largura_util - largura_rotulo - largura_barra - 3, 5,
@@ -561,7 +595,12 @@ def _secao_melhoria_pelas_folgas(pdf, resultado, dados):
                        f"{_numero(m['folga'], 2)} dos {_numero(m['observado'], 2)}"),
             )
             pdf.set_y(y + 5)
+        # O fio que fecha o bloco da unidade.
         pdf.ln(1.5)
+        pdf.set_draw_color(*_rgb(_COR_DO_FIO))
+        pdf.set_line_width(0.2)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
+        pdf.ln(3)
 
 
 def _secao_detalhe(pdf, resultado, dados=None):

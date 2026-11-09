@@ -390,3 +390,26 @@ def test_resultados_tem_o_botao_para_o_relatorio(navios):
 
     botao = pagina.button(key="ir_relatorio_resultados")
     assert botao.label == "Montar o relatório"
+
+
+def test_resultados_mostra_as_folgas_do_conjunto_como_o_pdf(navios):
+    """
+    A pedido de Julia em 09/11/2026: a seção do PDF "Quanto ainda dá para
+    melhorar pelas folgas" também na tela, com os mesmos números.
+    """
+    from pandea.relatorio import melhorias_pelas_folgas
+
+    calcular_pela_tela(navios)
+    pagina = abrir_resultados(navios)
+    assert not pagina.exception
+
+    titulos = [s.value for s in pagina.subheader]
+    assert "Quanto ainda dá para melhorar pelas folgas" in titulos
+
+    esperado = melhorias_pelas_folgas(
+        resultado(navios), navios.session_state["tabela_do_calculo"]
+    )
+    tabelas = [t.value for t in pagina.dataframe]
+    folga_por_unidade = next(t for t in tabelas if "sobra" in t and "unidade" in t)
+    assert len(folga_por_unidade) == len(esperado)
+    assert list(folga_por_unidade["quanto"]) == [m["pct"] for m in esperado]
