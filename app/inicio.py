@@ -131,38 +131,51 @@ def _abertura():
 
 
 def _instituicoes():
-    """O quadro da UFF e do CNPq, no fim da página."""
-    _, meio, _ = st.columns([1, 2, 1])
+    """
+    O quadro da UFF e do CNPq, no fim da página.
 
-    with meio:
-        # A assinatura da UFF ja traz o nome da universidade por extenso, entao
-        # o texto ao lado dela nomeia so a unidade. Repetir "Universidade
-        # Federal Fluminense" em letra ao lado da marca que diz isso mesmo
-        # seria dizer duas vezes a mesma coisa, uma delas em corpo menor.
-        marca_uff = estilo.marca(
-            "uff-vertical.svg", "UFF", "Universidade Federal Fluminense"
-        )
-        # O CNPq ainda nao tem arquivo oficial em app/marcas/, e por isso sai
-        # tracejado. Ver app/marcas/LEIA-ME.md.
-        marca_cnpq = estilo.marca("cnpq.png", "CNPq", "CNPq")
+    09/11/2026: ganhou título de seção, como os outros blocos da página, e
+    passou à largura cheia, com as duas instituições lado a lado e orientação
+    e aluna numa faixa embaixo, cada uma com seu rótulo.
+    """
+    st.subheader("Realização e apoio")
 
-        st.markdown(
-            '<div class="pandea-brasao">'
-            '<div class="linha">'
-            f"{marca_uff}"
-            '<div class="txt"><b>Escola de Engenharia</b>'
-            "Departamento de Engenharia de Produção</div>"
-            "</div>"
-            '<div class="linha">'
-            f"{marca_cnpq}"
-            '<div class="txt"><b>Apoio CNPq</b>'
-            "Programa de Iniciação Científica</div>"
-            "</div>"
-            '<p class="pe">Orientação: Profa. Lidia Ângulo Meza, D.Sc.<br>'
-            "Aluna: Julia Gaspar Traiano</p>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+    # A assinatura da UFF ja traz o nome da universidade por extenso, entao
+    # o texto ao lado dela nomeia so a unidade. Repetir "Universidade
+    # Federal Fluminense" em letra ao lado da marca que diz isso mesmo
+    # seria dizer duas vezes a mesma coisa, uma delas em corpo menor.
+    marca_uff = estilo.marca(
+        "uff-vertical.svg", "UFF", "Universidade Federal Fluminense"
+    )
+    # O CNPq ainda nao tem arquivo oficial em app/marcas/, e por isso sai
+    # tracejado. Ver app/marcas/LEIA-ME.md.
+    marca_cnpq = estilo.marca("cnpq.png", "CNPq", "CNPq")
+
+    st.markdown(
+        '<div class="pandea-brasao">'
+        '<div class="grade">'
+        '<div class="linha">'
+        f"{marca_uff}"
+        '<div class="txt"><span class="rotulo">Realização</span>'
+        "<b>Escola de Engenharia</b>"
+        "Departamento de Engenharia de Produção</div>"
+        "</div>"
+        '<div class="linha">'
+        f"{marca_cnpq}"
+        '<div class="txt"><span class="rotulo">Apoio</span>'
+        "<b>CNPq</b>"
+        "Programa de Iniciação Científica</div>"
+        "</div>"
+        "</div>"
+        '<div class="grade pe">'
+        '<div><span class="rotulo">Orientação</span>'
+        "Profa. Lidia Ângulo Meza, D.Sc.</div>"
+        '<div><span class="rotulo">Aluna</span>'
+        "Julia Gaspar Traiano</div>"
+        "</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def _convite():

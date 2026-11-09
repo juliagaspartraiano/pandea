@@ -240,13 +240,32 @@ CSS = """
 .pandea-brasao {
   border: 1px solid var(--p-line);
   border-radius: 7px;
-  padding: 15px 16px;
+  padding: 18px 20px;
   background: var(--p-surface-2);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
-.pandea-brasao .linha { display: flex; align-items: center; gap: 12px; }
+/* Duas colunas iguais: em cima as instituições, embaixo orientação e aluna,
+   alinhadas com elas. Em tela estreita vira uma coluna só. */
+.pandea-brasao .grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 28px;
+}
+@media (max-width: 640px) {
+  .pandea-brasao .grade { grid-template-columns: 1fr; }
+}
+.pandea-brasao .rotulo {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--p-ink-3);
+  margin-bottom: 2px;
+}
+.pandea-brasao .linha { display: flex; align-items: center; gap: 14px; }
 .pandea-brasao .marca {
   width: 76px; height: 76px; flex: none;
   border-radius: 5px;
@@ -272,16 +291,16 @@ CSS = """
   max-width: 64px; max-height: 64px;
   width: auto; height: auto;
 }
-.pandea-brasao .txt { font-size: 11.5px; line-height: 1.45; color: var(--p-ink-2); }
+.pandea-brasao .txt { font-size: 13px; line-height: 1.45; color: var(--p-ink-2); }
 .pandea-brasao .txt b {
-  display: block; font-size: 12.5px; color: var(--p-ink); font-weight: 600;
+  display: block; font-size: 15px; color: var(--p-ink); font-weight: 600;
 }
 .pandea-brasao .pe {
   border-top: 1px solid var(--p-line);
-  padding-top: 10px;
+  padding-top: 14px;
   margin: 0;
-  font-size: 11.5px;
-  color: var(--p-ink-3);
+  font-size: 14px;
+  color: var(--p-ink);
 }
 
 /* ==========================================================================
