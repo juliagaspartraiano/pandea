@@ -101,10 +101,38 @@ def test_o_excel_traz_o_tratamento_na_aba_de_configuracao(tabela):
     abas = pd.read_excel(io.BytesIO(resultado_em_excel(resultado)), sheet_name=None)
 
     assert list(abas) == ["configuracao", "indices", "folgas", "alvos", "benchmarks"]
-    configuracao = dict(zip(abas["configuracao"]["item"], abas["configuracao"]["valor"]))
+    configuracao = dict(zip(abas["configuracao"]["Item"], abas["configuracao"]["Valor"]))
     assert configuracao["Tratamento do indesejável"].startswith(
         "output indesejável transformado em 1/b"
     )
+
+
+def test_o_excel_sai_formatado(tabela):
+    """
+    09/11/2026: o Excel sai com a formatação que Julia definiu numa planilha
+    formatada à mão. Cabeçalho em negrito e cinza escuro, primeira coluna em
+    cinza claro, tudo centralizado e com borda, colunas largas o bastante.
+    """
+    import openpyxl
+
+    resultado = rodar(tabela, "bcc", "VRS", "outputs", "inverso")
+    pasta = openpyxl.load_workbook(io.BytesIO(resultado_em_excel(resultado)))
+
+    for aba in pasta.worksheets:
+        topo = aba["A1"]
+        assert topo.font.bold
+        assert topo.fill.fgColor.rgb.endswith("AEAAAA")
+        assert aba["A2"].fill.fgColor.rgb.endswith("D0CECE")
+        assert aba["B2"].fill.fill_type is None
+        for linha in aba.iter_rows():
+            for celula in linha:
+                assert celula.alignment.horizontal == "center"
+                assert celula.border.bottom.style == "thin"
+        for coluna in aba.columns:
+            textos = [c.value for c in coluna if isinstance(c.value, str)]
+            if textos:
+                largura = aba.column_dimensions[coluna[0].column_letter].width
+                assert largura >= min(max(len(t) for t in textos), 100)
 
 
 def test_o_nome_da_ddf_diz_quando_a_direcao_nao_e_a_padrao(tabela):

@@ -678,8 +678,14 @@ def resultado_em_excel(resultado):
     """
     memoria = BytesIO()
 
+    # A tabela da configuração guarda as colunas como "item" e "valor", porque
+    # o relatório em PDF lê por esses nomes. Só no Excel elas ganham maiúscula.
+    configuracao = _tabela_da_configuracao(resultado).rename(
+        columns={"item": "Item", "valor": "Valor"}
+    )
+
     with pd.ExcelWriter(memoria, engine="openpyxl") as escritor:
-        _tabela_da_configuracao(resultado).to_excel(
+        configuracao.to_excel(
             escritor, sheet_name="configuracao", index=False
         )
         resultado.indices_ordenados().to_excel(
@@ -693,7 +699,62 @@ def resultado_em_excel(resultado):
             if tabela is not None:
                 tabela.to_excel(escritor, sheet_name=nome, index=False)
 
+        for aba in escritor.book.worksheets:
+            _formatar_aba(aba)
+
     return memoria.getvalue()
+
+
+# As cores são as do Excel para "Plano de Fundo 2": mais escura 25% no
+# cabeçalho e mais escura 10% na primeira coluna. Escritas em RGB, e não como
+# cor do tema, para saírem iguais em qualquer versão do Excel.
+CINZA_DO_CABECALHO = "AEAAAA"
+CINZA_DA_PRIMEIRA_COLUNA = "D0CECE"
+LARGURA_MAXIMA_DA_COLUNA = 100
+
+
+def _formatar_aba(aba):
+    """
+    Dá a uma aba do Excel a formatação que Julia definiu em 09/11/2026, a
+    partir de uma planilha que ela formatou à mão:
+
+        cabeçalho         negrito, cinza mais escuro
+        primeira coluna   cinza mais claro (a DMU, ou o item da configuração)
+        todas as células  centralizadas, com borda fina
+        colunas           largas o bastante para o texto mais longo
+
+    Só a aparência muda. Os valores continuam os mesmos, e quem relê o
+    arquivo pelo pandas recebe as mesmas tabelas.
+    """
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    fio = Side(style="thin")
+    borda = Border(left=fio, right=fio, top=fio, bottom=fio)
+    centro = Alignment(horizontal="center")
+    cabecalho = PatternFill("solid", fgColor=CINZA_DO_CABECALHO)
+    primeira_coluna = PatternFill("solid", fgColor=CINZA_DA_PRIMEIRA_COLUNA)
+
+    for linha in aba.iter_rows():
+        for celula in linha:
+            celula.border = borda
+            celula.alignment = centro
+            if celula.row == 1:
+                celula.font = Font(bold=True)
+                celula.fill = cabecalho
+            elif celula.column == 1:
+                celula.fill = primeira_coluna
+
+    def tamanho(valor):
+        # O Excel mostra um número com até uns 11 caracteres, mesmo que ele
+        # tenha mais casas guardadas; contar todas deixaria a coluna larga demais.
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return min(len(str(valor)), 11)
+        return len(str(valor))
+
+    for coluna in aba.columns:
+        maior = max(tamanho(c.value) for c in coluna if c.value is not None)
+        letra = coluna[0].column_letter
+        aba.column_dimensions[letra].width = min(maior + 3, LARGURA_MAXIMA_DA_COLUNA)
 
 
 def resultado_em_csv(resultado):
