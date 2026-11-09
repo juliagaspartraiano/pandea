@@ -204,22 +204,24 @@ CSS = """
   text-align: center;
   padding: 8px 0 4px;
 }
+/* 09/11/2026, pedido de Julia: abertura menor, símbolo colado no nome e a
+   frase de abertura ocupando mais da largura. */
 .pandea-abertura.centro .simbolo {
-  width: 150px; height: 150px; flex: none;
+  width: 108px; height: 108px; flex: none;
   display: block;
 }
 .pandea-abertura.centro .nome {
   font-family: var(--p-serif);
-  font-size: 58px;
+  font-size: 46px;
   font-weight: 700;
   letter-spacing: .01em;
   line-height: 1;
   color: var(--p-ink);
-  margin: 6px 0 0;
+  margin: -6px 0 0;
 }
-.pandea-abertura.centro .extenso { font-size: 17px; margin-top: 8px; }
-.pandea-abertura.centro .fio { width: 48px; margin: 16px auto 14px; }
-.pandea-abertura.centro .lede { font-size: 16px; }
+.pandea-abertura.centro .extenso { font-size: 16px; margin-top: 6px; }
+.pandea-abertura.centro .fio { width: 48px; margin: 12px auto 12px; }
+.pandea-abertura.centro .lede { font-size: 16px; max-width: 110ch; }
 
 /* ==========================================================================
    O brasão: as marcas institucionais.
