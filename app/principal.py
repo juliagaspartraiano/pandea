@@ -15,9 +15,10 @@ gerar o PDF.
     3 · Resultados        app/resultados.py   feito
     4 · Relatório         app/relatorio.py    feito
 
-Fora dessa numeração, em seção própria da barra lateral, fica a página
-"Saiba mais" (`app/sobre.py`): o que é o projeto e como ele está andando.
-Ela não é passo de uso nenhum, e por isso não entra como página 5.
+Fora dessa numeração, em seção própria da barra lateral ("Saiba mais"), ficam
+"Sobre o projeto" (`app/sobre.py`), o que é o projeto e como ele está andando,
+e "Referências" (`app/referencias.py`), as obras que a ferramenta cita. Nenhuma
+das duas é passo de uso, e por isso não entram como páginas 5 e 6.
 """
 
 from pathlib import Path
@@ -32,6 +33,7 @@ from app.dados import pagina_dados
 from app.inicio import pagina_inicio
 from app.relatorio import pagina_relatorio
 from app.resultados import pagina_resultados
+from app.referencias import pagina_referencias
 from app.sobre import pagina_sobre
 
 
@@ -161,6 +163,11 @@ def montar_tela():
     # A página inicial precisa poder levar para lá a partir da tarja de aviso.
     navegacao.registrar_pagina_sobre(pagina_de_sobre)
 
+    pagina_de_referencias = st.Page(
+        pagina_referencias, title="Referências",
+        icon=":material/menu_book:", url_path="referencias",
+    )
+
     # A barra lateral sai em duas seções, e não numa lista corrida. As quatro
     # primeiras páginas são os passos de uma análise, em ordem; "Saiba mais"
     # não é passo nenhum. Numa lista só, ela apareceria como um quinto passo,
@@ -183,7 +190,7 @@ def montar_tela():
             pagina_de_resultados,
             pagina_de_relatorio,
         ],
-        "Saiba mais": [pagina_de_sobre],
+        "Saiba mais": [pagina_de_sobre, pagina_de_referencias],
     }
 
     # O widget do Streamlit fica escondido, e não a navegação: `st.navigation`

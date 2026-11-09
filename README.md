@@ -405,6 +405,10 @@ conferência está em `tests/test_tratamento_indesejavel.py` e na `gabaritos/REA
 
 ## Referências
 
+A lista completa das obras que a ferramenta cita, com onde cada uma aparece, está em
+[docs/referencias.md](docs/referencias.md), que é também a página "Referências" do site.
+As duas abaixo são as da formulação dos modelos.
+
 Banker, R. D.; Charnes, A.; Cooper, W. W. (1984).
 *Some models for estimating technical and scale inefficiencies in data envelopment
 analysis.* Management Science, 30(9), 1078–1092.
