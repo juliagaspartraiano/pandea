@@ -760,6 +760,38 @@ def _gmail_de_sugestoes():
     )
 
 
+# Abre o Gmail numa janela pequena, por cima do site, e não numa aba cheia
+# (pedido de Julia em 09/11/2026: a aba inteira era "uma janelona"). O link
+# continua com o endereço do Gmail e target="_blank": se o JavaScript não
+# rodar, ou se o navegador barrar a janela, abre a aba como antes.
+_SCRIPT_DA_JANELA = """
+<script>
+(function () {
+  document.querySelectorAll("a.pandea-gmail").forEach(function (link) {
+    if (link.dataset.janela) return;
+    link.dataset.janela = "1";
+    link.addEventListener("click", function (evento) {
+      var largura = 640, altura = 680;
+      var esquerda = Math.max(0, (window.screen.width - largura) / 2);
+      var topo = Math.max(0, (window.screen.height - altura) / 2);
+      var janela = window.open(
+        link.href, "pandea_sugestao",
+        "width=" + largura + ",height=" + altura +
+        ",left=" + esquerda + ",top=" + topo
+      );
+      if (janela) { evento.preventDefault(); janela.focus(); }
+    });
+  });
+})();
+</script>
+"""
+
+
+def _html_com_janela(html):
+    """Põe o HTML na tela junto com o script que abre a janela pequena."""
+    st.html(html + _SCRIPT_DA_JANELA, unsafe_allow_javascript=True)
+
+
 def convite_de_sugestoes():
     """
     A caixa "Sugestões e feedback": título, frase, botão e endereço.
@@ -774,18 +806,17 @@ def convite_de_sugestoes():
     escrito, com o `mailto:` para quem tem programa de e-mail.
     """
     assunto = quote(ASSUNTO_DAS_SUGESTOES)
-    st.markdown(
+    _html_com_janela(
         '<div class="pandea-sugestoes">'
         '<div class="titulo">Sugestões e feedback</div>'
         "<p>Sentiu falta de algo ou tem uma ideia para a ferramenta?</p>"
         '<div class="centro">'
-        f'<a class="botao" href="{_gmail_de_sugestoes()}" target="_blank" '
+        f'<a class="botao pandea-gmail" href="{_gmail_de_sugestoes()}" target="_blank" '
         'rel="noopener">Escrever pelo Gmail</a>'
         '<div class="outro">Usa outro e-mail? Escreva para '
         f'<a href="mailto:{EMAIL_DE_SUGESTOES}?subject={assunto}">'
         f"{EMAIL_DE_SUGESTOES}</a></div>"
-        "</div></div>",
-        unsafe_allow_html=True,
+        "</div></div>"
     )
 
 
@@ -797,12 +828,11 @@ def sugestoes_lateral():
     lá embaixo, em letra de 11 px, ninguém via. Abre o Gmail, pelo mesmo
     motivo do botão de `convite_de_sugestoes`.
     """
-    st.markdown(
-        f'<a class="pandea-sugestoes-lateral" href="{_gmail_de_sugestoes()}" '
-        'target="_blank" rel="noopener" '
+    _html_com_janela(
+        f'<a class="pandea-sugestoes-lateral pandea-gmail" '
+        f'href="{_gmail_de_sugestoes()}" target="_blank" rel="noopener" '
         f'title="Abre o Gmail para escrever a {EMAIL_DE_SUGESTOES}">'
-        "✉ Sugestões e feedback</a>",
-        unsafe_allow_html=True,
+        "✉ Sugestões e feedback</a>"
     )
 
 
