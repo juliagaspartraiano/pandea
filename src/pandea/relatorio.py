@@ -55,7 +55,7 @@ from fpdf.enums import XPos, YPos
 from pandea import explicacao
 from pandea.contrato import INDICE_MENOR_E_MELHOR, NOME_DO_MODELO
 from pandea.ddf import CONVERSAO_DA_EFICIENCIA
-from pandea.io import _tabela_da_configuracao
+from pandea.io import _tabela_da_configuracao, benchmarks_numa_linha
 from pandea.viz import COR_EFICIENTE, COR_FRACA, COR_INEFICIENTE
 
 
@@ -624,18 +624,29 @@ def _secao_detalhe(pdf, resultado, dados=None):
 
     if resultado.benchmarks is not None:
         _titulo_de_secao(pdf, "Benchmarks")
+        # Uma linha por unidade, com as referências do maior lambda para o
+        # menor, como na aba benchmarks do Excel (pedido de Julia em
+        # 09/11/2026). A mesma função monta as duas, para saírem iguais.
         _paragrafo(
             pdf,
-            "Cada linha é uma unidade de referência, com o peso (lambda) que ela "
-            "tem na projeção da unidade avaliada.",
+            "Cada linha é uma unidade avaliada. Ao lado, as unidades de "
+            "referência dela, com o peso (lambda) de cada uma na projeção, do "
+            "maior para o menor.",
             tamanho=8,
         )
+        tabela = benchmarks_numa_linha(resultado.benchmarks)
+        colunas = list(tabela.columns)
         linhas = [
-            (linha[coluna], linha["referencia"], _numero(linha["lambda"]))
-            for _, linha in resultado.benchmarks.iterrows()
+            [
+                "" if pd.isna(linha[c]) else
+                (_numero(linha[c]) if c.startswith("λ") else str(linha[c]))
+                for c in colunas
+            ]
+            for _, linha in tabela.iterrows()
         ]
-        _tabela(pdf, ["Unidade avaliada", "Referência", "Lambda"], linhas,
-                larguras=(70, 70, 40))
+        cabecalho = [coluna] + colunas[1:]
+        n_pares = (len(colunas) - 1) // 2
+        _tabela(pdf, cabecalho, linhas, tamanho=8 if n_pares <= 4 else 7)
 
 
 def _secao_dados(pdf, resultado, dados):

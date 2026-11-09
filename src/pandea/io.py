@@ -702,7 +702,7 @@ def resultado_em_excel(resultado):
         for nome, tabela in (
             ("folgas", resultado.folgas),
             ("alvos", resultado.alvos),
-            ("benchmarks", _benchmarks_numa_linha(resultado.benchmarks)),
+            ("benchmarks", benchmarks_numa_linha(resultado.benchmarks)),
         ):
             if tabela is not None:
                 tabela.to_excel(escritor, sheet_name=nome, index=False)
@@ -713,7 +713,7 @@ def resultado_em_excel(resultado):
     return memoria.getvalue()
 
 
-def _benchmarks_numa_linha(benchmarks):
+def benchmarks_numa_linha(benchmarks):
     """
     Os benchmarks com uma linha por DMU: a DMU, depois a referência 1 e o
     lambda 1, a referência 2 e o lambda 2, e assim por diante, do maior
@@ -721,6 +721,9 @@ def _benchmarks_numa_linha(benchmarks):
 
     A DMU com menos referências fica com as últimas células vazias. O CSV e a
     tela continuam com uma linha por par (DMU, referência).
+
+    É pública porque o PDF organiza os benchmarks do mesmo jeito (pedido de
+    Julia em 09/11/2026), e os dois precisam sair iguais.
     """
     if benchmarks is None or len(benchmarks) == 0:
         return benchmarks
