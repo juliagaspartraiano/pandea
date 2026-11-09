@@ -296,6 +296,11 @@ CSS = """
 }
 .st-key-faixa_convite h3 { margin: 0 0 4px; }
 
+/* A tarja "Ferramenta em construção" da tela inicial. 09/11/2026, pedido de
+   Julia: mais perto do topo e com letra um pouco menor. */
+.st-key-aviso_situacao { margin-top: -3rem; }
+.st-key-aviso_situacao [data-testid="stAlert"] p { font-size: 14px; line-height: 1.5; }
+
 /* ==========================================================================
    Os três passos.
    ========================================================================== */

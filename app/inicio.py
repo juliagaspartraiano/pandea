@@ -98,7 +98,10 @@ def _aviso():
     reproduz o gabarito. O detalhe fica na página "Saiba mais", a um clique,
     para a tela inicial não virar relatório de andamento.
     """
-    st.warning(sobre.RESUMO_DA_SITUACAO, icon="🚧")
+    # A chave dá ao CSS um jeito de achar só esta tarja (estilo.py,
+    # .st-key-aviso_situacao): mais para cima e com letra menor.
+    with st.container(key="aviso_situacao"):
+        st.warning(sobre.RESUMO_DA_SITUACAO, icon="🚧")
     navegacao.link_para_sobre()
     st.write("")
 
