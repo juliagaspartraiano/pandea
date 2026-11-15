@@ -2,6 +2,20 @@
 
 ## O que já foi entregue
 
+### 09/11/2026 · A base dos navios nos três modelos
+
+A base das 23 embarcações rodou pelo site em oito configurações dos três modelos, e os
+resultados foram comparados. Três unidades ficam na fronteira em todas elas. A DDF que só
+reduz o gás queimado passou a ser conferida contra o trabalho publicado, como já era a DDF
+que aumenta os barris e reduz o gás. No BCC, uma variável com valor negativo, que é
+transladada, deixou de poder receber a orientação, regra combinada com a orientação. Os
+arquivos baixados passaram a dizer a direção da DDF no nome, e o PDF passou a trazer a
+eficiência ao lado do β, com a conta no cabeçalho.
+
+O site ganhou a página de referências, com as obras que a ferramenta cita, e um botão para
+mandar sugestões por e-mail. O Excel sai formatado, os benchmarks vêm numa linha por
+unidade, e a página de resultados mostra quanto ainda dá para melhorar pelas folgas.
+
 ### 22/10/2026 · Acabamento e relatório em PDF
 
 A planilha passou a ser lida com mais tolerância, inclusive no formato brasileiro de
@@ -88,8 +102,8 @@ montada à mão ou de programa fechado.
 
 ### Novembro de 2026
 
-Teste de uso da ferramenta pela orientação, e os ajustes que ele apontar. E a base de
-embarcações rodando nos três modelos, de ponta a ponta.
+Teste de uso da ferramenta pela orientação, e os ajustes que ele apontar. Uma página
+"Como usar" dentro do site, da planilha ao resultado.
 
 ### Dezembro de 2026
 
@@ -97,4 +111,4 @@ Relatório final e publicação do código com licença aberta.
 
 ---
 
-*Última atualização: 23/10/2026.*
+*Última atualização: 15/11/2026.*

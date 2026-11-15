@@ -881,3 +881,85 @@ esperando o titular, que depende da resposta da AGIR sobre o registro no INPI.
 sozinha, e a correção do que travar.
 
 São 201 testes, todos passando em 27/10, em 13 minutos na máquina.
+
+
+## 32. De 27/10 a 09/11/2026: a base dos navios nos três modelos, a quinzena 7
+
+A quinzena 7 do cronograma vai de 09/11 a 22/11. As T1, T2, T4 e parte da T5 saíram antes,
+em 27 e 28/10; o resto veio da reunião de 09/11. O plano e o registro tarefa por tarefa
+estão no repositório de trabalho, em `projetos/dea-ic/quinzena-7-plano.md`.
+
+**A DDF 1 tem gabarito de fonte** (T1, `dcfd4f7`): a direção só no gás, que existe desde
+21/09, é conferida contra Ferreira (2024), Tabela 15, em
+`gabaritos/ddf1_navios_VRS_ferreira2024.csv`. O `test_fonte_ddf_navios.py` roda a DDF 2 e a
+DDF 1. Os 23 índices e as 8 eficientes batem; das referências, 22 de 23. A unidade J é
+exceção nomeada: a tabela lista E e W, o motor dá E, T e W, e só com E e W o melhor β da J
+daria 0,87, contra 0,72 publicado.
+
+**A conversão da eficiência na DDF 1:** o Ferreira usa (1−β)/(1+β), a equação 16 dele, nas
+duas DDF; a tela usa 1−β na direção que só reduz. A Profa. Lidia decidiu em 30/10/2026 que
+fica 1−β. **Falta o aviso** na tela e no PDF dizendo de que referência sai o 1−β: ela vai
+mandar as referências, e o aviso só entra quando chegarem. Não escrever esse aviso antes.
+
+**O BCC não se orienta ao lado da variável transladada** (T2, `02e3251`): regra da Profa.
+Lidia de 27/10/2026, a terceira da translação, ao lado das duas de 21/09. Input
+transladado pede orientação a outputs; output transladado, a inputs; o indesejável com o
+tratamento "input" conta como input; transladadas dos dois lados mandam para a DDF. Em
+`utils.py`: `lados_transladados`, `motivo_da_orientacao_diante_da_translacao` e
+`conferir_orientacao_diante_da_translacao`, chamada no passo 3 do `calcular`. Na tela, a
+orientação proibida vira pendência com a mesma frase. A mensagem está em
+`docs/mensagens.md`.
+
+**A base rodou pelo site** (T3, por Julia) em oito configurações, e a comparação (T4) está
+no repositório de trabalho, em `projetos/dea-ic/navios-tres-modelos.md`. D, E e S ficam na
+fronteira nas oito. A DDF e o radial com o gás como input dão os mesmos eficientes (8 em
+VRS, 6 em CRS). A orientação do BCC muda a ordem e não a fronteira. O inverso no BCC segue
+o Scheel; no CCR não segue: A entra na fronteira, e R, T e W saem.
+
+**O que a rodada apontou e foi corrigido** (T5, `5b2886f` e `3d8c4b6`): fora da direção
+padrão, o nome do arquivo da DDF leva os papéis que a direção move (`io.nome_de_arquivo`),
+e a DDF 1 deixou de sobrescrever a DDF 2 na pasta de downloads. A tabela da DDF no PDF traz
+o β e a eficiência; a frase da conversão mora em `ddf.CONVERSAO_DA_EFICIENCIA`, usada pela
+tela e pelo PDF. O CSV fica no formato americano (decisão de Julia em 28/10), e a tela diz
+que, para abrir no Excel, o caminho é o botão Excel.
+
+**Pedidos da Profa. Lidia na reunião de 09/11** (`1a2b010`): no Excel, benchmarks numa
+linha por DMU, com os λ do maior para o menor, e as colunas dos índices com o nome da
+tela; o cabeçalho da eficiência da DDF mostra a conta usada, na tela, no Excel e no PDF
+(`tests/test_formula_da_eficiencia.py`, nas três direções); o PDF passou às fontes
+Liberation (`src/pandea/fontes/`), que escrevem o sinal de menos. A licença MIT
+(`LICENSE`, `CITATION.cff`) entrou nesse commit. O registro no INPI continua esperando a
+orientação da AGIR.
+
+**A página Referências** (`238c111`, sugestão dela no mesmo dia): fica em "Saiba mais", é
+montada em `app/referencias.py` a partir de `docs/referencias.md`, e
+`tests/test_referencias.py` confere que toda obra citada na página de dados está na lista.
+Sem DOI ainda: Picazo-Tadeo et al. (2012) e os três trabalhos de conclusão; Julia vai pedir
+à Profa. Lidia.
+
+**O Excel sai formatado** (`415477c`): cabeçalho em negrito e cinza escuro, primeira coluna
+em cinza claro, tudo centralizado e com borda, colunas na largura do texto. A formatação
+foi tirada de uma planilha que Julia formatou à mão.
+
+**Sugestões por e-mail** (`4a957e7`, `96689aa`, `0c76d6d`, `444d57f`): link com contorno
+abaixo do menu, e caixa cor de bambu com botão no fim de "Sobre o projeto" e do Relatório,
+para `juliatraiano@id.uff.br` (`EMAIL_DE_SUGESTOES` em `app/estilo.py`). No computador o
+botão abre o Gmail numa janela pequena; no celular, o aplicativo de e-mail, porque o
+`mailto:` puro abria aba em branco no Chrome sem programa de e-mail. Link de e-mail, e não
+formulário, enquanto o público for pequeno; o formulário volta se aparecer spam, se quase
+ninguém escrever ou quando o repositório abrir.
+
+**Folgas e benchmarks** (`7927bf6`, `410cb9c`, `3e391ba`): a seção "Quanto ainda dá para
+melhorar pelas folgas" foi do PDF também para a tela de Resultados. No PDF, cada DMU ganhou
+faixa e fio, e cada variável, uma cor. Os benchmarks do PDF saem numa linha por DMU pela
+mesma função do Excel, `io.benchmarks_numa_linha`.
+
+**A página inicial** (`7be2207`, `216b3d6`, `2055092`): abertura menor, tarja de ferramenta
+em construção mais perto do topo, e o quadro "Realização e apoio" com a UFF e o CNPq lado a
+lado e a orientação e a aluna numa faixa com rótulo.
+
+**Ficou de fora, de propósito:** o aviso do 1−β, que espera as referências da Profa.
+Lidia; o teste de uso dela, ainda sem data, cujas travas entram na T5; a página "Como usar"
+e o repositório público, que são da quinzena 8.
+
+São 225 testes, todos passando em 15/11, em 17 minutos na máquina.

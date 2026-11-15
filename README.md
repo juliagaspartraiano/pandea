@@ -136,7 +136,10 @@ A lista delas, com a origem de cada uma, está em `docs/mensagens.md`.
   aparece como um losango na linha do zero, com a palavra "eficiente" no rótulo;
 - a tabela dos índices de eficiência, da melhor para a pior. Na DDF, uma coluna de
   eficiência fica ao lado do β, calculada conforme a direção: 1/(1+β) quando a direção
-  só aumenta, 1−β quando só reduz e (1−β)/(1+β) quando faz os dois;
+  só aumenta, 1−β quando só reduz e (1−β)/(1+β) quando faz os dois. O cabeçalho da
+  coluna mostra a conta usada, na tela, no Excel e no PDF;
+- a seção **Quanto ainda dá para melhorar pelas folgas**, com barras por variável e por
+  unidade, a mesma que o PDF traz;
 - o detalhe de uma DMU por vez, com os alvos nas variáveis que o índice move, as folgas
   e as unidades de referência com o λ de cada uma;
 - os botões para baixar o resultado, e o botão **Montar o relatório**, que leva à
@@ -159,6 +162,12 @@ A lista delas, com a origem de cada uma, está em `docs/mensagens.md`.
 
 O tratamento do output indesejável, quando houver, entra na configuração do PDF com os
 problemas declarados daquela alternativa, os mesmos que a página de dados mostra.
+
+Em **Saiba mais**, na barra lateral, ficam **Sobre o projeto** e **Referências**. A página
+de referências reúne as obras que a ferramenta cita, com onde cada uma aparece, e é lida de
+`docs/referencias.md`. Abaixo do menu, e no fim de Sobre o projeto e do Relatório, um botão
+de **sugestões** abre um e-mail para a autora, com o assunto já preenchido: no computador,
+o Gmail numa janela pequena; no celular, o aplicativo de e-mail.
 
 Duas regras atravessam a tela. **Número nenhum aparece sem dizer de onde veio**, porque o
 índice não significa a mesma coisa nos três modelos: na DDF o zero é eficiente, nos
@@ -206,13 +215,19 @@ Pela tela, o download traz o mesmo conteúdo em dois formatos:
 
 - **Excel**, com cinco abas: a configuração que gerou os números, os índices de
   eficiência, as folgas, os alvos e os benchmarks. A aba da configuração existe para que
-  o arquivo diga sozinho de onde veio, meses depois;
+  o arquivo diga sozinho de onde veio, meses depois. A planilha já sai formatada:
+  cabeçalho em negrito, primeira coluna em cinza, bordas e colunas na largura do texto. Os
+  benchmarks vêm numa linha por DMU, com as referências do maior λ para o menor, e o PDF
+  usa a mesma tabela;
 - **CSV**, só com os índices, porque CSV não tem abas. A configuração vai em quatro
   colunas no começo, repetidas em toda linha: modelo, tipo de retorno, orientação e
-  tratamento do output indesejável.
+  tratamento do output indesejável. O CSV sai no formato americano, que programas leem;
+  para abrir no Excel, o caminho é o botão Excel, e a tela diz isso embaixo do botão.
 
 O nome do arquivo traz o modelo e o tipo de retorno, e nos radiais também a orientação e
 o tratamento, para que dois downloads da mesma tarde não fiquem indistinguíveis na pasta.
+Na DDF fora da direção padrão, o nome leva também os papéis que a direção move, como em
+`pandea_ddf_VRS_direcao_indesejaveis`.
 
 A página de relatório gera também um **PDF**, descrito acima.
 
@@ -225,7 +240,7 @@ tela, a leitura, a exportação e o relatório continuam fazendo o que fazem:
 uv run pytest
 ```
 
-São 201 conferências. Na máquina levam de 7 a 15 minutos, porque o BCC e o CCR resolvem as
+São 225 conferências. Na máquina levam de 7 a 17 minutos, porque o BCC e o CCR resolvem as
 bases nas duas orientações, e a tela é dirigida nos três modelos.
 
 **A conferência também roda sozinha.** A cada envio ao `main`, o GitHub monta o ambiente
@@ -239,8 +254,9 @@ sendo rodado na máquina antes de enviar.
 |---|---|---|
 | DDF: os 23 índices, em CRS e em VRS, pelas duas portas do cálculo | `gabaritos/`, rodada de 24/08 | que o motor não mudou |
 | DDF: folgas, alvos e benchmarks | `instantaneos/`, rodada de 16/09 | que o motor não mudou |
-| DDF: os 23 índices, as 8 eficientes e as referências, em VRS, na direção padrão e na direção só no gás | o Projeto Final de onde a base saiu, Tabelas 19 e 15 | **que o número está certo** |
-| A orientação escolhida e as regras dos valores negativos, na DDF e no BCC | as instruções da orientadora de 21/09 e de 27/10 | que as regras valem |
+| DDF 2, direção padrão (barris e gás): os 23 índices, as 8 eficientes e as referências, em VRS | o Projeto Final de onde a base saiu, Tabela 19 | **que o número está certo** |
+| DDF 1, direção só no gás: os 23 índices e as 8 eficientes, em VRS; das referências, 22 de 23 (a unidade J é exceção nomeada) | o mesmo Projeto Final, Tabela 15 | **que o número está certo** |
+| A orientação escolhida e as regras dos valores negativos, na DDF e no BCC, inclusive a de que o BCC não se orienta ao lado da variável transladada | as instruções da orientadora de 21/09 e de 27/10 | que as regras valem |
 | BCC a outputs: 171 índices, os eficientes, as referências, os λ e os alvos | quatro trabalhos publicados, calculados no SIAD | **que o número está certo** |
 | BCC a inputs: eficientes, escala do índice e alvos das eficientes | três propriedades da teoria | que o cálculo se comporta como deve |
 | CCR: os 69 índices, nas duas orientações, e o BCC nunca abaixo do CCR | Freitas Alves (2016), Tabela 7 | **que o número está certo** |
@@ -374,6 +390,12 @@ três.
 - **Duas fases**, como na DDF: a primeira acha o índice, a segunda escolhe, entre as
   misturas de referências que alcançam esse índice, a de maior folga. É da segunda que
   saem as folgas, os alvos e os λ.
+- **Valores negativos** são transladados, como na DDF, e o BCC **não se orienta ao lado
+  da variável transladada** (regra da Profa. Lidia de 27/10/2026): input transladado pede
+  orientação a outputs, e output transladado, a inputs. O output indesejável com o
+  tratamento "input" conta como input. Com variável transladada dos dois lados, não há
+  orientação possível, e a tela indica a DDF. A orientação proibida aparece como
+  pendência, com o motivo.
 - **Output indesejável** é aceito com um dos dois tratamentos, escolhido por quem calcula,
   como no CCR (abaixo).
 
