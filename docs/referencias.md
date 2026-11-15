@@ -20,6 +20,14 @@ directional distance functions. *European Journal of Operational Research*, v. 2
 p. 798-809, 2012.
 *No PANDEA: a função distância direcional (DDF).*
 
+ZHOU, P.; ANG, B. W.; WANG, H. Energy and CO2 emission performance in electricity
+generation: a non-radial directional distance function approach. *European Journal of
+Operational Research*, v. 221, n. 3, p. 625-635, 2012.
+DOI: [10.1016/j.ejor.2012.04.022](https://doi.org/10.1016/j.ejor.2012.04.022).
+*No PANDEA: a eficiência da DDF como 1−β quando a direção só reduz o output indesejável
+(equação 9, com o output desejável fixo), no aviso abaixo da tabela da DDF na tela de
+Resultados e no relatório em PDF.*
+
 ## O output indesejável no BCC e no CCR
 
 SEIFORD, L. M.; ZHU, J. Modeling undesirable factors in efficiency evaluation.

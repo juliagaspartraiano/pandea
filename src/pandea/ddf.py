@@ -297,6 +297,21 @@ CONVERSAO_DA_EFICIENCIA = (
     "quando faz as duas coisas."
 )
 
+# De onde vem o 1−β da direção que só reduz o output indesejável. Decisão da
+# Profa. Lidia em 30/10/2026: a eficiência fica 1−β, com um aviso citando a
+# referência. A referência mora nesta constante só, para trocar num lugar se
+# ela indicar outra.
+REFERENCIA_DA_EFICIENCIA = "Zhou, Ang e Wang (2012), equação 9"
+
+AVISO_DA_EFICIENCIA = (
+    "Com a direção só no output indesejável, os outputs desejáveis ficam como "
+    "estão e a eficiência é 1−β, pela definição de "
+    f"{REFERENCIA_DA_EFICIENCIA}: a razão entre a quantidade de output "
+    "indesejável que a unidade poderia ter e a que ela tem, para o mesmo "
+    "output desejável. Com a direção nos dois outputs, a mesma definição dá "
+    "(1−β)/(1+β)."
+)
+
 
 def eficiencia_do_beta(beta, dados, variaveis_orientadas=None):
     """

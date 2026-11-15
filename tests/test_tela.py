@@ -194,6 +194,23 @@ def test_ddf_pela_tela_igual_ao_motor(navios, tipo_retorno):
     assert not abrir_resultados(navios).exception
 
 
+def test_resultados_da_ddf_trazem_o_aviso_da_referencia_do_1_menos_beta(navios):
+    """
+    Decisão da Profa. Lidia em 30/10/2026: embaixo da tabela da DDF, junto da
+    frase da conversão, o aviso de onde vem o 1−β. A referência é a mesma
+    constante que o PDF usa.
+    """
+    from pandea.ddf import AVISO_DA_EFICIENCIA, REFERENCIA_DA_EFICIENCIA
+
+    calcular_pela_tela(navios)
+    pagina = abrir_resultados(navios)
+    assert not pagina.exception
+
+    legendas = [c.value for c in pagina.caption]
+    assert AVISO_DA_EFICIENCIA in legendas
+    assert REFERENCIA_DA_EFICIENCIA in AVISO_DA_EFICIENCIA
+
+
 def test_bcc_com_tratamento_input_pela_tela(navios):
     escolher_modelo(navios, "bcc")
     navios.selectbox(key="orientacao_bcc").set_value("outputs").run()
