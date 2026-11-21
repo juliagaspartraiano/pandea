@@ -3,8 +3,9 @@
 Este roteiro vai da planilha até o resultado, usando a base de exemplo que já está no site.
 Na primeira vez, siga os passos com o exemplo. Depois, repita com a sua planilha.
 
-O que é cada modelo está em **Sobre o projeto**. O formato da planilha e o que é cada tipo
-de coluna estão no **Manual de uso**, no fim da página **Início**.
+O formato da planilha, o que é cada tipo de coluna e como ler o índice estão no
+**Manual de uso**, no fim da página **Início**. Os artigos de onde vem cada modelo estão
+em **Referências**.
 
 <!-- CAPTURA 0: a página Início, com o botão "Abrir exemplo pronto" -->
 
