@@ -17,8 +17,9 @@ gerar o PDF.
 
 Fora dessa numeração, em seção própria da barra lateral ("Saiba mais"), ficam
 "Sobre o projeto" (`app/sobre.py`), o que é o projeto e como ele está andando,
-e "Referências" (`app/referencias.py`), as obras que a ferramenta cita. Nenhuma
-das duas é passo de uso, e por isso não entram como páginas 5 e 6.
+"Referências" (`app/referencias.py`), as obras que a ferramenta cita, e "Como
+usar" (`app/como_usar.py`), o roteiro da planilha ao resultado. Nenhuma das três
+é passo de uso, e por isso não entram como páginas 5, 6 e 7.
 """
 
 from pathlib import Path
@@ -29,6 +30,7 @@ from pandea import __version__ as versao_biblioteca
 
 from app import calculo, estilo, navegacao
 from app.carregar import CHAVE_PLANILHA
+from app.como_usar import pagina_como_usar
 from app.dados import pagina_dados
 from app.inicio import pagina_inicio
 from app.relatorio import pagina_relatorio
@@ -167,6 +169,14 @@ def montar_tela():
     # A página inicial precisa poder levar para lá a partir da tarja de aviso.
     navegacao.registrar_pagina_sobre(pagina_de_sobre)
 
+    pagina_de_como_usar = st.Page(
+        pagina_como_usar, title="Como usar",
+        icon=":material/route:", url_path="como-usar",
+    )
+
+    # A página inicial leva para lá, logo abaixo dos três passos.
+    navegacao.registrar_pagina_como_usar(pagina_de_como_usar)
+
     pagina_de_referencias = st.Page(
         pagina_referencias, title="Referências",
         icon=":material/menu_book:", url_path="referencias",
@@ -194,7 +204,7 @@ def montar_tela():
             pagina_de_resultados,
             pagina_de_relatorio,
         ],
-        "Saiba mais": [pagina_de_sobre, pagina_de_referencias],
+        "Saiba mais": [pagina_de_como_usar, pagina_de_sobre, pagina_de_referencias],
     }
 
     # O widget do Streamlit fica escondido, e não a navegação: `st.navigation`

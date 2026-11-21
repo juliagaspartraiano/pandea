@@ -136,3 +136,13 @@ def registrar_pagina_sobre(pagina):
 def link_para_sobre(rotulo="Saiba mais: o que já funciona e o que vem pela frente"):
     """O link que leva à página "Saiba mais"."""
     link("sobre", rotulo, icone=":material/arrow_forward:")
+
+
+def registrar_pagina_como_usar(pagina):
+    """Guarda a página "Como usar"."""
+    registrar_pagina("como_usar", pagina)
+
+
+def link_para_como_usar(rotulo="Passo a passo, com o exemplo: Como usar"):
+    """O link que leva à página "Como usar"."""
+    link("como_usar", rotulo, icone=":material/arrow_forward:")

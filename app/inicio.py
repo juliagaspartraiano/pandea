@@ -225,6 +225,10 @@ def _passos():
             unsafe_allow_html=True,
         )
 
+    # O roteiro clique a clique, da quinzena 8. Os três passos acima dizem o
+    # que fazer; a página "Como usar" diz onde clicar.
+    navegacao.link_para_como_usar()
+
 
 def _validacao():
     st.subheader("Contra o que cada modelo foi conferido")
