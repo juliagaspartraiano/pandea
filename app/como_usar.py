@@ -20,6 +20,13 @@ arquivo, cada lugar de captura é um comentário `<!-- CAPTURA n: ... -->`. Se
 existir `docs/capturas/como-usar-n.png`, a imagem entra ali; se não existir, o
 comentário some e a página segue sem ela. Assim o texto pode ir para o site
 antes das capturas, e cada captura entra só pondo o arquivo na pasta.
+
+**O vídeo.** Decidido por Julia em 30/11/2026: o mesmo roteiro em vídeo, no
+topo da página, guardado no repositório em `docs/video/como-usar.mp4`. Ele é
+gravado pelo `docs/video/gravar.py`, que abre o site num navegador automático,
+faz os passos com a base de exemplo e escreve as explicações por cima da tela.
+Se a tela mudar, é só rodar o script de novo. Se o arquivo não existir, a
+página segue sem o vídeo, como com as capturas.
 """
 
 import re
@@ -33,6 +40,7 @@ from app import estilo
 PASTA_DOCS = Path(__file__).resolve().parent.parent / "docs"
 CAMINHO_DO_ROTEIRO = PASTA_DOCS / "como-usar.md"
 PASTA_DAS_CAPTURAS = PASTA_DOCS / "capturas"
+CAMINHO_DO_VIDEO = PASTA_DOCS / "video" / "como-usar.mp4"
 
 # Um lugar de captura no texto: <!-- CAPTURA 3: o que a imagem mostra -->
 MARCA_DE_CAPTURA = re.compile(r"<!--\s*CAPTURA\s+(\d+)\s*:(.*?)-->", re.DOTALL)
@@ -73,6 +81,12 @@ def pagina_como_usar():
     """Monta a página "Como usar"."""
     estilo.olho("Saiba mais")
     st.title("Como usar")
+
+    if CAMINHO_DO_VIDEO.exists():
+        st.markdown("**O roteiro em vídeo.** Os mesmos seis passos, feitos no site com a base "
+                    "de exemplo. O vídeo não tem som: as explicações aparecem escritas na tela.")
+        st.video(str(CAMINHO_DO_VIDEO))
+        st.divider()
 
     try:
         texto = CAMINHO_DO_ROTEIRO.read_text(encoding="utf-8")

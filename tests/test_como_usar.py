@@ -70,3 +70,12 @@ def test_todo_nome_em_negrito_existe_na_tela():
         if nome not in codigo
     ]
     assert not faltando, f"nomes do roteiro que a tela não tem: {faltando}"
+
+
+def test_o_video_aparece_no_topo_quando_o_arquivo_existe():
+    # Decisão de 30/11/2026: o roteiro também em vídeo, guardado no repositório.
+    from app.como_usar import CAMINHO_DO_VIDEO
+    tela = AppTest.from_function(_pagina).run()
+    assert not tela.exception
+    videos = tela.get("video")
+    assert CAMINHO_DO_VIDEO.exists() == (len(videos) == 1)
