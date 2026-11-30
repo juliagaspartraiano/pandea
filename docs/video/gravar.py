@@ -37,6 +37,7 @@ import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
 LARGURA, ALTURA = 1280, 720
+CAMINHO_DA_LOGO = Path(__file__).resolve().parents[2] / "app" / "marca" / "pandea-horizontal.svg"
 
 # ---------------------------------------------------------------------------
 # O que vai por cima do site: legenda, destaque, cursor e cartões de título
@@ -192,10 +193,10 @@ class Tutorial:
         self.sem_legenda()
         self.sem_destaque()
         self.esconder_cursor()
-        self.cartao(f'<div class="olho">Passo {numero} de 6</div><h1>{titulo}</h1>'
+        self.cartao(f'<div class="olho">Passo {numero} de 5</div><h1>{titulo}</h1>'
                     f'<div class="regua"></div>', 1.8)
         self.sem_cartao()
-        self.olho = f"Passo {numero} de 6 · {titulo}"
+        self.olho = f"Passo {numero} de 5 · {titulo}"
 
 
 # ---------------------------------------------------------------------------
@@ -209,24 +210,35 @@ def roteiro(t: Tutorial):
         has_text=texto).first
 
     # --- Abertura ----------------------------------------------------------
+    logo = CAMINHO_DA_LOGO.read_text(encoding="utf-8")
+    logo = logo[logo.index("<svg"):].replace("<svg ", '<svg style="width:460px;height:auto" ', 1)
     t.cartao(
-        '<div class="olho">PANDEA · Como usar</div>'
-        '<h1>Da planilha ao resultado</h1><div class="regua"></div>'
-        '<p>Os seis passos com a base de exemplo do site. Depois, os mesmos passos valem '
-        'para a sua planilha.</p>'
-        '<ol><li>Abrir o exemplo pronto</li><li>Dizer o que é cada coluna</li>'
+        f'{logo}<div class="regua" style="margin:28px auto 22px"></div><h1>Como usar</h1>'
+        '<p style="margin-bottom:8px">Com a base de exemplo do site, em cinco passos:</p>'
+        '<ol><li>Abrir os dados</li><li>Dizer o que é cada coluna</li>'
         '<li>Escolher o modelo</li><li>Calcular e ler o resultado</li>'
-        '<li>Baixar o resultado</li><li>Usar a sua planilha</li></ol>', 7.0)
+        '<li>Baixar o resultado</li></ol>', 6.5)
 
     # --- Passo 1 -----------------------------------------------------------
-    t.capitulo(1, "Abrir o exemplo pronto")
+    t.capitulo(1, "Abrir os dados")
     quadro = pg.locator(".st-key-faixa_convite").first
+    abrir = botao("Abrir exemplo pronto").first
+    carregar = botao("Carregar minha planilha").first
     t.ir_ate(quadro)
     t.destacar(quadro)
-    t.legenda("Na página <b>Início</b>, clique em <b>Abrir exemplo pronto</b>. Ele abre uma base "
-              "com a forma que a planilha precisa ter.")
+    t.legenda("Na página <b>Início</b>, há dois botões: um abre a base de exemplo do site, e o outro "
+              "carrega a sua planilha.")
     t.sem_destaque()
-    t.clicar(botao("Abrir exemplo pronto").first, depois=3.0)
+    t.destacar(carregar)
+    t.legenda("<b>Carregar minha planilha</b> leva à área de envio. O site lê <b>CSV</b> e "
+              "<b>Excel</b>, com uma linha por unidade, uma coluna por variável e os nomes das "
+              "colunas na primeira linha.")
+    t.sem_destaque()
+    t.destacar(abrir)
+    t.legenda("Na primeira vez, use o exemplo: clique em <b>Abrir exemplo pronto</b>. Os passos "
+              "seguintes são iguais para a sua planilha.")
+    t.sem_destaque()
+    t.clicar(abrir, depois=3.0)
     t.esconder_cursor()
     t.camada()
 
@@ -394,33 +406,12 @@ def roteiro(t: Tutorial):
     t.esconder_cursor()
     t.sem_destaque()
 
-    # --- Passo 6 -----------------------------------------------------------
-    t.capitulo(6, "Usar a sua planilha")
-    t.legenda("Para usar a sua planilha, vá a <b>Dados e modelo</b> e clique em <b>Usar outra "
-              "planilha</b>.", 0.5)
-    t.clicar(pg.get_by_role("link", name="Dados e modelo"), depois=2.0)
-    t.camada()
-    outra = botao("Usar outra planilha")
-    t.ir_ate(outra)
-    t.clicar(outra, depois=2.0)
-    t.esconder_cursor()
-    t.camada()
-    envio = pg.locator("[data-testid=stFileUploader]").first
-    t.ir_ate(envio)
-    t.destacar(envio)
-    t.legenda("Arraste o arquivo, em <b>CSV</b> ou <b>Excel</b>, com uma linha por unidade, uma "
-              "coluna por variável e os nomes das colunas na primeira linha.")
-    t.legenda("Depois, siga os passos 2 a 5. Se a leitura sair errada, abra <b>Ajustar "
-              "leitura</b>.")
-    t.sem_destaque()
     t.sem_legenda()
 
-    # --- Fechamento --------------------------------------------------------
-    t.cartao(
-        '<div class="olho">PANDEA · Como usar</div><h1>O roteiro escrito</h1>'
-        '<div class="regua"></div>'
-        '<p>Os mesmos passos estão escritos logo abaixo deste vídeo, com uma imagem de cada um.</p>',
-        4.0)
+    # --- Fechamento: a logo, como na capa ----------------------------------
+    logo = CAMINHO_DA_LOGO.read_text(encoding="utf-8")
+    logo = logo[logo.index("<svg"):].replace("<svg ", '<svg style="width:520px;height:auto" ', 1)
+    t.cartao(logo, 3.5)
 
 
 def main():

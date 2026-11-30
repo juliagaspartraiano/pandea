@@ -83,7 +83,7 @@ def pagina_como_usar():
     st.title("Como usar")
 
     if CAMINHO_DO_VIDEO.exists():
-        st.markdown("**O roteiro em vídeo.** Os mesmos seis passos, feitos no site com a base "
+        st.markdown("**O roteiro em vídeo.** Os mesmos cinco passos, feitos no site com a base "
                     "de exemplo. O vídeo não tem som: as explicações aparecem escritas na tela.")
         st.video(str(CAMINHO_DO_VIDEO))
         st.divider()
