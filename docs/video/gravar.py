@@ -22,7 +22,7 @@ Para refazer o vídeo:
 
     video-env\\Scripts\\python -X utf8 docs\\video\\gravar.py http://localhost:8599 docs\\video\\como-usar.mp4
 
-A gravação leva uns 10 minutos, porque o vídeo é gravado em tempo real.
+A gravação leva uns 6 minutos, porque o vídeo é gravado em tempo real.
 O texto das legendas está na função `roteiro`, abaixo, e segue docs/como-usar.md.
 """
 
@@ -60,7 +60,7 @@ CAMADA = r"""
     #tut-texto { font-size:21px; line-height:1.4; }
     #tut-texto b { color:#f3d28f; font-weight:700; }
     #tut-cursor { position:fixed; left:640px; top:400px; width:28px; height:28px; opacity:0;
-      transition:left .8s cubic-bezier(.4,0,.2,1), top .8s cubic-bezier(.4,0,.2,1), opacity .3s; }
+      transition:left .6s cubic-bezier(.4,0,.2,1), top .6s cubic-bezier(.4,0,.2,1), opacity .3s; }
     #tut-onda { position:fixed; width:20px; height:20px; border-radius:50%; border:3px solid #b07d1e;
       opacity:0; transform:translate(-50%,-50%) scale(.3); }
     #tut-onda.ativa { animation:tutonda .6s ease-out; }
@@ -123,7 +123,7 @@ class Tutorial:
         }""", [self.olho, texto])
         if segundos is None:
             sem_marcas = texto.replace("<b>", "").replace("</b>", "")
-            segundos = max(3.0, len(sem_marcas) / 19 + 1.0)
+            segundos = max(2.5, len(sem_marcas) / 21 + 0.8)
         self.espera(segundos)
 
     def sem_legenda(self):
@@ -132,7 +132,7 @@ class Tutorial:
     # -- destaque -----------------------------------------------------------
     def ir_ate(self, alvo, bloco="center"):
         alvo.evaluate("(e, b) => e.scrollIntoView({behavior:'smooth', block:b})", bloco)
-        self.espera(1.1)
+        self.espera(0.9)
 
     def destacar(self, *alvos, folga=8):
         caixas = [a.bounding_box() for a in alvos]
@@ -144,11 +144,11 @@ class Tutorial:
             const d = document.getElementById('tut-destaque');
             Object.assign(d.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px', opacity:1});
         }""", [x0, y0, x1 - x0, y1 - y0])
-        self.espera(0.6)
+        self.espera(0.5)
 
     def sem_destaque(self):
         self.js("() => { document.getElementById('tut-destaque').style.opacity = 0; }")
-        self.espera(0.4)
+        self.espera(0.3)
 
     # -- cursor -------------------------------------------------------------
     def apontar(self, alvo):
@@ -158,7 +158,7 @@ class Tutorial:
             const c = document.getElementById('tut-cursor');
             c.style.opacity = 1; c.style.left = (x-4)+'px'; c.style.top = (y-3)+'px';
         }""", [x, y])
-        self.espera(1.0)
+        self.espera(0.8)
         return x, y
 
     def clicar(self, alvo, depois=1.5):
@@ -186,14 +186,14 @@ class Tutorial:
 
     def sem_cartao(self):
         self.js("() => document.getElementById('tut-cartao').classList.remove('visivel')")
-        self.espera(0.6)
+        self.espera(0.5)
 
     def capitulo(self, numero, titulo):
         self.sem_legenda()
         self.sem_destaque()
         self.esconder_cursor()
         self.cartao(f'<div class="olho">Passo {numero} de 6</div><h1>{titulo}</h1>'
-                    f'<div class="regua"></div>', 2.8)
+                    f'<div class="regua"></div>', 1.8)
         self.sem_cartao()
         self.olho = f"Passo {numero} de 6 · {titulo}"
 
@@ -205,133 +205,87 @@ def roteiro(t: Tutorial):
     pg = t.pg
     titulo = lambda nome: pg.get_by_role("heading", name=nome, exact=True)
     botao = lambda nome: pg.get_by_role("button", name=nome, exact=True)
+    tabela_com = lambda texto: pg.locator("[data-testid=stDataFrame], [data-testid=stTable]").filter(
+        has_text=texto).first
 
     # --- Abertura ----------------------------------------------------------
     t.cartao(
         '<div class="olho">PANDEA · Como usar</div>'
         '<h1>Da planilha ao resultado</h1><div class="regua"></div>'
-        '<p>Este vídeo faz o roteiro da página Como usar com a base de exemplo que já está no site: '
-        '23 linhas, uma por navio em cada ano.<br>Depois, os mesmos passos valem para a sua planilha.</p>',
-        7.5)
-    t.sem_cartao()
-    t.cartao(
-        '<div class="olho">O caminho</div><h1>Seis passos</h1><div class="regua"></div>'
+        '<p>Os seis passos com a base de exemplo do site. Depois, os mesmos passos valem '
+        'para a sua planilha.</p>'
         '<ol><li>Abrir o exemplo pronto</li><li>Dizer o que é cada coluna</li>'
         '<li>Escolher o modelo</li><li>Calcular e ler o resultado</li>'
-        '<li>Baixar o resultado</li><li>Usar a sua planilha</li></ol>', 6.5)
+        '<li>Baixar o resultado</li><li>Usar a sua planilha</li></ol>', 7.0)
 
     # --- Passo 1 -----------------------------------------------------------
     t.capitulo(1, "Abrir o exemplo pronto")
-    t.legenda("A barra da esquerda leva às páginas do site. A análise segue a ordem delas: "
-              "<b>Dados e modelo</b>, <b>Resultados</b> e <b>Relatório</b>.")
     quadro = pg.locator(".st-key-faixa_convite").first
     t.ir_ate(quadro)
     t.destacar(quadro)
-    t.legenda("Na página <b>Início</b>, o quadro <b>Nunca usou? Comece pelo exemplo</b> abre uma "
-              "base pronta. Ela mostra a forma que a planilha precisa ter.")
+    t.legenda("Na página <b>Início</b>, clique em <b>Abrir exemplo pronto</b>. Ele abre uma base "
+              "com a forma que a planilha precisa ter.")
     t.sem_destaque()
-    abrir = botao("Abrir exemplo pronto").first
-    t.destacar(abrir)
-    t.legenda("Clique em <b>Abrir exemplo pronto</b>.", 2.5)
-    t.sem_destaque()
-    t.clicar(abrir, depois=3.5)
+    t.clicar(botao("Abrir exemplo pronto").first, depois=3.0)
     t.esconder_cursor()
     t.camada()
 
     lido = pg.locator("[data-testid=stAlert]").filter(has_text="Lido:").first
-    t.ir_ate(lido)
-    t.destacar(lido)
-    t.legenda("O site vai para a página <b>Dados e modelo</b> e diz o que leu: o arquivo, a aba, "
-              "<b>23 linhas</b> e <b>7 colunas</b>.")
-    t.sem_destaque()
-    tabela = pg.locator("[data-testid=stDataFrame], [data-testid=stTable]").first
-    t.ir_ate(titulo("Tabela lida"), "start")
-    t.destacar(titulo("Tabela lida"), tabela)
-    t.legenda("Abaixo aparece o começo da planilha lida. Cada linha é uma unidade avaliada, chamada "
-              "<b>DMU</b>. Neste exemplo, a DMU é um navio em um ano.")
+    t.ir_ate(lido, "start")
+    pg.evaluate("() => document.querySelector('[data-testid=stMain]')?.scrollBy({top:-30})")
+    t.destacar(lido, tabela_com("Navio"))
+    t.legenda("O site vai para <b>Dados e modelo</b> e mostra a planilha lida: <b>23 linhas</b> e "
+              "<b>7 colunas</b>. Cada linha é uma unidade avaliada, a <b>DMU</b>: aqui, um navio em "
+              "um ano.")
     t.sem_destaque()
 
     # --- Passo 2 -----------------------------------------------------------
     t.capitulo(2, "Dizer o que é cada coluna")
-    h = titulo("O que é cada coluna")
-    t.ir_ate(h, "start")
-    t.destacar(h, pg.locator("[data-testid=stAlert]").filter(has_text="Comecei marcando").first)
-    t.legenda("Em <b>O que é cada coluna</b>, cada coluna da planilha tem uma lista ao lado. "
-              "Nela você escolhe o papel da coluna no cálculo.")
-    t.sem_destaque()
-
-    def seletor(coluna):
-        return pg.get_by_label(f"Papel de {coluna}").first
 
     def linha(coluna):
         return pg.locator("[data-testid=stHorizontalBlock]").filter(
             has=pg.locator("code", has_text=coluna)).last
 
-    dmu = linha("DMU")
-    t.ir_ate(dmu)
-    t.destacar(dmu)
-    t.legenda("Toda coluna começa como <b>Ignorada</b>, menos a que o site reconhece como "
-              "identificador: a coluna com um valor diferente em cada linha. Aqui ele marcou a "
-              "<b>DMU</b>. Confira se acertou.")
-    t.sem_destaque()
-    t.destacar(linha("Navio"), linha("Ano"))
-    t.legenda("<b>Navio</b> e <b>Ano</b> ficam como <b>Ignorada</b>, porque a coluna DMU já dá um "
-              "nome diferente a cada linha.")
+    def marcar(coluna, papel):
+        t.clicar(pg.get_by_label(f"Papel de {coluna}").first, depois=0.6)
+        t.clicar(pg.get_by_role("option", name=papel, exact=True), depois=1.0)
+
+    t.ir_ate(linha("DMU"))
+    t.destacar(linha("Navio"), linha("DMU"))
+    t.legenda("Em <b>O que é cada coluna</b>, escolha o papel de cada coluna. O site já marca a "
+              "<b>DMU</b> como identificador. <b>Navio</b> e <b>Ano</b> ficam como <b>Ignorada</b>.")
     t.sem_destaque()
 
-    papeis = [
-        ("Custos operacionais ($)", "Input",
-         "<b>Input</b> é o que a unidade consome e se quer economizar. Os custos operacionais são "
-         "um input."),
-        ("Tempo de parada (dias)", "Input",
-         "O tempo de parada também é um <b>input</b>: quanto menos dias parado, melhor."),
-        ("Quantidade de barris produzidos", "Output desejável",
-         "<b>Output desejável</b> é o que a unidade entrega e se quer aumentar: os barris "
-         "produzidos."),
-        ("Quantidade de gás queimado (mmscf)", "Output indesejável",
-         "<b>Output indesejável</b> é uma saída que se quer reduzir: o gás queimado."),
-    ]
-    for coluna, papel, explicacao in papeis:
-        l = linha(coluna)
-        t.ir_ate(l)
-        t.destacar(l)
-        t.legenda(explicacao)
-        t.sem_destaque()
-        sel = seletor(coluna)
-        t.clicar(sel, depois=0.8)
-        opcao = pg.get_by_role("option", name=papel, exact=True)
-        t.apontar(opcao)
-        t.espera(0.4)
-        t.clicar(opcao, depois=1.4)
+    t.destacar(linha("Custos operacionais"), linha("Tempo de parada"))
+    t.legenda("<b>Input</b> é o que a unidade consome e se quer economizar: os custos e o tempo de "
+              "parada.")
+    t.sem_destaque()
+    marcar("Custos operacionais ($)", "Input")
+    marcar("Tempo de parada (dias)", "Input")
     t.esconder_cursor()
 
-    contagem = pg.locator("[data-testid=stMarkdownContainer]").filter(
-        has_text="Identificador da DMU:").last
-    t.ir_ate(contagem)
-    t.destacar(contagem)
-    t.legenda("Esta linha resume o que foi marcado: <b>1</b> identificador, <b>2</b> inputs, "
-              "<b>1</b> output desejável, <b>1</b> output indesejável e <b>2</b> colunas ignoradas. "
-              "Enquanto faltar alguma coisa, a página diz o que falta.")
+    t.destacar(linha("barris"))
+    t.legenda("<b>Output desejável</b> é o que a unidade entrega e se quer aumentar: os barris.", 3.5)
     t.sem_destaque()
+    marcar("Quantidade de barris produzidos", "Output desejável")
+    t.esconder_cursor()
+
+    t.destacar(linha("gás queimado"))
+    t.legenda("<b>Output indesejável</b> é uma saída que se quer reduzir: o gás queimado.", 3.5)
+    t.sem_destaque()
+    marcar("Quantidade de gás queimado (mmscf)", "Output indesejável")
+    t.esconder_cursor()
 
     # --- Passo 3 -----------------------------------------------------------
     t.capitulo(3, "Escolher o modelo")
     h = titulo("Modelo")
     t.ir_ate(h, "start")
     pg.evaluate("() => document.querySelector('[data-testid=stMain]')?.scrollBy({top:-30})")
-    t.espera(0.5)
-    escolhido = botao("Escolhido")
+    t.espera(0.4)
     escolher = pg.get_by_role("button", name="Escolher", exact=True)
-    t.destacar(h, escolhido, escolher.last)
-    t.legenda("Em <b>Modelo</b>, os três modelos aparecem lado a lado: <b>DDF</b> (função "
-              "distância direcional), <b>BCC</b> (Banker, Charnes e Cooper) e <b>CCR</b> "
-              "(Charnes, Cooper e Rhodes). A DDF já vem escolhida.")
-    t.sem_destaque()
-    t.destacar(escolher.first)
-    t.apontar(escolher.first)
-    t.legenda("Para trocar de modelo, clique em <b>Escolher</b> embaixo do cartão dele. "
-              "Neste vídeo, a DDF fica.")
-    t.esconder_cursor()
+    t.destacar(h, botao("Escolhido"), escolher.last)
+    t.legenda("Em <b>Modelo</b>, os três modelos aparecem lado a lado: <b>DDF</b>, <b>BCC</b> e "
+              "<b>CCR</b>. A DDF já vem escolhida. Para trocar, clique em <b>Escolher</b>.")
     t.sem_destaque()
 
     retorno = pg.locator("[data-testid=stSelectbox]").filter(has_text="Tipo de retorno").first
@@ -339,20 +293,9 @@ def roteiro(t: Tutorial):
     indesejavel = pg.locator("[data-testid=stSelectbox]").filter(has_text="Output indesejável").last
     t.ir_ate(retorno)
     t.destacar(retorno, orientacao, indesejavel)
-    t.legenda("Abaixo dos cartões há três campos. Na primeira vez, deixe a DDF com o que já vem "
-              "marcado.")
-    t.sem_destaque()
-    t.destacar(retorno)
-    t.legenda("<b>Tipo de retorno</b>: <b>VRS</b> são retornos variáveis de escala, e <b>CRS</b> "
-              "são retornos constantes de escala. A DDF já vem com VRS.")
-    t.sem_destaque()
-    t.destacar(orientacao)
-    t.legenda("<b>Orientação</b>: na DDF, são as variáveis que devem melhorar. Já vêm marcados os "
-              "dois outputs, os barris e o gás.")
-    t.sem_destaque()
-    t.destacar(indesejavel)
-    t.legenda("<b>Output indesejável</b>: no BCC e no CCR, diz como tratar a coluna de gás, como "
-              "input ou pelo inverso 1/b. Na DDF fica desligado, porque o modelo já trata essa saída.")
+    t.legenda("Abaixo ficam o <b>tipo de retorno</b> (VRS, variáveis de escala, ou CRS, constantes), "
+              "a <b>orientação</b> e o tratamento do <b>output indesejável</b>. Na primeira vez, "
+              "deixe o que já vem marcado.")
     t.sem_destaque()
 
     # --- Passo 4 -----------------------------------------------------------
@@ -360,202 +303,124 @@ def roteiro(t: Tutorial):
     calcular = botao("Calcular")
     t.ir_ate(calcular)
     t.destacar(titulo("Calcular"), calcular)
-    t.legenda("Em <b>Calcular</b>, clique em <b>Calcular</b>. Se o botão estiver cinza, ainda falta "
-              "alguma coisa nos passos 2 ou 3, e a página diz o quê, logo acima dele.")
+    t.legenda("Clique em <b>Calcular</b>. Se o botão estiver cinza, a página diz o que falta, logo "
+              "acima dele.")
     t.sem_destaque()
     t.clicar(calcular, depois=1.0)
     t.esconder_cursor()
     pg.wait_for_url("**/resultados", timeout=60000)
-    t.espera(3.0)
+    t.espera(2.5)
     t.camada()
 
     resumo = titulo("Resumo")
-    metricas = pg.locator("[data-testid=stMetric]")
     t.ir_ate(resumo, "start")
     pg.evaluate("() => document.querySelector('[data-testid=stMain]')?.scrollBy({top:-40})")
-    t.espera(0.5)
-    t.destacar(resumo, metricas.last)
-    t.legenda("O site vai sozinho para a página <b>Resultados</b>. O <b>Resumo</b> diz o modelo "
-              "usado e quantas unidades foram avaliadas: <b>23</b>. Dessas, <b>8</b> estão na "
-              "fronteira, ou seja, são eficientes.")
-    t.sem_destaque()
+    t.espera(0.4)
     aviso = pg.locator("[data-testid=stAlert]").filter(has_text="índice de eficiência").first
-    t.destacar(aviso)
-    t.legenda("Na DDF, o índice de eficiência é o <b>Beta (β)</b>. Beta igual a 0 quer dizer "
-              "eficiente. Quanto maior o Beta, mais longe da fronteira está a unidade.")
+    t.destacar(resumo, aviso)
+    t.legenda("Na página <b>Resultados</b>: <b>23</b> unidades avaliadas e <b>8</b> na fronteira, "
+              "ou seja, eficientes. Na DDF, o índice é o <b>Beta (β)</b>: 0 é eficiente, e quanto "
+              "maior, mais longe da fronteira.")
     t.sem_destaque()
 
-    h = titulo("Distância até a fronteira")
-    t.ir_ate(h, "start")
-    t.espera(0.5)
-    t.legenda("<b>Distância até a fronteira</b>: o gráfico mostra o índice de cada unidade.",
-              olho=t.olho)
-    h = titulo("Índices de eficiência")
-    t.ir_ate(h, "start")
-    tab = pg.locator("[data-testid=stDataFrame], [data-testid=stTable]").filter(
-        has_text="situação").first
-    if tab.count() == 0:
-        tab = pg.locator("[data-testid=stDataFrame]").first
+    tab = tabela_com("situação")
     t.ir_ate(tab)
     t.destacar(tab)
-    t.legenda("<b>Índices de eficiência</b>: o índice de cada unidade e se ela é eficiente. Com a "
-              "DDF em VRS, ficam na fronteira A, D, E, I, R, S, T e W.")
+    t.legenda("A tabela traz o índice de cada unidade. Na fronteira ficam A, D, E, I, R, S, T e W.")
     t.sem_destaque()
-    h = titulo("Quanto ainda dá para melhorar pelas folgas")
-    t.ir_ate(h, "start")
-    t.espera(0.5)
-    t.legenda("<b>Folgas</b>: o que ainda pode ser reduzido ou aumentado em cada variável, além do "
-              "que o índice já mostra.")
+
     h = titulo("Uma DMU de cada vez")
     t.ir_ate(h, "start")
     unidade = pg.get_by_label("Unidade").first
-    t.destacar(h, unidade)
-    t.legenda("Em <b>Uma DMU de cada vez</b>, escolha uma unidade na lista. Aqui, a unidade C.", 3.5)
-    t.sem_destaque()
-    t.clicar(unidade, depois=0.8)
+    t.legenda("Em <b>Uma DMU de cada vez</b>, escolha uma unidade para ver os <b>alvos</b> dela e com "
+              "quem ela é comparada, os <b>benchmarks</b>.", 2.5)
+    t.clicar(unidade, depois=0.6)
     opcao = pg.get_by_role("option", name="C", exact=True)
     if opcao.count() == 0:
         opcao = pg.get_by_role("option").nth(2)
-    t.clicar(opcao, depois=1.5)
+    t.clicar(opcao, depois=1.0)
     t.esconder_cursor()
-    t.sem_destaque()
-    alvos = pg.get_by_text("Alvos", exact=True).last
     comparada = pg.get_by_text("Comparada com", exact=True).last
     t.ir_ate(comparada, "center")
-    t.destacar(alvos, comparada, pg.locator("[data-testid=stDataFrame], [data-testid=stTable]").filter(
-        has_text="Lambda").last)
-    t.legenda("A página mostra os <b>alvos</b> dessa unidade, ou seja, os valores que ela teria na "
-              "fronteira, e com quais unidades ela é comparada, os <b>benchmarks</b>.")
+    t.destacar(pg.get_by_text("Alvos", exact=True).last, comparada,
+               tabela_com("Lambda"))
+    t.espera(3.0)
     t.sem_destaque()
 
     # --- Passo 5 -----------------------------------------------------------
     t.capitulo(5, "Baixar o resultado")
-    exp = titulo("Exportar")
     excel = botao("Baixar Excel")
-    csv = botao("Baixar CSV")
     montar = botao("Montar o relatório")
     t.ir_ate(montar)
-    t.destacar(exp, excel, montar)
-    t.legenda("No fim da página <b>Resultados</b>, em <b>Exportar</b>, há três botões.", 3.0)
-    t.sem_destaque()
-    t.destacar(excel)
-    t.legenda("<b>Baixar Excel</b>: um arquivo com cinco abas, com a configuração usada, os "
-              "índices, as folgas, os alvos e os benchmarks.")
-    t.sem_destaque()
-    t.destacar(csv)
-    t.legenda("<b>Baixar CSV</b>: só os índices. Para abrir no Excel, use o botão Baixar Excel.")
-    t.sem_destaque()
-    t.destacar(montar)
-    t.legenda("<b>Montar o relatório</b>: leva à página <b>Relatório</b>, de onde sai o PDF.", 3.0)
+    t.destacar(titulo("Exportar"), excel, montar)
+    t.legenda("Em <b>Exportar</b>: <b>Baixar Excel</b> traz cinco abas com todos os resultados, "
+              "<b>Baixar CSV</b> só os índices, e <b>Montar o relatório</b> leva ao PDF.")
     t.sem_destaque()
     t.clicar(montar, depois=1.0)
     t.esconder_cursor()
     pg.wait_for_url("**/relatorio", timeout=60000)
-    t.espera(3.0)
+    t.espera(2.5)
     t.camada()
 
     publico = pg.locator("[data-testid=stRadio]").first
-    t.ir_ate(publico)
-    t.destacar(publico)
-    t.legenda("Primeiro, escolha para quem é o relatório: <b>Quem conhece DEA</b> ou <b>Quem não "
-              "conhece DEA</b>. A escolha muda os termos usados no texto.")
-    t.clicar(publico.locator("label").filter(has_text="Quem não conhece DEA").first, depois=1.2)
-    t.esconder_cursor()
-    t.sem_destaque()
-
     tit = pg.locator('[aria-label="Título do relatório"]').first
-    sobre = pg.locator('[aria-label="Sobre os dados"]').first
-    t.ir_ate(tit)
-    t.destacar(tit, sobre)
-    t.legenda("Se quiser, escreva um título e, em <b>Sobre os dados</b>, o que são os dados.", 3.0)
-    t.clicar(tit, depois=0.3)
+    t.ir_ate(publico)
+    t.destacar(publico, tit)
+    t.legenda("Na página <b>Relatório</b>, escolha para quem ele é e, se quiser, dê um título.", 3.0)
+    t.clicar(publico.locator("label").filter(has_text="Quem não conhece DEA").first, depois=0.8)
+    t.clicar(tit, depois=0.2)
     t.esconder_cursor()
-    tit.press_sequentially("Eficiência dos navios-plataforma", delay=55)
-    t.clicar(sobre, depois=0.3)
-    t.esconder_cursor()
-    sobre.press_sequentially("Seis navios-plataforma acompanhados de 2020 a 2023; "
-                             "cada linha é um navio em um ano.", delay=35)
+    tit.press_sequentially("Eficiência dos navios-plataforma", delay=30)
     pg.keyboard.press("Tab")
-    t.espera(1.5)
-    t.sem_destaque()
-
-    entra = titulo("O que entra no relatório")
-    marcas = pg.locator("[data-testid=stCheckbox]")
-    t.ir_ate(entra, "start")
-    pg.evaluate("() => document.querySelector('[data-testid=stMain]')?.scrollBy({top:-40})")
-    t.espera(0.5)
-    t.destacar(entra, marcas.first, marcas.last)
-    t.legenda("Em <b>O que entra no relatório</b>, marque as partes que vão para o PDF. A "
-              "<b>prévia</b>, à direita, mostra as seções do documento.")
+    t.espera(0.8)
     t.sem_destaque()
 
     rascunho = botao("Sugerir um rascunho")
     leitura = pg.locator('[aria-label="Leitura dos resultados"]').first
     t.ir_ate(rascunho)
     t.destacar(leitura, rascunho)
-    t.legenda("Em <b>Sua leitura dos resultados</b>, escreva o que os números querem dizer. O botão "
-              "<b>Sugerir um rascunho</b> monta um texto a partir dos números, para você revisar.")
-    t.clicar(rascunho, depois=2.5)
+    t.legenda("Marque o que entra e escreva a sua leitura dos resultados. <b>Sugerir um "
+              "rascunho</b> monta um texto a partir dos números, para você revisar.")
+    t.clicar(rascunho, depois=2.0)
     t.esconder_cursor()
-    t.sem_destaque()
-    t.ir_ate(leitura)
-    t.destacar(leitura)
-    t.legenda("O rascunho entra no campo. Leia, corrija e complete com a sua análise.")
     t.sem_destaque()
 
     pdf = botao("Baixar PDF")
     t.ir_ate(pdf)
     t.destacar(pdf)
-    t.legenda("Por fim, clique em <b>Baixar PDF</b>. O PDF leva o que estiver marcado e a sua "
-              "leitura.", 3.5)
+    t.legenda("Por fim, clique em <b>Baixar PDF</b>.", 2.0)
     with pg.expect_download(timeout=60000):
-        t.clicar(pdf, depois=1.0)
+        t.clicar(pdf, depois=0.8)
     t.esconder_cursor()
     t.sem_destaque()
-    t.espera(1.0)
 
     # --- Passo 6 -----------------------------------------------------------
     t.capitulo(6, "Usar a sua planilha")
-    link = pg.get_by_role("link", name="Dados e modelo")
-    t.clicar(link, depois=2.5)
-    t.esconder_cursor()
+    t.legenda("Para usar a sua planilha, vá a <b>Dados e modelo</b> e clique em <b>Usar outra "
+              "planilha</b>.", 0.5)
+    t.clicar(pg.get_by_role("link", name="Dados e modelo"), depois=2.0)
     t.camada()
     outra = botao("Usar outra planilha")
     t.ir_ate(outra)
-    t.destacar(outra)
-    t.legenda("Na página <b>Dados e modelo</b>, clique em <b>Usar outra planilha</b>.", 3.0)
-    t.clicar(outra, depois=2.5)
+    t.clicar(outra, depois=2.0)
     t.esconder_cursor()
-    t.sem_destaque()
     t.camada()
     envio = pg.locator("[data-testid=stFileUploader]").first
     t.ir_ate(envio)
     t.destacar(envio)
-    t.legenda("Arraste o seu arquivo para esta área, ou clique para procurar. O site lê "
-              "<b>CSV</b> e <b>Excel</b>.")
-    t.legenda("A planilha precisa ter uma linha por unidade e uma coluna por variável, com o nome "
-              "de cada coluna na primeira linha.")
-    t.legenda("Precisa também de uma coluna com um nome diferente para cada unidade e de pelo menos "
-              "três variáveis: um input, um output desejável e mais uma.")
+    t.legenda("Arraste o arquivo, em <b>CSV</b> ou <b>Excel</b>, com uma linha por unidade, uma "
+              "coluna por variável e os nomes das colunas na primeira linha.")
+    t.legenda("Depois, siga os passos 2 a 5. Se a leitura sair errada, abra <b>Ajustar "
+              "leitura</b>.")
     t.sem_destaque()
-    t.legenda("Se o cabeçalho sair errado ou vier outra aba do arquivo, abra <b>Ajustar leitura</b>, "
-              "que aparece depois do envio. Depois, siga os passos 2 a 5.")
     t.sem_legenda()
 
     # --- Fechamento --------------------------------------------------------
     t.cartao(
-        '<div class="olho">PANDEA · Como usar</div><h1>Resumo</h1><div class="regua"></div>'
-        '<ol><li>Abrir o exemplo pronto, na página Início</li>'
-        '<li>Dizer o que é cada coluna: input, output desejável ou indesejável</li>'
-        '<li>Escolher o modelo: DDF, BCC ou CCR</li>'
-        '<li>Calcular e ler o índice na página Resultados</li>'
-        '<li>Baixar o Excel, o CSV ou o relatório em PDF</li>'
-        '<li>Repetir com a sua planilha</li></ol>', 8.0)
-    t.cartao(
         '<div class="olho">PANDEA · Como usar</div><h1>O roteiro escrito</h1>'
         '<div class="regua"></div>'
-        '<p>Os mesmos passos estão escritos logo abaixo deste vídeo, com uma imagem de cada um.<br>'
-        'O formato da planilha está no Manual de uso, no fim da página Início.</p>', 6.0)
+        '<p>Os mesmos passos estão escritos logo abaixo deste vídeo, com uma imagem de cada um.</p>',
+        4.0)
 
 
 def main():
