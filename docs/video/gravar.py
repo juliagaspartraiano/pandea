@@ -37,7 +37,42 @@ import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
 LARGURA, ALTURA = 1280, 720
-CAMINHO_DA_LOGO = Path(__file__).resolve().parents[2] / "app" / "marca" / "pandea-horizontal.svg"
+CAMINHO_DO_SIMBOLO = Path(__file__).resolve().parents[2] / "app" / "marca" / "pandea-simbolo.svg"
+PASSOS = ["Abrir os dados", "Dizer o que é cada coluna", "Escolher o modelo",
+          "Calcular e ler o resultado", "Baixar o resultado"]
+
+
+def tela_da_marca(com_passos):
+    """
+    A capa e o fecho: área escura terminada num arco largo, com o panda à esquerda,
+    e o nome e o título à direita. Julia escolheu em 30/11/2026, primeiro a faixa
+    escura (opção "D" de quatro) e depois, pedindo formas menos retas, a versão
+    com o arco (opção 3 de três).
+    """
+    simbolo = CAMINHO_DO_SIMBOLO.read_text(encoding="utf-8")
+    simbolo = simbolo[simbolo.index("<svg"):].replace(
+        "<svg ", '<svg style="width:180px;height:auto;display:block" ', 1)
+    passos = ""
+    if com_passos:
+        linhas = "<br>".join(f"{i}. {p}" for i, p in enumerate(PASSOS, 1))
+        passos = ('<div style="font-size:27px;color:#46576C;margin-top:34px;line-height:1.65">'
+                  f"{linhas}</div>")
+    return (
+        '<div style="position:fixed;inset:0;background:#fff;text-align:left;'
+        "font-family:'Segoe UI',system-ui,sans-serif;color:#101E2B\">"
+        '<svg style="position:absolute;left:0;top:0" width="620" height="720" '
+        'viewBox="0 0 620 720"><path d="M0 0 H300 C560 120 600 560 330 720 H0 Z" '
+        'fill="#101E2B"/></svg>'
+        '<div style="position:absolute;left:80px;top:235px;width:250px;height:250px;'
+        'border-radius:50%;background:#F4F6F9;display:flex;align-items:center;'
+        f'justify-content:center">{simbolo}</div>'
+        '<div style="position:absolute;left:600px;top:0;bottom:0;display:flex;'
+        'flex-direction:column;justify-content:center">'
+        '<div style="font-family:Georgia,serif;font-size:68px;font-weight:700;'
+        'letter-spacing:.02em">PANDEA</div>'
+        f'<div style="font-size:38px;margin-top:6px;color:#33415C">Como usar</div>{passos}'
+        "</div></div>"
+    )
 
 # ---------------------------------------------------------------------------
 # O que vai por cima do site: legenda, destaque, cursor e cartões de título
@@ -210,14 +245,7 @@ def roteiro(t: Tutorial):
         has_text=texto).first
 
     # --- Abertura ----------------------------------------------------------
-    logo = CAMINHO_DA_LOGO.read_text(encoding="utf-8")
-    logo = logo[logo.index("<svg"):].replace("<svg ", '<svg style="width:460px;height:auto" ', 1)
-    t.cartao(
-        f'{logo}<div class="regua" style="margin:28px auto 22px"></div><h1>Como usar</h1>'
-        '<p style="margin-bottom:8px">Com a base de exemplo do site, em cinco passos:</p>'
-        '<ol><li>Abrir os dados</li><li>Dizer o que é cada coluna</li>'
-        '<li>Escolher o modelo</li><li>Calcular e ler o resultado</li>'
-        '<li>Baixar o resultado</li></ol>', 6.5)
+    t.cartao(tela_da_marca(com_passos=True), 6.0)
 
     # --- Passo 1 -----------------------------------------------------------
     t.capitulo(1, "Abrir os dados")
@@ -408,10 +436,8 @@ def roteiro(t: Tutorial):
 
     t.sem_legenda()
 
-    # --- Fechamento: a logo, como na capa ----------------------------------
-    logo = CAMINHO_DA_LOGO.read_text(encoding="utf-8")
-    logo = logo[logo.index("<svg"):].replace("<svg ", '<svg style="width:520px;height:auto" ', 1)
-    t.cartao(logo, 3.5)
+    # --- Fechamento: a mesma tela da capa, sem os passos --------------------
+    t.cartao(tela_da_marca(com_passos=False), 3.5)
 
 
 def main():
