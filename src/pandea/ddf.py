@@ -297,19 +297,21 @@ CONVERSAO_DA_EFICIENCIA = (
     "quando faz as duas coisas."
 )
 
-# De onde vem o 1−β da direção que só reduz o output indesejável. Decisão da
-# Profa. Lidia em 30/10/2026: a eficiência fica 1−β, com um aviso citando a
-# referência. A referência mora nesta constante só, para trocar num lugar se
-# ela indicar outra.
-REFERENCIA_DA_EFICIENCIA = "Zhou, Ang e Wang (2012), equação 9"
+# De onde vem a conversão do β em eficiência. Decisão da Profa. Lidia em
+# 30/10/2026: na direção que só reduz o output indesejável a eficiência fica
+# 1−β, com um aviso citando a referência. Em 01/12/2026 a referência passou a
+# ser Pal e Mitra (2016), indicada por ela: o artigo escreve o (1−β)/(1+β) da
+# direção nos dois outputs (p. 6) e a regra de multiplicar cada output pelo
+# fator da direção; o 1−β sai dessa regra com os desejáveis parados. A
+# referência mora nesta constante só, para trocar num lugar.
+REFERENCIA_DA_EFICIENCIA = "Pal e Mitra (2016, p. 6)"
 
 AVISO_DA_EFICIENCIA = (
     "Com a direção só no output indesejável, os outputs desejáveis ficam como "
-    "estão e a eficiência é 1−β, pela definição de "
-    f"{REFERENCIA_DA_EFICIENCIA}: a razão entre a quantidade de output "
-    "indesejável que a unidade poderia ter e a que ela tem, para o mesmo "
-    "output desejável. Com a direção nos dois outputs, a mesma definição dá "
-    "(1−β)/(1+β)."
+    "estão e a eficiência é 1−β. Com a direção nos dois outputs, ela é "
+    f"(1−β)/(1+β). As duas seguem a regra de {REFERENCIA_DA_EFICIENCIA}: "
+    "cada output é multiplicado pelo fator da direção, (1+β) no desejável e "
+    "(1−β) no indesejável."
 )
 
 
