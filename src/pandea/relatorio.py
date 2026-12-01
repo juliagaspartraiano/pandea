@@ -54,7 +54,7 @@ from fpdf.enums import XPos, YPos
 
 from pandea import explicacao
 from pandea.contrato import INDICE_MENOR_E_MELHOR, NOME_DO_MODELO
-from pandea.ddf import CONVERSAO_DA_EFICIENCIA
+from pandea.ddf import AVISO_DA_EFICIENCIA, CONVERSAO_DA_EFICIENCIA
 from pandea.io import _tabela_da_configuracao, benchmarks_numa_linha
 from pandea.viz import COR_EFICIENTE, COR_FRACA, COR_INEFICIENTE
 
@@ -318,6 +318,7 @@ def _secao_indices(pdf, resultado):
         _tabela(pdf, [coluna, "Beta (β)", resultado.nome_da_eficiencia().capitalize(), "Situação"], linhas,
                 larguras=(55, 40, 40, 45))
         _paragrafo(pdf, CONVERSAO_DA_EFICIENCIA, tamanho=8, estilo="I")
+        _paragrafo(pdf, AVISO_DA_EFICIENCIA, tamanho=8, estilo="I")
         return
 
     linhas = [

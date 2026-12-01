@@ -20,6 +20,15 @@ directional distance functions. *European Journal of Operational Research*, v. 2
 p. 798-809, 2012.
 *No PANDEA: a função distância direcional (DDF).*
 
+PAL, D.; MITRA, S. K. An application of the directional distance function with the number
+of accidents as an undesirable output to measure the technical efficiency of state road
+transport in India. *Transportation Research Part A: Policy and Practice*, v. 93, p. 1-12,
+2016. DOI: [10.1016/j.tra.2016.08.012](https://doi.org/10.1016/j.tra.2016.08.012).
+*No PANDEA: a eficiência da DDF (p. 6). Cada output é multiplicado pelo fator da direção,
+(1+β) no desejável e (1−β) no indesejável: com a direção nos dois outputs, a eficiência é
+(1−β)/(1+β); com a direção só no output indesejável, é 1−β. No aviso abaixo da tabela da
+DDF na tela de Resultados e no relatório em PDF.*
+
 ## O output indesejável no BCC e no CCR
 
 SEIFORD, L. M.; ZHU, J. Modeling undesirable factors in efficiency evaluation.

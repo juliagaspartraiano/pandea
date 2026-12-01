@@ -31,6 +31,7 @@ import pandea.relatorio as relatorio
 from pandea.contrato import ConfiguracaoDEA
 from pandea.core import calcular
 from pandea.io import ler_dados
+from pandea.ddf import AVISO_DA_EFICIENCIA, REFERENCIA_DA_EFICIENCIA
 from pandea.relatorio import relatorio_em_pdf
 
 from test_tela import PREAMBULO, TEMPO_LIMITE
@@ -338,3 +339,19 @@ def test_o_modelo_vem_em_destaque_e_os_alvos_antes_das_folgas(tabela, sem_compre
     # Sem a planilha não há observado, e a seção das barras não entra.
     sem_dados = _texto_do_pdf(relatorio_em_pdf(resultado))
     assert "Quanto ainda dá para melhorar" not in sem_dados
+
+
+def test_o_pdf_da_ddf_traz_o_aviso_da_referencia_do_1_menos_beta(tabela, sem_compressao):
+    """
+    Decisão da Profa. Lidia em 30/10/2026: a eficiência da DDF que só reduz o
+    output indesejável fica 1−β, com um aviso citando de onde a conta vem.
+    O aviso sai embaixo da tabela da DDF, e não nos radiais.
+    """
+    ddf = relatorio_em_pdf(rodar(tabela, "ddf", "VRS"))
+    bcc = relatorio_em_pdf(rodar(tabela, "bcc", "VRS", "outputs", "input"))
+
+    assert tem(ddf, REFERENCIA_DA_EFICIENCIA)
+    assert tem(ddf, "Com a direção só no output indesejável")
+    assert not tem(bcc, REFERENCIA_DA_EFICIENCIA)
+    # O β e o sinal de menos do aviso saem como são.
+    assert "?" not in relatorio._texto(AVISO_DA_EFICIENCIA)

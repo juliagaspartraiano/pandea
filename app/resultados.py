@@ -35,7 +35,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from pandea.contrato import NOME_DO_INDICE, REGRAS_DO_MODELO
-from pandea.ddf import CONVERSAO_DA_EFICIENCIA
+from pandea.ddf import AVISO_DA_EFICIENCIA, CONVERSAO_DA_EFICIENCIA
 from pandea.io import nome_de_arquivo, resultado_em_csv, resultado_em_excel
 from pandea.relatorio import melhorias_pelas_folgas
 from pandea.viz import COR_INEFICIENTE, plotar_betas, plotar_indices_radiais
@@ -207,6 +207,7 @@ def _bloco_tabela(resultado):
 
     if resultado.configuracao.modelo == "ddf":
         st.caption(CONVERSAO_DA_EFICIENCIA)
+        st.caption(AVISO_DA_EFICIENCIA)
 
 
 def _ponto_do_indice(alvo, folga, papel):
