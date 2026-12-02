@@ -17,7 +17,7 @@ p. 1078-1092, 1984. DOI: [10.1287/mnsc.30.9.1078](https://doi.org/10.1287/mnsc.3
 
 PICAZO-TADEO, A. J.; BELTRÁN-ESTEVE, M.; GÓMEZ-LIMÓN, J. A. Assessing eco-efficiency with
 directional distance functions. *European Journal of Operational Research*, v. 220, n. 3,
-p. 798-809, 2012.
+p. 798-809, 2012. DOI: [10.1016/j.ejor.2012.02.025](https://doi.org/10.1016/j.ejor.2012.02.025).
 *No PANDEA: a função distância direcional (DDF).*
 
 PAL, D.; MITRA, S. K. An application of the directional distance function with the number
@@ -65,11 +65,13 @@ Volta Redonda, Universidade Federal Fluminense, Volta Redonda, 2016.
 
 SABOIA JUNIOR, G. R. **Avaliação de eficiência de filiais de varejo alimentício por meio
 de análise envoltória de dados.** Projeto Final (Graduação em Engenharia de Produção),
-Escola de Engenharia, Universidade Federal Fluminense, Niterói, 2020.
+Escola de Engenharia, Universidade Federal Fluminense, Niterói, 2021.
+Disponível em: [app.uff.br/riuff/handle/1/21771](https://app.uff.br/riuff/handle/1/21771).
 *No PANDEA: dois dos casos que conferem o BCC.*
 
 FERREIRA, J. P. S. S. C. **Análise de eficiência produtiva de navios de uma empresa
 petrolífera no Brasil.** Projeto Final (Graduação em Engenharia de Produção), Escola de
 Engenharia, Universidade Federal Fluminense, Niterói, 2024.
+Disponível em: [app.uff.br/riuff/handle/1/33592](https://app.uff.br/riuff/handle/1/33592).
 *No PANDEA: os 23 navios que conferem a DDF e um dos casos do BCC; é também o exemplo
 pronto da página inicial.*
