@@ -42,6 +42,9 @@ CAMINHO_DO_ROTEIRO = PASTA_DOCS / "como-usar.md"
 PASTA_DAS_CAPTURAS = PASTA_DOCS / "capturas"
 CAMINHO_DO_VIDEO = PASTA_DOCS / "video" / "como-usar.mp4"
 
+# Velocidades de reprodução oferecidas embaixo do vídeo (pedido da Julia em 02/12/2026).
+VELOCIDADES = {"1x": 1.0, "1,25x": 1.25, "1,5x": 1.5, "2x": 2.0}
+
 # Um lugar de captura no texto: <!-- CAPTURA 3: o que a imagem mostra -->
 MARCA_DE_CAPTURA = re.compile(r"<!--\s*CAPTURA\s+(\d+)\s*:(.*?)-->", re.DOTALL)
 
@@ -77,6 +80,23 @@ def pedacos_do_roteiro(texto):
     return pedacos
 
 
+def velocidade(escolha):
+    """
+    Aplica a velocidade escolhida ao vídeo da página. O st.video não tem essa opção,
+    então um script pequeno muda a velocidade direto no player do navegador. Sem
+    escolha (o botão pode ser desmarcado), o vídeo volta para 1x.
+    """
+    taxa = VELOCIDADES.get(escolha, 1.0)
+    st.html(
+        "<script>(() => { let tentativas = 0; const aplicar = () => {"
+        " const videos = document.querySelectorAll('[data-testid=stVideo], video');"
+        " if (!videos.length && tentativas++ < 50) { setTimeout(aplicar, 100); return; }"
+        f" videos.forEach(v => {{ v.defaultPlaybackRate = {taxa}; v.playbackRate = {taxa}; }});"
+        " }; aplicar(); })();</script>",
+        unsafe_allow_javascript=True,
+    )
+
+
 def pagina_como_usar():
     """Monta a página "Como usar"."""
     estilo.olho("Saiba mais")
@@ -84,8 +104,10 @@ def pagina_como_usar():
 
     if CAMINHO_DO_VIDEO.exists():
         st.markdown("**O roteiro em vídeo.** Os mesmos cinco passos, feitos no site com a base "
-                    "de exemplo. O vídeo não tem som: as explicações aparecem escritas na tela.")
+                    "de exemplo. O vídeo é narrado, e as explicações também aparecem escritas na tela.")
         st.video(str(CAMINHO_DO_VIDEO))
+        velocidade(st.segmented_control("Velocidade do vídeo", list(VELOCIDADES), default="1x",
+                                        key="velocidade_do_video"))
         st.divider()
 
     try:
