@@ -161,12 +161,13 @@ class Tutorial:
         self.inicio = inicio
         self.falas = []   # (segundos desde o início da gravação, arquivo)
         self.cortes = []  # (início, fim) dos trechos em que só se espera o site calcular
+        self.fim_da_fala = 0.0  # quando a fala que está tocando acaba (relógio)
 
     def esperar_o_site(self, comeco):
-        """Corta do vídeo o tempo de espera passado de 1,5 s desde `comeco`."""
+        """Corta do vídeo o tempo de espera passado de 0,8 s desde `comeco`."""
         fim = time.monotonic()
-        if fim - comeco > 2.0:
-            self.cortes.append((comeco + 1.5 - self.inicio, fim - self.inicio))
+        if fim - comeco > 1.2:
+            self.cortes.append((comeco + 0.8 - self.inicio, fim - self.inicio))
 
     # -- a camada -----------------------------------------------------------
     def camada(self):
@@ -182,14 +183,27 @@ class Tutorial:
 
     # -- narração ----------------------------------------------------------
     def falar(self, numero):
-        """Marca que a fala começa agora e devolve quanto tempo ela dura."""
+        """
+        Começa a fala `numero` assim que a anterior acabar. A tela pode seguir mudando
+        enquanto ela toca: quem precisa esperar a fala acabar chama `esperar_a_fala`.
+        """
+        self.esperar_a_fala()
         arquivo = audio_da_fala(numero)
         self.falas.append((time.monotonic() - self.inicio, arquivo))
-        return duracao(arquivo)
+        # Os áudios terminam com uns 0,3 s de silêncio, que já servem de pausa.
+        self.fim_da_fala = time.monotonic() + duracao(arquivo)
+
+    def esperar_a_fala(self):
+        self.espera(self.fim_da_fala - time.monotonic())
 
     # -- legenda ------------------------------------------------------------
-    def legenda(self, texto, segundos=None, olho=None, fala=None):
-        """Mostra a legenda e espera o tempo de leitura dela ou da fala, o que for maior."""
+    def legenda(self, texto, segundos=None, olho=None, fala=None, durante=False):
+        """
+        Mostra a legenda e espera a fala dela acabar. Com `durante=True`, só espera um
+        pouco e deixa o roteiro seguir com cliques que mostram o que a fala diz,
+        enquanto ela toca.
+        """
+        self.esperar_a_fala()
         if olho is not None:
             self.olho = olho
         self.js("""([o, t]) => {
@@ -201,20 +215,27 @@ class Tutorial:
         if segundos is None:
             sem_marcas = texto.replace("<b>", "").replace("</b>", "")
             segundos = max(2.5, len(sem_marcas) / 21 + 0.8)
-        if fala is not None:
-            self.espera(0.3)
-            segundos = self.falar(fala) + 0.35
-        self.espera(segundos)
+        if fala is None:
+            self.espera(segundos)
+            return
+        self.espera(0.2)
+        self.falar(fala)
+        if durante:
+            self.espera(1.2)
+        else:
+            self.esperar_a_fala()
 
     def sem_legenda(self):
         self.js("() => document.getElementById('tut-legenda').classList.remove('visivel')")
 
     # -- destaque -----------------------------------------------------------
     def ir_ate(self, alvo, bloco="center"):
+        self.esperar_a_fala()
         alvo.evaluate("(e, b) => e.scrollIntoView({behavior:'smooth', block:b})", bloco)
         self.espera(0.7)
 
     def destacar(self, *alvos, folga=8):
+        self.esperar_a_fala()
         caixas = [a.bounding_box() for a in alvos]
         x0 = min(c["x"] for c in caixas) - folga
         y0 = min(c["y"] for c in caixas) - folga
@@ -264,9 +285,10 @@ class Tutorial:
         }""", html)
         fim = time.monotonic() + segundos
         if falas:
-            self.espera(0.4)
+            self.espera(0.3)
             for numero in falas:
-                self.espera(self.falar(numero) + 0.3)
+                self.falar(numero)
+            self.esperar_a_fala()
         self.espera(fim - time.monotonic())
 
     def sem_cartao(self):
@@ -274,6 +296,7 @@ class Tutorial:
         self.espera(0.5)
 
     def capitulo(self, numero, titulo, fala):
+        self.esperar_a_fala()
         self.sem_legenda()
         self.sem_destaque()
         self.esconder_cursor()
@@ -313,7 +336,7 @@ def roteiro(t: Tutorial):
     t.sem_destaque()
     t.destacar(abrir)
     t.legenda("Na primeira vez, use o exemplo: clique em <b>Abrir exemplo pronto</b>. Os passos "
-              "seguintes são iguais para a sua planilha.", fala="05")
+              "seguintes são iguais para a sua planilha.", fala="05", durante=True)
     t.sem_destaque()
     t.clicar(abrir, depois=3.0)
     t.esconder_cursor()
@@ -347,20 +370,20 @@ def roteiro(t: Tutorial):
 
     t.destacar(linha("Custos operacionais"), linha("Tempo de parada"))
     t.legenda("<b>Input</b> é o que a unidade consome e se quer economizar: os custos e o tempo de "
-              "parada.", fala="09")
+              "parada.", fala="09", durante=True)
     t.sem_destaque()
     marcar("Custos operacionais ($)", "Input")
     marcar("Tempo de parada (dias)", "Input")
     t.esconder_cursor()
 
     t.destacar(linha("barris"))
-    t.legenda("<b>Output desejável</b> é o que a unidade entrega e se quer aumentar: os barris.", 3.5, fala="10")
+    t.legenda("<b>Output desejável</b> é o que a unidade entrega e se quer aumentar: os barris.", 3.5, fala="10", durante=True)
     t.sem_destaque()
     marcar("Quantidade de barris produzidos", "Output desejável")
     t.esconder_cursor()
 
     t.destacar(linha("gás queimado"))
-    t.legenda("<b>Output indesejável</b> é uma saída que se quer reduzir: o gás queimado.", 3.5, fala="11")
+    t.legenda("<b>Output indesejável</b> é uma saída que se quer reduzir: o gás queimado.", 3.5, fala="11", durante=True)
     t.sem_destaque()
     marcar("Quantidade de gás queimado (mmscf)", "Output indesejável")
     t.esconder_cursor()
@@ -400,7 +423,7 @@ def roteiro(t: Tutorial):
     pg.wait_for_url("**/resultados", timeout=300000)
     t.esperar_o_site(comeco)
     t.esconder_cursor()
-    t.espera(2.5)
+    t.espera(1.0)
     t.camada()
 
     resumo = titulo("Resumo")
@@ -424,7 +447,7 @@ def roteiro(t: Tutorial):
     t.ir_ate(h, "start")
     unidade = pg.get_by_label("Unidade").first
     t.legenda("Em <b>Uma DMU de cada vez</b>, escolha uma unidade para ver os <b>alvos</b> dela e com "
-              "quem ela é comparada, os <b>benchmarks</b>.", 2.5, fala="19")
+              "quem ela é comparada, os <b>benchmarks</b>.", 2.5, fala="19", durante=True)
     t.clicar(unidade, depois=0.6)
     opcao = pg.get_by_role("option", name="C", exact=True)
     if opcao.count() == 0:
@@ -452,14 +475,14 @@ def roteiro(t: Tutorial):
     pg.wait_for_url("**/relatorio", timeout=300000)
     t.esperar_o_site(comeco)
     t.esconder_cursor()
-    t.espera(2.5)
+    t.espera(1.0)
     t.camada()
 
     publico = pg.locator("[data-testid=stRadio]").first
     tit = pg.locator('[aria-label="Título do relatório"]').first
     t.ir_ate(publico)
     t.destacar(publico, tit)
-    t.legenda("Na página <b>Relatório</b>, escolha para quem ele é e, se quiser, dê um título.", fala="22")
+    t.legenda("Na página <b>Relatório</b>, escolha para quem ele é e, se quiser, dê um título.", fala="22", durante=True)
     t.clicar(publico.locator("label").filter(has_text="Quem não conhece DEA").first, depois=0.8)
     t.clicar(tit, depois=0.2)
     t.esconder_cursor()
@@ -473,7 +496,7 @@ def roteiro(t: Tutorial):
     t.ir_ate(rascunho)
     t.destacar(leitura, rascunho)
     t.legenda("Marque o que entra e escreva a sua leitura dos resultados. <b>Sugerir um "
-              "rascunho</b> monta um texto a partir dos números, para você revisar.", fala="23")
+              "rascunho</b> monta um texto a partir dos números, para você revisar.", fala="23", durante=True)
     t.clicar(rascunho, depois=2.0)
     t.esconder_cursor()
     t.sem_destaque()

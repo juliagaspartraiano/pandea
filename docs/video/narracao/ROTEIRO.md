@@ -26,66 +26,66 @@ seu jeito, desde que diga a mesma coisa que a legenda da tela.
 
 ### Capa
 
-**01.** Este vídeo mostra como usar o PANDEA, com a base de exemplo que já está no site. São cinco passos.
+**01.** Neste vídeo, você vai ver como usar o PANDEA, com a base de exemplo que já vem no site. São cinco passos.
 
 ### Passo 1, Abrir os dados
 
 **02.** Passo 1: abrir os dados.
 
-**03.** Na página Início tem dois botões. Um abre a base de exemplo do site, e o outro carrega a sua planilha.
+**03.** Na página Início, tem dois botões. Um abre a base de exemplo, e o outro carrega a sua planilha.
 
-**04.** O Carregar minha planilha leva para a área de envio. O site lê CSV e Excel. A planilha precisa ter uma linha por unidade, uma coluna por variável e o nome das colunas na primeira linha.
+**04.** O Carregar minha planilha leva pra área de envio. O site lê CSV e Excel. A planilha só precisa ter uma linha por unidade, uma coluna por variável, e o nome das colunas na primeira linha.
 
-**05.** Na primeira vez, use o exemplo. É só clicar em Abrir exemplo pronto. Os passos seguintes são iguais para a sua planilha.
+**05.** Na primeira vez, use o exemplo. É só clicar em Abrir exemplo pronto. Depois, com a sua planilha, os passos são os mesmos.
 
-**06.** O site vai para a página Dados e modelo e mostra a planilha lida: vinte e três linhas e sete colunas. Cada linha é uma unidade avaliada, que a gente chama de DMU. Aqui, cada DMU é um navio em um ano.
+**06.** O site vai pra página Dados e modelo, e mostra a planilha lida: vinte e três linhas e sete colunas. Cada linha é uma unidade avaliada, que a gente chama de DMU. Aqui, cada DMU é um navio em um ano.
 
 ### Passo 2, Dizer o que é cada coluna
 
 **07.** Passo 2: dizer o que é cada coluna.
 
-**08.** Aqui você escolhe o papel de cada coluna. O site já marca a coluna DMU como identificador. Navio e Ano ficam como ignoradas.
+**08.** Aqui você escolhe o papel de cada coluna. A coluna DMU já vem marcada como identificador, e Navio e Ano ficam como ignoradas.
 
-**09.** Input é o que a unidade consome e quer economizar. Neste exemplo, são os custos operacionais e o tempo de parada.
+**09.** Input é o que a unidade consome e quer economizar. Nesse exemplo, são os custos operacionais e o tempo de parada.
 
-**10.** Output desejável é o que a unidade entrega e quer aumentar. Aqui, os barris produzidos.
+**10.** Output desejável é o que ela entrega e quer aumentar. Aqui, os barris produzidos.
 
-**11.** E output indesejável é uma saída que se quer reduzir. Aqui, o gás queimado.
+**11.** E o output indesejável é uma saída que a gente quer reduzir. No caso, o gás queimado.
 
 ### Passo 3, Escolher o modelo
 
 **12.** Passo 3: escolher o modelo.
 
-**13.** O site tem três modelos: DDF, BCC e CCR. A DDF já vem escolhida. Para trocar, é só clicar em Escolher, embaixo do modelo.
+**13.** O site tem três modelos: DDF, BCC e CCR. A DDF já vem escolhida. Se quiser trocar, é só clicar em Escolher, embaixo do modelo.
 
-**14.** Embaixo ficam o tipo de retorno de escala, que pode ser variável ou constante, a orientação e o tratamento do output indesejável. Na primeira vez, deixe como já vem marcado.
+**14.** Logo abaixo, ficam o tipo de retorno de escala, que pode ser variável ou constante, a orientação, e o tratamento do output indesejável. Na primeira vez, pode deixar como já vem.
 
 ### Passo 4, Calcular e ler o resultado
 
 **15.** Passo 4: calcular e ler o resultado.
 
-**16.** Clique em Calcular. Se o botão estiver cinza, é porque falta alguma coisa, e a página mostra o que é logo acima dele.
+**16.** Agora, é só clicar em Calcular. Se o botão estiver cinza, é porque falta alguma coisa, e a página mostra o quê, logo acima dele.
 
-**17.** O site vai para a página Resultados. Foram vinte e três unidades avaliadas, e oito estão na fronteira, ou seja, são eficientes. Na DDF, o índice é o beta: zero quer dizer eficiente, e quanto maior o beta, mais longe da fronteira a unidade está.
+**17.** O site vai pra página Resultados. Foram vinte e três unidades avaliadas, e oito estão na fronteira, ou seja, são eficientes. Na DDF, o índice é o beta: zero quer dizer eficiente, e quanto maior o beta, mais longe da fronteira a unidade está.
 
-**18.** Esta tabela mostra o índice de cada unidade. As que estão na fronteira são A, D, E, I, R, S, T e W.
+**18.** Essa tabela mostra o índice de cada unidade. As que estão na fronteira são A, D, E, I, R, S, T e W.
 
-**19.** Em Uma DMU de cada vez, você escolhe uma unidade e vê os alvos dela e com quem ela é comparada, que são os benchmarks.
+**19.** Em Uma DMU de cada vez, você escolhe uma unidade, e vê os alvos dela e com quem ela é comparada, que são os benchmarks.
 
 ### Passo 5, Baixar o resultado
 
 **20.** Passo 5: baixar o resultado.
 
-**21.** Em Exportar tem três botões. O Excel traz cinco abas com todos os resultados, o CSV traz só os índices, e o Montar o relatório leva para o PDF.
+**21.** Em Exportar, tem três botões. O Excel traz cinco abas com todos os resultados, o CSV traz só os índices, e o Montar o relatório leva pro PDF.
 
-**22.** Na página Relatório, você escolhe para quem é o relatório e, se quiser, dá um título.
+**22.** Na página Relatório, você escolhe pra quem é o relatório e, se quiser, dá um título.
 
-**23.** Depois marca o que entra no relatório e escreve a sua leitura dos resultados. O botão Sugerir um rascunho monta um texto a partir dos números, para você revisar.
+**23.** Depois, marca o que entra e escreve a sua leitura dos resultados. Se quiser uma ajuda, o botão Sugerir um rascunho monta um texto a partir dos números, pra você revisar.
 
-**24.** Por fim, é só clicar em Baixar PDF.
+**24.** E, por fim, é só clicar em Baixar PDF.
 
 ### Fechamento
 
 **25.** Esses mesmos passos também estão escritos embaixo do vídeo, com uma imagem de cada tela.
 
-**26.** Se tiver alguma dúvida ou sugestão, use o botão Sugestões e feedback, na barra lateral do site.
+**26.** Se ficar alguma dúvida, ou se você tiver uma sugestão, é só usar o botão Sugestões e feedback, na barra lateral.

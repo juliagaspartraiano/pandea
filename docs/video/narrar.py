@@ -3,8 +3,8 @@ Gera os áudios da narração do vídeo "Como usar".
 
 Lê as falas numeradas de docs/video/narracao/ROTEIRO.md e grava cada uma num
 arquivo com o número dela (01.mp3, 02.mp3, ...) na mesma pasta. A voz é a
-Thalita, uma voz sintética da Microsoft em português do Brasil, um pouco mais
-lenta que o normal. Julia escolheu essa voz em 01/12/2026, ouvindo amostras de
+Thalita, uma voz sintética da Microsoft em português do Brasil, na velocidade
+normal. Julia escolheu essa voz em 01/12/2026, ouvindo amostras de
 três vozes.
 
 Para trocar uma fala por uma gravação de verdade, basta pôr o arquivo no lugar
@@ -26,7 +26,7 @@ import edge_tts
 
 PASTA = Path(__file__).resolve().parent / "narracao"
 VOZ = "pt-BR-ThalitaMultilingualNeural"
-VELOCIDADE = "-5%"
+VELOCIDADE = "+0%"
 
 # Palavras que a voz lê errado escritas do jeito que se fala. Só vale para o
 # áudio: a legenda do vídeo e o ROTEIRO.md continuam com a grafia normal.
