@@ -1,5 +1,5 @@
 # Faz o GitHub mostrar o botão "Cite this repository" quando o repositório abrir.
-# Antes do commit, preencher a lacuna marcada com PREENCHER.
+# Falta só a data de lançamento, preenchida no dia em que o repositório abrir.
 cff-version: 1.2.0
 message: "Se usar o PANDEA em um trabalho, cite-o assim."
 title: "PANDEA: Plataforma de Análise por Envoltória de Dados"
