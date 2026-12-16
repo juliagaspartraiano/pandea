@@ -69,6 +69,22 @@ Científica está vinculada (Chamada CNPq nº 31/2023, processo 133016/2026-9).
 """
 
 
+# Pedido da Profa. Lidia em 16/12/2026: o site precisa ter a declaração de uso
+# de IA. O texto é o mesmo do README; a versão completa, nos termos da
+# Portaria CNPq nº 2.664, fica na seção 7 do relatório da IC.
+USO_DE_IA = """
+### Uso de inteligência artificial
+
+O código do PANDEA foi escrito com apoio de inteligência artificial generativa
+(Claude Code, da Anthropic), a partir de especificação escrita pela autora. A
+escolha dos modelos de DEA e as decisões de método foram da autora com a
+orientadora. Os índices calculados são conferidos contra resultados publicados,
+por testes que rodam a cada alteração do código. A declaração completa, nos
+termos da Portaria CNPq nº 2.664, de 6 de março de 2026, está no relatório de
+iniciação científica.
+"""
+
+
 def _evolucao():
     """Mostra a linha do tempo, lida do markdown."""
     try:
@@ -109,6 +125,10 @@ def pagina_sobre():
     st.divider()
 
     st.markdown(AGRADECIMENTOS)
+
+    st.divider()
+
+    st.markdown(USO_DE_IA)
 
     st.divider()
 
