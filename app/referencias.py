@@ -17,6 +17,10 @@ no arquivo, com a linha que diz onde ela aparece.
 
 Pendente: a referência da eficiência 1 − β da DDF, que a Profa. Lidia vai
 mandar. Quando chegar, entra no arquivo, na seção dos modelos.
+
+A declaração de uso de IA fecha a página, depois da lista (pedido de Julia em
+17/12/2026). O texto vem de `sobre.py`, para que as duas páginas digam sempre
+a mesma coisa.
 """
 
 from pathlib import Path
@@ -24,6 +28,7 @@ from pathlib import Path
 import streamlit as st
 
 from app import estilo
+from app.sobre import USO_DE_IA
 
 
 CAMINHO_DAS_REFERENCIAS = (
@@ -49,3 +54,7 @@ def pagina_referencias():
         linhas = linhas[1:]
 
     st.markdown("\n".join(linhas))
+
+    st.divider()
+
+    st.markdown(USO_DE_IA)
