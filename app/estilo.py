@@ -91,6 +91,35 @@ CSS = """
   }
 }
 
+/* Os mesmos tokens, agora pelo tema que está mesmo ativo no site (17/12/2026).
+   O bloco acima troca pelo tema do SISTEMA operacional, e o Streamlit tem o
+   próprio seletor de tema, em Configurações e Aparência. Com o Windows claro
+   e o site escuro, os fundos ficavam claros e o texto do Streamlit ficava
+   branco: a faixa "Nunca usou? Comece pelo exemplo." não dava para ler.
+
+   `light-dark()` resolve pelo `color-scheme`, que o Streamlit escreve no
+   contêiner do app a partir do tema ativo (o mesmo sinal do rótulo do botão
+   primário, mais abaixo). Navegador anterior a 2024 ignora este bloco e fica
+   com o de cima. Mexeu numa cor aqui, mexa nas duas listas acima também. */
+@supports (color: light-dark(#000000, #FFFFFF)) {
+  :root {
+    --p-surface:      light-dark(#FFFFFF, #111E2A);
+    --p-surface-2:    light-dark(#F4F7FA, #16242F);
+    --p-surface-sunk: light-dark(#E4EAF0, #0D1922);
+    --p-ink:          light-dark(#101E2B, #E9EFF5);
+    --p-ink-2:        light-dark(#4E6076, #A2B3C5);
+    --p-ink-3:        light-dark(#657892, #8496AA);
+    --p-line:         light-dark(#D3DCE5, #26343F);
+    --p-brass:        light-dark(#8A5E14, #D4A659);
+    --p-dado:         light-dark(#1F6FA8, #027AC0);
+    --p-dado-lavado:  light-dark(#E3EDF5, #10293A);
+    --p-good:         light-dark(#1F8A5F, #36AD7B);
+    --p-good-lavado:  light-dark(#E1F0E9, #113026);
+    --p-warm:         light-dark(#C05F1E, #B7591A);
+    --p-warm-lavado:  light-dark(#F7E8DC, #2E1D10);
+  }
+}
+
 /* ==========================================================================
    A assinatura da barra lateral, no alto de tudo: bicho, nome, fio e a sigla
    por extenso.

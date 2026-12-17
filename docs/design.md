@@ -273,9 +273,13 @@ seria o texto sumindo, então essa regra usa `light-dark()`, que resolve pelo
 `color-scheme` que o Streamlit escreve no contêiner do app a partir do tema
 **ativo**. É o sinal certo, e acerta nas quatro combinações.
 
-**O conserto do resto é migrar o bloco de tokens para `light-dark()` também**, com
-uma declaração de reserva antes de cada um para navegador anterior a 2024. Está
-previsto para a quinzena 6, junto com o acabamento da tela.
+**Resolvido em 17/12/2026: os tokens também seguem o tema ativo.** Com o Windows
+claro e o site escuro, a faixa "Nunca usou? Comece pelo exemplo." ficava com fundo
+claro e texto branco. Agora `app/estilo.py` declara os tokens duas vezes: primeiro
+pelo `prefers-color-scheme`, como reserva para navegador anterior a 2024, e depois,
+dentro de `@supports`, com `light-dark()`. Conferido no navegador com o Windows
+claro, nos dois temas do site, em Início, Dados, Como usar, Sobre e Referências:
+nenhum texto com contraste abaixo de 3:1.
 
 O caminho que parece óbvio e não serve é `st.context.theme.type`, do lado do
 Python: a documentação do Streamlit avisa que ele erra justamente na primeira
