@@ -556,6 +556,29 @@ a.pandea-sugestoes-lateral:hover { background: rgba(176, 124, 34, 0.10); }
   color: light-dark(#FFFFFF, #111E2A);
 }
 
+/* As etiquetas de uma seleção múltipla, como a "Orientação" da DDF
+   (17/12/2026). Mesmo caso do botão primário: o fundo da etiqueta é a cor
+   primária do tema, que no modo escuro é a tinta clara, e o Streamlit fixa o
+   texto em branco. O nome da variável escolhida sumia. `[data-tag]` é o
+   atributo que o componente de seleção põe em cada etiqueta, e o X de
+   remover usa `currentColor`, então acompanha. */
+[data-testid="stMultiSelect"] [data-tag] {
+  color: var(--p-surface);
+  color: light-dark(#FFFFFF, #111E2A);
+}
+[data-testid="stMultiSelect"] [data-tag] span {
+  color: inherit;
+}
+
+/* O sinal de marcado das caixas de marcar, como as de "O que entra no
+   relatório" (17/12/2026). Mesmo caso: a caixa marcada é preenchida com a cor
+   primária, clara no modo escuro, e o traço do sinal vem fixo em branco. No
+   modo escuro não dava para ver o que estava marcado. */
+[data-testid="stCheckbox"] label svg {
+  stroke: var(--p-surface);
+  stroke: light-dark(#FFFFFF, #111E2A);
+}
+
 /* ==========================================================================
    A área de arrastar arquivo.
    Tracejada em azul sobre azul lavado. O tracejado quer dizer "ainda não tem

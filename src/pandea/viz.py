@@ -32,6 +32,17 @@ COR_INEFICIENTE = "#C62828"   # vermelho
 # As situações de quem está na fronteira.
 NA_FRONTEIRA = ("eficiente", "fracamente eficiente")
 
+# A cor da PALAVRA escrita no gráfico ao lado do "0.0%", e não a da barra.
+# O gráfico aparece no site com o tema claro ou escuro, e o fundo dele é
+# transparente. O verde da barra (#2E7D32) tinha contraste de 3,3:1 no fundo
+# escuro, e o amarelo (#F9A825), de 2,0:1 no branco: escritos pequenos e de pé,
+# os dois sumiam. Estes dois tons passam de 3,5:1 nos dois fundos (17/12/2026).
+# A barra, o losango e a legenda continuam com as cores de GRUPOS_DE_SITUACAO.
+COR_DO_ROTULO = {
+    "eficiente": "#3A9A40",
+    "fracamente eficiente": "#A87418",
+}
+
 # A legenda das barras, na ordem em que aparece em cima do gráfico. Qualquer
 # situação fora das duas primeiras (inclusive o recado do solver) cai na
 # terceira, como antes.
@@ -165,7 +176,7 @@ def plotar_betas(resultado, piores_n=None, titulo=None):
     rotulos_percent = [
         ("   " if fronteira else "")
         + f"{b * 100:.1f}%"
-        + (f"  <span style='color:{cor_da_situacao[sit]}'>{sit}</span>"
+        + (f"  <span style='color:{COR_DO_ROTULO[sit]}'>{sit}</span>"
            if fronteira else "")
         for b, sit, fronteira in zip(tabela["beta"], tabela["situacao"], na_fronteira)
     ]
