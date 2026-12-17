@@ -120,6 +120,48 @@ def _barra_lateral(paginas):
 
 
 # ===========================================================================
+# Os campos que sobrevivem à troca de página
+# ===========================================================================
+
+# Os começos das chaves dos campos que precisam guardar a escolha quando a
+# pessoa vai a outra página e volta. O Streamlit apaga o valor de um campo que
+# deixa de ser desenhado, e trocar de página tira da tela todos os campos da
+# página anterior. Até 17/12/2026, quem classificava as colunas, ia olhar os
+# Resultados e voltava a Dados e modelo encontrava todas as colunas como
+# "Ignorada", e o tipo de retorno e o tratamento do indesejável de volta ao
+# padrão.
+#
+# Ficam de fora os campos que já guardam uma cópia própria (a orientação da
+# DDF, em conferir.py, e os do Relatório, em relatorio._lembrar), os campos
+# desligados de valor fixo (`indesejavel_fixo_`), e os botões, cujo valor o
+# Streamlit não deixa gravar.
+CAMPOS_QUE_SOBREVIVEM = (
+    "papel__",            # o papel de cada coluna (classificar.py)
+    "tipo_de_retorno_",   # VRS ou CRS, um por modelo (conferir.py)
+    "orientacao_bcc",     # a orientação dos modelos radiais (conferir.py)
+    "orientacao_ccr",
+    "indesejavel_bcc",    # o tratamento do indesejável (conferir.py)
+    "indesejavel_ccr",
+    "dmu_em_detalhe",     # a unidade aberta no detalhe (resultados.py)
+)
+
+
+def _segurar_campos():
+    """
+    Regrava o valor de cada campo da lista, no começo de cada execução.
+
+    É a solução que a documentação do Streamlit dá para isso ("Widget
+    behavior", reter o estado ao trocar de página): uma chave gravada pelo
+    código na execução corrente não entra na limpeza dos campos que sumiram.
+    Este arquivo roda em toda execução, qualquer que seja a página, e por isso
+    a regravação mora aqui e não em cada página.
+    """
+    for chave in list(st.session_state.keys()):
+        if chave.startswith(CAMPOS_QUE_SOBREVIVEM):
+            st.session_state[chave] = st.session_state[chave]
+
+
+# ===========================================================================
 # A tela
 # ===========================================================================
 
@@ -127,6 +169,7 @@ def montar_tela():
     """Monta a tela inteira. É a única função que o `streamlit_app.py` chama."""
     _configurar_pagina()
     estilo.aplicar()
+    _segurar_campos()
 
     pagina_de_dados = st.Page(
         pagina_dados, title="Dados e modelo", icon=":material/table_chart:",
