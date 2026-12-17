@@ -2,6 +2,19 @@
 
 ## O que já foi entregue
 
+### 16/12/2026 · Licença aberta e declaração de uso de IA
+
+O código ganhou a licença MIT, com a aluna e a orientadora como titulares: qualquer pessoa
+pode usar, copiar e modificar, desde que mantenha o aviso de autoria. As páginas "Sobre o
+projeto" e "Referências" passaram a trazer a declaração de uso de inteligência artificial
+no desenvolvimento. A orientação testou a ferramenta pelo site.
+
+### 02/12/2026 · A página "Como usar"
+
+Um passo a passo dentro do site, da planilha ao resultado, partindo do exemplo pronto, com
+uma captura de tela por passo. No topo, o mesmo roteiro em vídeo narrado, com legendas e
+botões de velocidade. O aviso sobre a eficiência da DDF passou a citar Pal e Mitra (2016).
+
 ### 09/11/2026 · A base dos navios nos três modelos
 
 A base das 23 embarcações rodou pelo site em oito configurações dos três modelos, e os
@@ -100,15 +113,15 @@ montada à mão ou de programa fechado.
 
 ## O que vem pela frente
 
-### Novembro de 2026
-
-Teste de uso da ferramenta pela orientação, e os ajustes que ele apontar. Uma página
-"Como usar" dentro do site, da planilha ao resultado.
-
 ### Dezembro de 2026
 
-Relatório final e publicação do código com licença aberta.
+Relatório final da Iniciação Científica e abertura do código no GitHub.
+
+### Depois
+
+Estudar outros modelos, como o índice de Malmquist e a fronteira invertida, e outras
+análises dos resultados, como a análise de sensibilidade.
 
 ---
 
-*Última atualização: 15/11/2026.*
+*Última atualização: 17/12/2026.*

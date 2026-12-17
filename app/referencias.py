@@ -15,8 +15,8 @@ mesmo motivo da linha do tempo de `sobre.py`: acrescentar uma referência é
 escrever, não programar. Quem citar uma obra nova na tela acrescenta a obra
 no arquivo, com a linha que diz onde ela aparece.
 
-Pendente: a referência da eficiência 1 − β da DDF, que a Profa. Lidia vai
-mandar. Quando chegar, entra no arquivo, na seção dos modelos.
+A referência da eficiência 1 − β da DDF chegou em 01/12/2026: Pal e Mitra
+(2016), indicada pela Profa. Lidia, já na seção dos modelos.
 
 A declaração de uso de IA fecha a página, depois da lista (pedido de Julia em
 17/12/2026). O texto vem de `sobre.py`, para que as duas páginas digam sempre

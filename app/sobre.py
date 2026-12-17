@@ -8,7 +8,8 @@ relatório. Esta responde a outra pergunta, feita por quem chegou de fora: o
 que é este projeto, e em que pé ele está.
 
 Por isso ela mora numa seção própria da barra lateral, e não numerada como
-passo 5. O aviso da página inicial é a porta de entrada dela.
+passo 5. O aviso de "Ferramenta em construção", que ficava no topo desta
+página e da inicial, saiu em 17/12/2026, a pedido de Julia.
 
 **A linha do tempo não está escrita aqui.** Ela mora em `docs/evolucao.md`, e
 o motivo é a frequência: é o texto que muda mais, uma entrada nova a cada
@@ -25,22 +26,6 @@ from app import estilo
 
 
 CAMINHO_DA_EVOLUCAO = Path(__file__).resolve().parent.parent / "docs" / "evolucao.md"
-
-
-# A frase que resume a situação da ferramenta hoje. Mora aqui, e a página
-# inicial a importa, para que a tarja de aviso e esta página digam exatamente
-# a mesma coisa. Escritas em dois lugares, divergiriam na primeira mudança, e
-# um site que se contradiz sobre o próprio estado é pior que um site sem aviso.
-#
-# Mexer aqui quando um modelo mudar de situação, junto com a tabela VALIDACAO
-# em inicio.py e com docs/evolucao.md.
-RESUMO_DA_SITUACAO = (
-    "**Ferramenta em construção.** A DDF, o BCC e o CCR já calculam e estão "
-    "conferidos contra gabarito publicado; no BCC, a orientação a inputs não "
-    "tem número publicado e é conferida por propriedade. No BCC e no CCR, o "
-    "output indesejável entra com um dos dois tratamentos, escolhido por quem "
-    "calcula. O relatório sai em PDF, com a leitura escrita por quem analisou."
-)
 
 
 O_QUE_E = """
@@ -114,7 +99,6 @@ def pagina_sobre():
     estilo.olho("Saiba mais")
     st.title("Sobre o projeto")
 
-    st.warning(RESUMO_DA_SITUACAO, icon="🚧")
 
     st.markdown(O_QUE_E)
 

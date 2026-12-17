@@ -19,7 +19,7 @@ tela, não só no relatório.
 
 import streamlit as st
 
-from app import estilo, navegacao, sobre
+from app import estilo, navegacao
 from app.carregar import ARQUIVO_DE_EXEMPLO, guardar_exemplo
 
 
@@ -87,24 +87,6 @@ PASSOS = [
 # ===========================================================================
 # Os pedaços da página
 # ===========================================================================
-
-def _aviso():
-    """
-    A tarja de situação, acima de tudo o mais.
-
-    Diz o que já funciona antes de dizer o que falta. Um aviso que só nega,
-    do tipo "em desenvolvimento", faz quem chega duvidar também da parte
-    pronta, e a parte pronta aqui é o compromisso central da proposta: a DDF
-    reproduz o gabarito. O detalhe fica na página "Saiba mais", a um clique,
-    para a tela inicial não virar relatório de andamento.
-    """
-    # A chave dá ao CSS um jeito de achar só esta tarja (estilo.py,
-    # .st-key-aviso_situacao): mais para cima e com letra menor.
-    with st.container(key="aviso_situacao"):
-        st.warning(sobre.RESUMO_DA_SITUACAO, icon="🚧")
-    navegacao.link_para_sobre()
-    st.write("")
-
 
 def _abertura():
     """
@@ -329,7 +311,6 @@ def _manual():
 
 def pagina_inicio():
     """Monta a página inicial."""
-    _aviso()
     _abertura()
     st.divider()
     _convite()
