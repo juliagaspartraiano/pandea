@@ -1,5 +1,5 @@
 # Faz o GitHub mostrar o botão "Cite this repository" quando o repositório abrir.
-# Falta só a data de lançamento, preenchida no dia em que o repositório abrir.
+# Data de lançamento: o dia em que o repositório abriu.
 cff-version: 1.2.0
 message: "Se usar o PANDEA em um trabalho, cite-o assim."
 title: "PANDEA: Plataforma de Análise por Envoltória de Dados"
@@ -12,7 +12,7 @@ authors:
     family-names: "Angulo Meza"
     affiliation: "Universidade Federal Fluminense"
 version: "0.1.0"
-date-released: "PREENCHER: DATA EM QUE O REPOSITÓRIO ABRIR (AAAA-MM-DD)"
+date-released: "2026-12-20"
 license: MIT
 repository-code: "https://github.com/juliagaspartraiano/pandea"
 url: "https://pandea.streamlit.app"
