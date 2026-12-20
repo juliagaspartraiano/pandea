@@ -439,6 +439,16 @@ Picazo-Tadeo, A. J.; Beltrán-Esteve, M.; Gómez-Limón, J. A. (2012).
 *Assessing eco-efficiency with directional distance functions.*
 European Journal of Operational Research, 220(3), 798–809.
 
+## Uso de inteligência artificial
+
+O código do PANDEA foi escrito com apoio de inteligência artificial generativa (Claude
+Code, da Anthropic), a partir de especificação escrita pela autora. A escolha dos modelos
+de DEA e as decisões de método foram da autora com a orientadora. Os índices calculados
+são conferidos contra resultados publicados por testes que rodam a cada alteração do
+código (ver [A conferência automática](#a-conferência-automática)). A declaração completa,
+nos termos da Portaria CNPq nº 2.664, de 6 de março de 2026, está no relatório de
+iniciação científica.
+
 ## Licença
 
 Código distribuído sob a licença MIT: qualquer pessoa pode usar, copiar e modificar,
