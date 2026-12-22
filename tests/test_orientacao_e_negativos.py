@@ -395,8 +395,7 @@ def test_direcao_que_fica_vazia_e_recusada(tabela_com_negativo):
 # A terceira regra, de 27/10/2026: o radial não se orienta ao lado da
 # variável transladada
 # ===========================================================================
-# Profa. Lidia, pelo WhatsApp: "translação no BCC não pode orientar a essa
-# variável". O BCC orientado a inputs não muda com a translação dos outputs, e
+# O BCC orientado a inputs não muda com a translação dos outputs, e
 # o orientado a outputs não muda com a dos inputs; o lado da orientação é o
 # que fica proibido. As contas aqui são do BCC, porque o CCR já é bloqueado
 # por qualquer negativo, pela regra 1.

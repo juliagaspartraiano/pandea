@@ -508,8 +508,7 @@ def conferir_modelo_diante_da_translacao(dados, config):
 # A TERCEIRA REGRA DA TRANSLAÇÃO, DECIDIDA EM 27/10/2026
 # ===========================================================================
 # No modelo radial, a orientação não pode ser o lado da variável transladada.
-# Profa. Lidia, pelo WhatsApp: "translação no BCC não pode orientar a essa
-# variável". É a invariância à translação do BCC (Tschaffon e Angulo-Meza,
+# É a invariância à translação do BCC (Tschaffon e Angulo-Meza,
 # 2014, p. 1032): o orientado a inputs não muda quando os outputs são
 # transladados, e o orientado a outputs não muda quando os inputs são. No lado
 # da orientação, o índice multiplica a variável, e multiplicar um valor
