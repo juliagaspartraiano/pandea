@@ -2,7 +2,7 @@
 # Data de lançamento: o dia em que o repositório abriu.
 cff-version: 1.2.0
 message: "Se usar o PANDEA em um trabalho, cite-o assim."
-title: "PANDEA: Plataforma de Análise por Envoltória de Dados"
+title: "PANDEA: Plataforma Aberta de Análise por Envoltória de Dados"
 type: software
 authors:
   - given-names: "Julia"

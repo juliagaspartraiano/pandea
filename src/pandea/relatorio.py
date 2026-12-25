@@ -151,7 +151,7 @@ class _Documento(FPDF):
         self.set_text_color(120, 120, 120)
         self.cell(
             0, 5,
-            _texto(f"PANDEA · Plataforma de Análise por Envoltória de Dados · página {self.page_no()}"),
+            _texto(f"PANDEA · Plataforma Aberta de Análise por Envoltória de Dados · página {self.page_no()}"),
             align="C",
         )
         self.set_text_color(0, 0, 0)
