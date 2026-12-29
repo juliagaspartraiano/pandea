@@ -874,8 +874,8 @@ direção padrão os 23 valores batem com Ferreira (2024).
 
 **Ficou de fora, de propósito:** o `xlrd` para `.xls` (a mensagem pede `.xlsx`), o PuLP 4,
 a base de navios nos três modelos (quinzena 7) e o repositório público (quinzena 8).
-**A licença MIT** (`LICENSE`, `CITATION.cff` e a seção do README) continua sem commit,
-esperando o titular, que depende da resposta da AGIR sobre o registro no INPI.
+**A licença MIT** (`LICENSE`, `CITATION.cff` e a seção do README) tem como titulares Julia e a
+Profa. Lidia, as mesmas do registro no INPI (BR 51 2026 013520-6, RPI 2921 de 29/12/2026).
 
 **O que falta para fechar o Marco 5:** o teste de uso com a Profa. Lidia, usando o site
 sozinha, e a correção do que travar.
